@@ -8181,7 +8181,11 @@ async function mgReprendrePaiementCommande(orderId, orderNumber, productTitle) {
           "Ne fais surtout pas un deuxième transfert. Consulte le statut ci-dessous." +
         "</div>" +
         "<div id='mgPaymentStatus' style='margin-top:12px;'>Vérification du statut…</div>" +
-        "<button type='button' class='btn-primary' onclick='fermerModal("paymentModal")' style='width:100%;margin-top:12px;'>Fermer</button>";
+        "<button type='button' class='btn-primary' data-mg-fermer-suivi-paiement='true' style='width:100%;margin-top:12px;'>Fermer</button>";
+      const boutonFermerSuivi = zone.querySelector("[data-mg-fermer-suivi-paiement]");
+      if (boutonFermerSuivi) {
+        boutonFermerSuivi.addEventListener("click", function(){ fermerModal("paymentModal"); });
+      }
       await mgActualiserStatutPaiement(paiement.id);
       return;
     }
