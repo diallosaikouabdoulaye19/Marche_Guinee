@@ -25233,7 +25233,7 @@ if (typeof ancienneFermeture === "function") {
 
       var commandes = await window.supabaseFetch(
         window.SUPABASE_URL +
-        "/rest/v1/orders?select=id,order_number,buyer_id,seller_id,product_title,price_gnf,status,delivery_status,created_at&order=created_at.desc"
+        "/rest/v1/orders?select=id,order_number,buyer_id,seller_id,product_title,price_gnf,commission_gnf,seller_amount_gnf,payment_model,seller_payment_status,seller_payment_deadline_at,seller_payment_admin_review_required,status,delivery_status,created_at&order=created_at.desc"
       );
 
       if (!Array.isArray(commandes) || commandes.length === 0) {
@@ -25257,6 +25257,15 @@ if (typeof ancienneFermeture === "function") {
       }
 
       var profils = new Map();
+      var dossiersAControler = commandes.filter(function(c){
+        return c.payment_model === "commission_only" &&
+          (c.seller_payment_status === "admin_review" ||
+           c.seller_payment_status === "disputed" ||
+           c.seller_payment_admin_review_required === true);
+      });
+      var commandesDirectes = commandes.filter(function(c){
+        return c.payment_model === "commission_only";
+      });
 
       if (Array.isArray(utilisateurs)) {
         utilisateurs.forEach(function (u) {
@@ -25264,7 +25273,12 @@ if (typeof ancienneFermeture === "function") {
         });
       }
 
-      liste.innerHTML = commandes.map(function (c) {
+      var resumePaiements =
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px">' +
+          '<div style="padding:11px;border-radius:10px;background:#eff6ff"><strong>' + commandesDirectes.length + '</strong><div style="font-size:12px;color:#475569">Commandes nouveau modèle</div></div>' +
+          '<div style="padding:11px;border-radius:10px;background:' + (dossiersAControler.length ? '#fff1f2' : '#f0fdf4') + '"><strong>' + dossiersAControler.length + '</strong><div style="font-size:12px;color:#475569">À vérifier par l’administration</div></div>' +
+        '</div>';
+      liste.innerHTML = resumePaiements + commandes.map(function (c) {
         var acheteur = profils.get(String(c.buyer_id));
         var vendeur = profils.get(String(c.seller_id));
 
@@ -25279,6 +25293,26 @@ if (typeof ancienneFermeture === "function") {
         }
 
         var montant = Number(c.price_gnf || 0).toLocaleString("fr-FR");
+        var commission = Number(c.commission_gnf || 0).toLocaleString("fr-FR");
+        var soldeVendeur = Math.max(0, Number(c.price_gnf || 0) - Number(c.commission_gnf || 0)).toLocaleString("fr-FR");
+        var estNouveauModele = c.payment_model === "commission_only";
+        var statutPaiement = c.seller_payment_status || "not_declared";
+        var paiementTexte = "Ancien modèle — paiement historique";
+        var paiementCouleur = "#64748b";
+        if(estNouveauModele){
+          var libellesPaiement = {
+            not_declared: "En attente de déclaration de l’acheteur",
+            buyer_declared_paid: "Acheteur : paiement déclaré, vendeur attendu",
+            seller_confirmed: "Paiement direct confirmé par le vendeur",
+            disputed: "Contesté — vérification administrative",
+            admin_review: "Vérification administrative requise"
+          };
+          paiementTexte = libellesPaiement[statutPaiement] || statutPaiement;
+          paiementCouleur = (statutPaiement === "disputed" || statutPaiement === "admin_review") ? "#b91c1c" : (statutPaiement === "seller_confirmed" ? "#166534" : "#1d4ed8");
+        }
+        var dateLimite = c.seller_payment_deadline_at
+          ? new Date(c.seller_payment_deadline_at).toLocaleString("fr-FR")
+          : "";
 
         return (
           '<article class="mg-admin-commande-carte">' +
@@ -25291,7 +25325,12 @@ if (typeof ancienneFermeture === "function") {
             "</div>" +
 
             "<div>💰 Montant : " + montant + " GNF</div>" +
-
+            (estNouveauModele
+              ? '<div>🏦 Commission plateforme : ' + commission + ' GNF</div>' +
+                '<div>💸 Solde payé directement au vendeur : ' + soldeVendeur + ' GNF</div>' +
+                '<div style="margin-top:8px;padding:10px;border-radius:9px;background:#f8fafc;color:' + paiementCouleur + ';font-weight:700">🔎 Paiement direct : ' + echapper(paiementTexte) + '</div>' +
+                (dateLimite ? '<div>⏰ Échéance de réponse vendeur : ' + echapper(dateLimite) + '</div>' : '')
+              : '<div style="font-size:12px;color:#64748b">Modèle de paiement : ancien parcours historique</div>') +
             "<div>👤 Acheteur : " +
               echapper(acheteur ? acheteur.full_name : "Nom indisponible") +
             "</div>" +
@@ -25319,9 +25358,25 @@ if (typeof ancienneFermeture === "function") {
             "</div>" +
 
             "<div>📅 Date : " + echapper(date) + "</div>" +
+            (estNouveauModele && (statutPaiement === "admin_review" || statutPaiement === "disputed" || c.seller_payment_admin_review_required === true)
+              ? '<div style="margin-top:12px;padding:11px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px">⚠️ Ce dossier nécessite une décision administrative.</div>' +
+                '<button type="button" data-mg-admin-payment-confirm="' + echapper(c.id) + '" style="width:100%;margin-top:9px;padding:11px;border:0;border-radius:9px;background:#15803d;color:#fff;font-weight:800">Confirmer le paiement après vérification</button>' +
+                '<button type="button" data-mg-admin-payment-dispute="' + echapper(c.id) + '" style="width:100%;margin-top:7px;padding:11px;border:1px solid #b91c1c;border-radius:9px;background:#fff;color:#b91c1c;font-weight:800">Maintenir la contestation</button>'
+              : '') +
           "</article>"
         );
       }).join("");
+
+      liste.querySelectorAll("[data-mg-admin-payment-confirm]").forEach(function(button){
+        button.addEventListener("click", function(){
+          resoudrePaiementDirectAdmin(button.getAttribute("data-mg-admin-payment-confirm"), true);
+        });
+      });
+      liste.querySelectorAll("[data-mg-admin-payment-dispute]").forEach(function(button){
+        button.addEventListener("click", function(){
+          resoudrePaiementDirectAdmin(button.getAttribute("data-mg-admin-payment-dispute"), false);
+        });
+      });
 
     } catch (e) {
       console.error("Erreur de chargement des commandes :", e);
@@ -25330,6 +25385,52 @@ if (typeof ancienneFermeture === "function") {
         "Le chargement des commandes a échoué. " +
         (e && e.message ? e.message : "Erreur inconnue.")
       );
+    }
+  }
+
+
+  async function resoudrePaiementDirectAdmin(orderId, confirme){
+    var note = window.prompt(
+      confirme
+        ? "Indique les éléments vérifiés justifiant la confirmation du paiement :"
+        : "Explique pourquoi le paiement ne peut pas être confirmé :"
+    );
+    if(note === null) return;
+    note = note.trim();
+    if(!note){
+      window.alert("Une note administrative est obligatoire pour conserver la trace de la décision.");
+      return;
+    }
+    if(note.length > 1000){
+      window.alert("La note ne doit pas dépasser 1 000 caractères.");
+      return;
+    }
+    if(!window.confirm(
+      confirme
+        ? "Confirmer administrativement la réception du paiement direct ?"
+        : "Maintenir la contestation et enregistrer la décision administrative ?"
+    )) return;
+    try{
+      var resultat = await window.supabaseFetch(
+        window.SUPABASE_URL + "/rest/v1/rpc/admin_resolve_seller_payment",
+        {
+          method: "POST",
+          headers: window.headers({"Content-Type":"application/json"}),
+          body: JSON.stringify({
+            p_order_id: orderId,
+            p_confirmed: confirme,
+            p_note: note
+          })
+        }
+      );
+      if(!resultat || resultat.success !== true){
+        throw new Error(resultat && resultat.message ? resultat.message : "La décision n'a pas été enregistrée.");
+      }
+      window.alert(resultat.message || "Décision administrative enregistrée.");
+      await chargerCommandes();
+    }catch(error){
+      console.error("Erreur décision paiement direct admin :", error);
+      window.alert("Impossible d'enregistrer la décision. " + (error.message || ""));
     }
   }
 
