@@ -7895,6 +7895,37 @@ async function ouvrirPaiement(listingId) {
   mettreAJourQuantiteAchat();
 }
 
+/* =========================
+   COPIER UN NUMÉRO DE PAIEMENT
+========================= */
+async function copierNumeroPaiement(numero) {
+  const valeur = String(numero || "").replace(/[^0-9]/g, "");
+  if (!valeur) {
+    alert("Numéro de paiement invalide.");
+    return;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(valeur);
+    } else {
+      const champ = document.createElement("textarea");
+      champ.value = valeur;
+      champ.setAttribute("readonly", "");
+      champ.style.position = "fixed";
+      champ.style.opacity = "0";
+      document.body.appendChild(champ);
+      champ.select();
+      const copieReussie = document.execCommand("copy");
+      champ.remove();
+      if (!copieReussie) throw new Error("Copie indisponible");
+    }
+    alert("Numéro copié : " + valeur);
+  } catch (erreur) {
+    window.prompt("Copie ce numéro :", valeur);
+  }
+}
+
 /* =========================================================
    MARCHÉ GUINÉE 🇬🇳
    CRÉATION SÉCURISÉE DES COMMANDES
@@ -7988,6 +8019,84 @@ async function continuerPaiement(listingId) {
         "Tu ne peux pas acheter ta propre annonce."
       );
     }
+
+    /*
+     * RÉCUPÉRER LES DESTINATIONS DE PAIEMENT DEPUIS SUPABASE.
+     * Aucune destination n'est codée en dur dans le navigateur.
+     */
+    const configurationPaiement = await supabaseFetch(
+      SUPABASE_URL +
+      "/rest/v1/platform_settings" +
+      "?select=payment_mode,orange_money_number,orange_money_enabled,mtn_momo_number,mtn_momo_enabled" +
+      "&id=eq.1&limit=1"
+    );
+
+    const parametresPaiement = Array.isArray(configurationPaiement)
+      ? configurationPaiement[0]
+      : null;
+
+    if (!parametresPaiement) {
+      throw new Error(
+        "Impossible de récupérer les moyens de paiement. Aucune commande n'a été créée."
+      );
+    }
+
+    const destinationsPaiement = [];
+
+    if (
+      parametresPaiement.orange_money_enabled === true &&
+      /^[0-9]{8,15}$/.test(String(parametresPaiement.orange_money_number || ""))
+    ) {
+      destinationsPaiement.push({
+        nom: "Orange Money",
+        numero: String(parametresPaiement.orange_money_number)
+      });
+    }
+
+    if (
+      parametresPaiement.mtn_momo_enabled === true &&
+      /^[0-9]{8,15}$/.test(String(parametresPaiement.mtn_momo_number || ""))
+    ) {
+      destinationsPaiement.push({
+        nom: "MTN MoMo",
+        numero: String(parametresPaiement.mtn_momo_number)
+      });
+    }
+
+    if (!destinationsPaiement.length) {
+      throw new Error(
+        "Aucun moyen de paiement n'est actuellement activé. Aucune commande n'a été créée."
+      );
+    }
+
+    const affichageDestinationsPaiement = destinationsPaiement.map(destination => `
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        flex-wrap:wrap;
+        padding:12px;
+        margin-top:10px;
+        border:1px solid #dce8df;
+        border-radius:10px;
+        background:#ffffff;
+      ">
+        <div>
+          <div style="font-size:13px;color:#52645a;">${escapeHTML(destination.nom)}</div>
+          <strong style="font-size:20px;letter-spacing:1px;">${escapeHTML(destination.numero)}</strong>
+        </div>
+        <button
+          type="button"
+          class="btn-green"
+          onclick="copierNumeroPaiement('${destination.numero}')"
+          style="padding:9px 13px;"
+        >Copier</button>
+      </div>
+    `).join("");
+
+    const modePaiementTest =
+      parametresPaiement.payment_mode === "test";
 
     const nomClient =
       user.full_name ||
@@ -8257,22 +8366,37 @@ async function continuerPaiement(listingId) {
         </div>
 
         <div style="
-          background:#fff8e6;
-          border:1px solid #f0d58a;
-          color:#704d00;
-          padding:12px;
-          border-radius:10px;
+          background:#f1f8f3;
+          border:1px solid #b9ddc4;
+          color:#174d2b;
+          padding:14px;
+          border-radius:12px;
           margin-top:12px;
           font-size:13px;
           line-height:1.6;
         ">
-          <strong>⏳ En attente de paiement</strong>
+          <strong style="font-size:15px;">💳 Paiement de la commission (5 %)</strong>
           <br><br>
-          Ta commande est enregistrée.
-          Aucun paiement n'a été confirmé.
-          <br><br>
-          Le paiement réel sera disponible
-          lorsque l'intégration sera opérationnelle.
+          Montant de la commission à Marché Guinée :
+          <strong>${formatPrix(commission)}</strong>
+          <br>
+          Destination configurée :
+          <strong>${modePaiementTest ? "Mode TEST" : "Mode PRODUCTION"}</strong>
+          ${affichageDestinationsPaiement}
+          <div style="
+            background:#fff8e6;
+            border:1px solid #f0d58a;
+            color:#704d00;
+            padding:11px;
+            border-radius:9px;
+            margin-top:12px;
+          ">
+            <strong>⚠️ Paiement pas encore activé</strong>
+            <br><br>
+            Le numéro affiché est bien récupéré depuis Supabase. Mais le dépôt de la capture d'écran et la vérification automatique par AFRYGUI ne sont pas encore reliés.
+            <strong>Ne fais pas encore de transfert depuis cet écran.</strong>
+            Aucun paiement n'a été confirmé.
+          </div>
         </div>
 
      `;
@@ -9997,7 +10121,6 @@ async function envoyerSignalement(){
 
 
     fermerProblemeModal();
-
 
     alert(
 
