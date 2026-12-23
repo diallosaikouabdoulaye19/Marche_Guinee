@@ -6550,7 +6550,7 @@ async function chargerMesVentes(){
       "/rest/v1/orders" +
       "?seller_id=eq." +
       encodeURIComponent(utilisateurConnecte.id) +
-      "&select=id,order_number,product_title,negotiation_details,price_gnf,quantity,status,delivery_status,commission_gnf,seller_amount_gnf,created_at" +
+      "&select=id,order_number,product_title,negotiation_details,price_gnf,quantity,status,delivery_status,commission_gnf,seller_amount_gnf,payment_model,seller_payment_status,seller_payment_deadline_at,created_at" +
       "&order=created_at.desc"
     );
 
@@ -6642,6 +6642,7 @@ async function chargerMesVentes(){
 
       let codeVendeurHTML = "";
       let boutonActionHTML = "";
+      let blocPaiementDirectHTML = "";
 
       /* -------------------------------------
          ARTICLES DE LA COMMANDE
@@ -6807,6 +6808,49 @@ async function chargerMesVentes(){
           "'>" +
             action.texte +
           "</button>";
+      }
+
+      /* -------------------------------------
+         PAIEMENT DIRECT AU VENDEUR — NOUVELLES COMMANDES
+      ------------------------------------- */
+
+      if(vente.payment_model === "commission_only" && statut === "completed"){
+        const paiementDirect = vente.seller_payment_status || "not_declared";
+
+        if(paiementDirect === "buyer_declared_paid"){
+          const limite = vente.seller_payment_deadline_at
+            ? new Date(vente.seller_payment_deadline_at).toLocaleString("fr-FR")
+            : "dans le délai d'une heure";
+          blocPaiementDirectHTML =
+            "<div style='margin-top:13px;padding:13px;border:1px solid #bfdbfe;border-radius:11px;background:#eff6ff;'>" +
+              "<strong style='display:block;color:#1e40af;'>💳 L'acheteur déclare t'avoir payé</strong>" +
+              "<p style='margin:7px 0;color:#334155;font-size:13px;line-height:1.5;'>Montant à confirmer : <strong>" +
+                montantVendeur.toLocaleString("fr-FR") + " GNF</strong>, payé directement par l'acheteur.</p>" +
+              "<small style='display:block;margin-bottom:10px;color:#475569;'>Réponds avant : " + escapeHTML(limite) + "</small>" +
+              "<button type='button' data-mg-seller-confirm='true' style='width:100%;padding:11px;border:0;border-radius:9px;background:#15803d;color:white;font-weight:800;cursor:pointer;'>Confirmer la réception</button>" +
+              "<button type='button' data-mg-seller-dispute='true' style='width:100%;margin-top:8px;padding:11px;border:1px solid #b91c1c;border-radius:9px;background:white;color:#b91c1c;font-weight:800;cursor:pointer;'>Je conteste ce paiement</button>" +
+              "<small style='display:block;margin-top:8px;color:#64748b;'>Ne confirme que si tu as réellement reçu le montant.</small>" +
+            "</div>";
+        }else if(paiementDirect === "seller_confirmed"){
+          blocPaiementDirectHTML =
+            "<div style='margin-top:13px;padding:12px;border:1px solid #bbf7d0;border-radius:10px;background:#f0fdf4;color:#166534;'>" +
+              "<strong>✅ Paiement direct confirmé</strong>" +
+              "<p style='margin:5px 0 0;font-size:13px;'>Tu as confirmé avoir reçu " +
+                montantVendeur.toLocaleString("fr-FR") + " GNF directement de l'acheteur.</p>" +
+            "</div>";
+        }else if(paiementDirect === "disputed" || paiementDirect === "admin_review"){
+          blocPaiementDirectHTML =
+            "<div style='margin-top:13px;padding:12px;border:1px solid #fecaca;border-radius:10px;background:#fef2f2;color:#991b1b;'>" +
+              "<strong>⚠️ Paiement en vérification administrative</strong>" +
+              "<p style='margin:5px 0 0;font-size:13px;'>La déclaration de paiement est contestée ou nécessite une vérification. L'administration doit examiner le dossier.</p>" +
+            "</div>";
+        }else{
+          blocPaiementDirectHTML =
+            "<div style='margin-top:13px;padding:12px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb;color:#475569;'>" +
+              "<strong>⏳ En attente de la déclaration de l'acheteur</strong>" +
+              "<p style='margin:5px 0 0;font-size:13px;'>L'acheteur doit d'abord déclarer avoir payé le solde directement.</p>" +
+            "</div>";
+        }
       }
 
       /* -------------------------------------
@@ -6992,6 +7036,8 @@ async function chargerMesVentes(){
 
         codeVendeurHTML +
 
+        blocPaiementDirectHTML +
+
         "<div style='margin-top:8px;color:#777;font-size:12px;'>📅 " +
           escapeHTML(formatDate(vente.created_at)) +
         "</div>" +
@@ -7001,6 +7047,20 @@ async function chargerMesVentes(){
         boutonLivraison;
 
       container.appendChild(div);
+
+      const boutonConfirmerPaiement = div.querySelector("[data-mg-seller-confirm]");
+      if(boutonConfirmerPaiement){
+        boutonConfirmerPaiement.addEventListener("click", function(){
+          repondrePaiementDirectVendeur(vente.id, true);
+        });
+      }
+
+      const boutonContesterPaiement = div.querySelector("[data-mg-seller-dispute]");
+      if(boutonContesterPaiement){
+        boutonContesterPaiement.addEventListener("click", function(){
+          repondrePaiementDirectVendeur(vente.id, false);
+        });
+      }
     }
 
   }catch(error){
@@ -7015,6 +7075,68 @@ async function chargerMesVentes(){
       "</div>";
   }
 }
+
+/* =========================================
+   RÉPONSE DU VENDEUR AU PAIEMENT DIRECT
+========================================= */
+async function repondrePaiementDirectVendeur(orderId, confirme){
+  if(!utilisateurConnecte || !utilisateurConnecte.id){
+    alert("Connecte-toi pour continuer.");
+    return;
+  }
+
+  let note = null;
+
+  if(confirme){
+    if(!confirm("Confirmer que tu as réellement reçu le paiement directement de l'acheteur ?")){
+      return;
+    }
+  }else{
+    note = prompt("Explique brièvement pourquoi tu contestes ce paiement :");
+    if(note === null) return;
+    note = note.trim();
+    if(!note){
+      alert("Une explication est nécessaire pour transmettre la contestation à l'administration.");
+      return;
+    }
+    if(note.length > 1000){
+      alert("Ton explication ne doit pas dépasser 1 000 caractères.");
+      return;
+    }
+    if(!confirm("Envoyer cette contestation à Marché Guinée pour vérification ?")){
+      return;
+    }
+  }
+
+  try{
+    const resultat = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/rpc/seller_respond_direct_payment",
+      {
+        method: "POST",
+        headers: headers({"Content-Type":"application/json"}),
+        body: JSON.stringify({
+          p_order_id: orderId,
+          p_confirmed: confirme,
+          p_note: note
+        })
+      }
+    );
+
+    if(!resultat || resultat.success !== true){
+      throw new Error(resultat?.message || "La réponse n'a pas pu être enregistrée.");
+    }
+
+    alert(resultat.message || (confirme
+      ? "Paiement direct confirmé."
+      : "Contestation transmise à l'administration."));
+    await chargerMesVentes();
+  }catch(erreur){
+    console.error("Erreur réponse paiement direct :", erreur);
+    alert("Impossible d'enregistrer ta réponse.\n\n" + (erreur.message || "Réessaie plus tard."));
+  }
+}
+
+
   async function verifierCodeLivraison(orderId){
   if(!utilisateurConnecte){
     alert("Connecte-toi pour continuer.");
