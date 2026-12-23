@@ -7985,13 +7985,9 @@ async function mgChoisirPaiementCommission(provider) {
       </div>
       <div style="padding:12px;border-radius:10px;background:#eef6ff;color:#174a78;font-size:13px;line-height:1.6;">
         Les 5 % sont payés à Marché Guinée. Les 95 % restants seront payés directement au vendeur à la réception.
-        Envoie exactement le montant affiché, puis indique le numéro qui a effectué le transfert.
+        Envoie exactement le montant affiché, puis joins la capture d'écran du reçu. AFRYGUI récupérera le numéro du payeur depuis le SMS de réception.
       </div>
       <h4 style="margin:18px 0 8px;">Après ton transfert</h4>
-      <label for="mgNumeroPayeur" style="display:block;font-size:13px;margin-bottom:6px;">Numéro depuis lequel tu as envoyé l'argent</label>
-      <input id="mgNumeroPayeur" type="tel" inputmode="numeric" autocomplete="tel"
-        placeholder="Ex. 620000000"
-        style="width:100%;padding:12px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
       <label for="mgPreuvePaiement" style="display:block;font-size:13px;margin:12px 0 6px;">Capture d'écran du reçu (obligatoire)</label>
       <input id="mgPreuvePaiement" type="file" accept="image/jpeg,image/png,image/webp"
         style="width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
@@ -8015,18 +8011,12 @@ async function mgChoisirPaiementCommission(provider) {
 
 async function mgSoumettrePreuvePaiement(paymentId) {
   const user = utilisateurConnecte;
-  const phoneInput = document.getElementById("mgNumeroPayeur");
   const fileInput = document.getElementById("mgPreuvePaiement");
   const statusZone = document.getElementById("mgPaymentStatus");
-  const phone = String(phoneInput?.value || "").replace(/[^0-9]/g, "");
   const file = fileInput?.files?.[0];
 
   if (!user?.id) {
     alert("Reconnecte-toi avant d'envoyer le justificatif.");
-    return;
-  }
-  if (!/^[0-9]{8,12}$/.test(phone)) {
-    alert("Saisis le numéro qui a réellement envoyé l'argent.");
     return;
   }
   if (!file) {
@@ -8077,7 +8067,6 @@ async function mgSoumettrePreuvePaiement(paymentId) {
         method: "POST",
         body: JSON.stringify({
           p_payment_id: paymentId,
-          p_payer_phone: phone,
           p_evidence_path: path
         })
       }
@@ -8088,7 +8077,7 @@ async function mgSoumettrePreuvePaiement(paymentId) {
     }
 
     if (statusZone) {
-      statusZone.innerHTML = "<strong>Justificatif reçu.</strong><br>Rapprochement automatique AFRYGUI en attente. Ne paie pas une deuxième fois.";
+      statusZone.innerHTML = "<strong>Capture reçue.</strong><br>AFRYGUI recherche le SMS correspondant. Le numéro du payeur est extrait du SMS, pas de cette capture. Ne paie pas une deuxième fois.";
     }
 
     await mgActualiserStatutPaiement(paymentId);
