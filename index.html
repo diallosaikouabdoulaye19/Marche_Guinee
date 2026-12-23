@@ -15553,8 +15553,6 @@ document.addEventListener("keydown", function(event){
 
     if(button.id === "boutonAdmin"){
       button.style.order = "1";
-    }else if(button.classList.contains("mg-account-balance")){
-      button.style.order = "2";
     }else if(action.includes("ouvrirSignalement")){
       button.style.order = "3";
     }else if(action.includes("ouvrirMesAchats")){
@@ -21281,43 +21279,6 @@ window.mgOuvrirParametres = function () {
   padding-top: max(15px, env(safe-area-inset-top)) !important;
 }
 
-/* Solde vendeur : page plein écran */
-#mgBalanceModal {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  height: 100dvh !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow-y: auto !important;
-  border-radius: 0 !important;
-  background: #f5f8f6 !important;
-  z-index: 30000 !important;
-}
-
-#mgBalanceModal .mg-balance-panel {
-  width: 100% !important;
-  max-width: none !important;
-  min-height: 100% !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-#mgBalanceModal .mg-balance-header {
-  padding-left: 68px !important;
-  padding-top: max(25px, env(safe-area-inset-top)) !important;
-}
-
-/* Masquer les boutons de fermeture en double sur ces pages */
-#mgMesAnnoncesModal .mg-ma-close,
-#mgBalanceModal .mg-balance-close,
-#mgBalanceModal .mg-balance-done {
-  display: none !important;
-}
-
-/* Paramètres et rubriques complémentaires : plein écran */
 #mgExtraModal {
   position: fixed !important;
   inset: 0 !important;
