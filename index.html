@@ -10859,7 +10859,7 @@ async function chargerTableauAdmin(){
       await supabaseFetch(
         SUPABASE_URL +
         "/rest/v1/orders" +
-        "?select=id,status,delivery_status,price_gnf,commission_gnf,seller_amount_gnf"
+        "?select=id,status,delivery_status,price_gnf,commission_gnf,seller_amount_gnf,payment_model,seller_payment_status"
       );
 
 
@@ -10880,6 +10880,7 @@ async function chargerTableauAdmin(){
     let totalVentes = 0;
     let totalCommission = 0;
     let totalVendeur = 0;
+    let totalPaiementsDirectsConfirmes = 0;
 
 
     commandesTerminees.forEach(
@@ -10895,10 +10896,16 @@ async function chargerTableauAdmin(){
             commande.commission_gnf || 0
           );
 
-        totalVendeur +=
-          Number(
-            commande.seller_amount_gnf || 0
-          );
+        if(commande.payment_model === "commission_only"){
+          if(commande.seller_payment_status === "seller_confirmed"){
+            totalPaiementsDirectsConfirmes += Math.max(
+              0,
+              Number(commande.price_gnf || 0) - Number(commande.commission_gnf || 0)
+            );
+          }
+        }else{
+          totalVendeur += Number(commande.seller_amount_gnf || 0);
+        }
 
       }
     );
@@ -11091,9 +11098,17 @@ const soldeDisponible = Math.max(
         </p>
 
         <p>
-          Montant total vendeurs :
+          Montant vendeur — anciennes commandes :
           <strong>
             ${totalVendeur.toLocaleString("fr-FR")}
+            GNF
+          </strong>
+        </p>
+
+        <p>
+          Paiements directs confirmés par les vendeurs :
+          <strong>
+            ${totalPaiementsDirectsConfirmes.toLocaleString("fr-FR")}
             GNF
           </strong>
         </p>
