@@ -8235,11 +8235,25 @@ async function continuerPaiement(listingId) {
         </p>
 
         <div class="success">
-          Commission Marché Guinée :
-          <strong>${formatPrix(commission)}</strong> (5 %)
+          À payer maintenant à Marché Guinée (5 %) :
+          <strong>${formatPrix(commission)}</strong>
           <br><br>
-          Montant vendeur après commission :
+          À payer directement au vendeur à la réception du colis (95 %) :
           <strong>${formatPrix(montantVendeur)}</strong>
+        </div>
+        <div style="
+          background:#eef6ff;
+          border:1px solid #b9d7f5;
+          color:#174a78;
+          padding:12px;
+          border-radius:10px;
+          margin-top:12px;
+          font-size:13px;
+          line-height:1.6;
+        ">
+          <strong>Information importante</strong>
+          <br><br>
+          Tu paieras les 95 % restants du prix de l'article directement au vendeur, au moment de la réception de ton colis.
         </div>
 
         <div style="
