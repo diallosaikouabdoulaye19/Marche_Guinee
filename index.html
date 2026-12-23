@@ -4972,6 +4972,16 @@ async function chargerMesAchats(){
       let messageCode = "";
       let boutonReception = "";
       let blocPaiementVendeur = "";
+      let blocReprisePaiement = "";
+
+      if(achat.payment_model === "commission_only" && statut === "payment_pending"){
+        blocReprisePaiement =
+          "<div style='margin-top:14px;padding:13px;border:1px solid #bfdbfe;border-radius:11px;background:#eff6ff;'>" +
+            "<strong style='display:block;color:#1e40af;'>💳 Commission en attente</strong>" +
+            "<p style='margin:7px 0;font-size:13px;line-height:1.5;color:#334155;'>Une commande existe déjà pour cet article. Tu peux reprendre son paiement sans créer une nouvelle commande.</p>" +
+            "<button type='button' data-mg-reprendre-paiement='true' style='width:100%;min-height:44px;padding:11px;border:0;border-radius:9px;background:#087f3f;color:white;font-weight:800;cursor:pointer;'>Reprendre le paiement</button>" +
+          "</div>";
+      }
 
       // 4. Articles de la commande
       const articles = articlesParCommande[String(achat.id)] || [];
@@ -5237,7 +5247,8 @@ async function chargerMesAchats(){
         "</div>" +
 
         messageCode +
-        blocPaiementVendeur,
+        blocPaiementVendeur +
+        blocReprisePaiement,
 
         "<div style='margin-top:8px;color:#777;font-size:12px;'>" +
           "📅 " +
@@ -5254,6 +5265,13 @@ async function chargerMesAchats(){
       if(boutonDeclaration){
         boutonDeclaration.addEventListener("click", function(){
           declarerPaiementDirectVendeur(achat.id);
+        });
+      }
+
+      const boutonReprisePaiement = div.querySelector("[data-mg-reprendre-paiement]");
+      if(boutonReprisePaiement){
+        boutonReprisePaiement.addEventListener("click", function(){
+          mgReprendrePaiementCommande(achat.id, achat.order_number, achat.product_title);
         });
       }
     }
@@ -8109,6 +8127,72 @@ async function mgActualiserStatutPaiement(paymentId) {
     }
   } catch (erreur) {
     zone.textContent = erreur?.message || "Impossible de vérifier le statut.";
+  }
+}
+
+async function mgReprendrePaiementCommande(orderId, orderNumber, productTitle) {
+  if (!utilisateurConnecte?.id) {
+    alert("Reconnecte-toi pour reprendre le paiement.");
+    return;
+  }
+
+  try {
+    const lignes = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/payments" +
+      "?select=id,provider,status,verification_status,evidence_path,provider_reference,amount_gnf,destination_number" +
+      "&order_id=eq." + encodeURIComponent(orderId) +
+      "&buyer_id=eq." + encodeURIComponent(utilisateurConnecte.id) +
+      "&payment_purpose=eq.platform_commission" +
+      "&order=created_at.desc&limit=1"
+    );
+    const paiement = Array.isArray(lignes) ? lignes[0] : null;
+    if (!paiement) {
+      throw new Error("Aucun paiement de commission n'a été trouvé pour cette commande. Contacte le support avant de recommencer un achat.");
+    }
+
+    window.mgPaiementContexte = {
+      orderId: orderId,
+      orderNumber: orderNumber || "Commande",
+      productTitle: productTitle || "Article",
+      prix: 0,
+      commission: Number(paiement.amount_gnf || 0),
+      montantVendeur: 0,
+      phasePilote: true
+    };
+
+    fermerMesAchats();
+    const modal = document.getElementById("paymentModal");
+    const zone = document.getElementById("paymentContent");
+    if (!modal || !zone) {
+      throw new Error("L'écran de paiement est indisponible. Ferme puis rouvre l'application.");
+    }
+    modal.style.display = "block";
+
+    if (
+      paiement.evidence_path ||
+      paiement.provider_reference ||
+      paiement.status !== "pending" ||
+      paiement.verification_status !== "waiting_payment"
+    ) {
+      zone.innerHTML =
+        "<h3>Suivi du paiement — " + escapeHTML(String(orderNumber || "")) + "</h3>" +
+        "<div style='padding:13px;border-radius:10px;background:#eef6ff;color:#174a78;line-height:1.6;'>" +
+          "<strong>Un paiement ou un justificatif est déjà enregistré.</strong><br>" +
+          "Ne fais surtout pas un deuxième transfert. Consulte le statut ci-dessous." +
+        "</div>" +
+        "<div id='mgPaymentStatus' style='margin-top:12px;'>Vérification du statut…</div>" +
+        "<button type='button' class='btn-primary' onclick='fermerModal("paymentModal")' style='width:100%;margin-top:12px;'>Fermer</button>";
+      await mgActualiserStatutPaiement(paiement.id);
+      return;
+    }
+
+    if (!["orange_money", "mtn_momo"].includes(paiement.provider)) {
+      throw new Error("Le moyen de paiement enregistré est invalide. Contacte le support.");
+    }
+
+    await mgChoisirPaiementCommission(paiement.provider);
+  } catch (erreur) {
+    alert(erreur?.message || "Impossible de reprendre ce paiement.");
   }
 }
 
