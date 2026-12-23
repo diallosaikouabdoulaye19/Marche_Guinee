@@ -2485,7 +2485,7 @@ footer{
     </div>
 
     <p>
-      Le paiement sera relié au système de paiement de Marché Guinée dans la prochaine étape.
+      La commission sera confirmée après rapprochement du reçu entrant par AFRYGUI. La capture d'écran seule ne confirme pas un paiement.
     </p>
 
     <button
@@ -7934,6 +7934,195 @@ async function copierNumeroPaiement(numero) {
    Aucun paiement simulé
 ========================================================= */
 
+async function mgChoisirPaiementCommission(provider) {
+  const contexte = window.mgPaiementContexte;
+  if (!contexte || !contexte.orderId) {
+    alert("Commande introuvable. Ferme puis recommence.");
+    return;
+  }
+
+  const zone = document.getElementById("paymentContent");
+  if (!zone) return;
+
+  zone.innerHTML = "<p>Préparation du paiement sécurisé…</p>";
+
+  try {
+    const resultat = await supabaseFetch(
+      `${SUPABASE_URL}/rest/v1/rpc/create_commission_payment`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          p_order_id: contexte.orderId,
+          p_provider: provider
+        })
+      }
+    );
+
+    if (!resultat || resultat.success !== true || !resultat.payment) {
+      throw new Error(resultat?.message || "Impossible de préparer ce paiement.");
+    }
+
+    const paiement = resultat.payment;
+    window.mgPaiementActuel = paiement;
+
+    const nomProvider = provider === "orange_money"
+      ? "Orange Money"
+      : "MTN MoMo";
+
+    zone.innerHTML = `
+      <h3>Effectuer le paiement de la commission</h3>
+      <p>Commande : <strong>${escapeHTML(String(contexte.orderNumber))}</strong></p>
+      <p>Opérateur : <strong>${escapeHTML(nomProvider)}</strong></p>
+      <p>Montant exact à envoyer à Marché Guinée :
+        <strong style="font-size:20px;color:#087f3f;">${formatPrix(paiement.amount_gnf)}</strong>
+      </p>
+      <div style="padding:14px;border:1px solid #c8e3d0;border-radius:12px;background:#f1f8f3;margin:12px 0;">
+        <div style="font-size:13px;color:#52645a;">Numéro de réception</div>
+        <strong style="font-size:23px;letter-spacing:1px;">${escapeHTML(paiement.destination_number)}</strong>
+        <button type="button" class="btn-green"
+          onclick="copierNumeroPaiement('${escapeHTML(paiement.destination_number)}')"
+          style="display:block;margin-top:10px;padding:9px 13px;">Copier le numéro</button>
+      </div>
+      <div style="padding:12px;border-radius:10px;background:#eef6ff;color:#174a78;font-size:13px;line-height:1.6;">
+        Les 5 % sont payés à Marché Guinée. Les 95 % restants seront payés directement au vendeur à la réception.
+        Envoie exactement le montant affiché, puis indique le numéro qui a effectué le transfert.
+      </div>
+      <h4 style="margin:18px 0 8px;">Après ton transfert</h4>
+      <label for="mgNumeroPayeur" style="display:block;font-size:13px;margin-bottom:6px;">Numéro depuis lequel tu as envoyé l'argent</label>
+      <input id="mgNumeroPayeur" type="tel" inputmode="numeric" autocomplete="tel"
+        placeholder="Ex. 620000000"
+        style="width:100%;padding:12px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
+      <label for="mgPreuvePaiement" style="display:block;font-size:13px;margin:12px 0 6px;">Capture d'écran du reçu (obligatoire)</label>
+      <input id="mgPreuvePaiement" type="file" accept="image/jpeg,image/png,image/webp"
+        style="width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
+      <button type="button" class="btn-green" onclick="mgSoumettrePreuvePaiement('${paiement.id}')"
+        style="width:100%;margin-top:14px;padding:13px;">Envoyer le justificatif</button>
+      <div id="mgPaymentStatus" style="margin-top:12px;"></div>
+      <p style="font-size:12px;color:#69776e;line-height:1.5;margin-top:12px;">
+        La capture seule ne confirme jamais le paiement. Marché Guinée attend aussi le reçu entrant détecté par AFRYGUI.
+        Ne fais pas un deuxième transfert si la vérification prend du temps.
+      </p>
+    `;
+  } catch (erreur) {
+    zone.innerHTML = `
+      <div style="padding:12px;border:1px solid #f0d58a;border-radius:10px;background:#fff8e6;color:#704d00;">
+        ${escapeHTML(erreur?.message || "Paiement indisponible.")}
+      </div>
+      <button type="button" class="btn-primary" onclick="fermerModal('paymentModal')">Fermer</button>
+    `;
+  }
+}
+
+async function mgSoumettrePreuvePaiement(paymentId) {
+  const user = utilisateurConnecte;
+  const phoneInput = document.getElementById("mgNumeroPayeur");
+  const fileInput = document.getElementById("mgPreuvePaiement");
+  const statusZone = document.getElementById("mgPaymentStatus");
+  const phone = String(phoneInput?.value || "").replace(/[^0-9]/g, "");
+  const file = fileInput?.files?.[0];
+
+  if (!user?.id) {
+    alert("Reconnecte-toi avant d'envoyer le justificatif.");
+    return;
+  }
+  if (!/^[0-9]{8,12}$/.test(phone)) {
+    alert("Saisis le numéro qui a réellement envoyé l'argent.");
+    return;
+  }
+  if (!file) {
+    alert("La capture d'écran du reçu est obligatoire.");
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    alert("Choisis une image JPG, PNG ou WEBP de 5 Mo maximum.");
+    return;
+  }
+
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const unique = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  const path = user.id + "/" + paymentId + "/preuve-" + unique + "." + extension;
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+
+  if (statusZone) statusZone.textContent = "Téléversement du justificatif…";
+
+  try {
+    const upload = await fetch(
+      SUPABASE_URL + "/storage/v1/object/payment-evidence/" + encodedPath,
+      {
+        method: "POST",
+        headers: headers({
+          "Content-Type": file.type,
+          "x-upsert": "false"
+        }),
+        body: file
+      }
+    );
+
+    if (!upload.ok) {
+      let detail = "Téléversement impossible.";
+      try {
+        const data = await upload.json();
+        detail = data.message || data.error || detail;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+
+    if (statusZone) statusZone.textContent = "Enregistrement du justificatif…";
+
+    const resultat = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/rpc/submit_commission_payment_evidence",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          p_payment_id: paymentId,
+          p_payer_phone: phone,
+          p_evidence_path: path
+        })
+      }
+    );
+
+    if (!resultat || resultat.success !== true) {
+      throw new Error(resultat?.message || "Le justificatif n'a pas pu être enregistré.");
+    }
+
+    if (statusZone) {
+      statusZone.innerHTML = "<strong>Justificatif reçu.</strong><br>Rapprochement automatique AFRYGUI en attente. Ne paie pas une deuxième fois.";
+    }
+
+    await mgActualiserStatutPaiement(paymentId);
+  } catch (erreur) {
+    if (statusZone) statusZone.textContent = erreur?.message || "Erreur lors de l'envoi.";
+    else alert(erreur?.message || "Erreur lors de l'envoi.");
+  }
+}
+
+async function mgActualiserStatutPaiement(paymentId) {
+  const zone = document.getElementById("mgPaymentStatus");
+  if (!zone) return;
+
+  try {
+    const rows = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/payments" +
+      "?select=status,verification_status,provider_reference" +
+      "&id=eq." + encodeURIComponent(paymentId) + "&limit=1"
+    );
+    const paiement = Array.isArray(rows) ? rows[0] : null;
+    if (!paiement) throw new Error("Paiement introuvable.");
+
+    if (paiement.status === "confirmed" && paiement.verification_status === "matched") {
+      zone.innerHTML = "<div style='padding:12px;border-radius:10px;background:#eaf8ef;color:#087f3f;'><strong>Commission confirmée automatiquement.</strong><br>Le vendeur peut maintenant traiter la commande.</div>";
+    } else if (paiement.verification_status === "review_required") {
+      zone.innerHTML = "<div style='padding:12px;border-radius:10px;background:#fff8e6;color:#704d00;'><strong>Vérification administrative nécessaire.</strong><br>Ne fais aucun autre transfert. L'équipe Marché Guinée doit contrôler ce paiement.</div>";
+    } else {
+      zone.innerHTML = "<div style='padding:12px;border-radius:10px;background:#eef6ff;color:#174a78;'><strong>Paiement en attente de rapprochement AFRYGUI.</strong><br>Ne fais pas un deuxième transfert.</div>";
+    }
+  } catch (erreur) {
+    zone.textContent = erreur?.message || "Impossible de vérifier le statut.";
+  }
+}
+
 async function continuerPaiement(listingId) {
   const annonce = toutesLesAnnonces.find(
     a => String(a.id) === String(listingId)
@@ -7944,507 +8133,199 @@ async function continuerPaiement(listingId) {
     return;
   }
 
-  if (
-    typeof utilisateurConnecte === "undefined" ||
-    !utilisateurConnecte
-  ) {
+  if (typeof utilisateurConnecte === "undefined" || !utilisateurConnecte) {
     fermerModal("paymentModal");
     alert("Connecte-toi pour continuer.");
     ouvrirCompte();
     return;
   }
 
-  const inputQuantite =
-    document.getElementById("mgQuantiteAchat");
-
-  const quantite = Number(
-    inputQuantite ? inputQuantite.value : 1
-  );
+  const inputQuantite = document.getElementById("mgQuantiteAchat");
+  const quantite = Number(inputQuantite ? inputQuantite.value : 1);
 
   if (!Number.isSafeInteger(quantite) || quantite < 1) {
-    alert(
-      "Choisis une quantité entière supérieure ou égale à 1."
-    );
+    alert("Choisis une quantité entière supérieure ou égale à 1.");
     return;
   }
 
-  /*
-   * PROTECTION CONTRE LES CLICS RÉPÉTÉS
-   */
   if (!(window.mgCommandesEnCours instanceof Set)) {
     window.mgCommandesEnCours = new Set();
   }
 
   const cleCommande = String(listingId);
-
   if (window.mgCommandesEnCours.has(cleCommande)) {
-    alert(
-      "Ta demande est déjà en cours de traitement. " +
-      "Patiente quelques instants avant de réessayer."
-    );
+    alert("Ta demande est déjà en cours de traitement. Patiente quelques instants.");
     return;
   }
 
   window.mgCommandesEnCours.add(cleCommande);
-
-  const boutonContinuer =
-    document.getElementById("mgContinuerAchat");
-
-  const texteBoutonOriginal = boutonContinuer
-    ? boutonContinuer.textContent
-    : "Continuer";
+  const boutonContinuer = document.getElementById("mgContinuerAchat");
+  const texteBoutonOriginal = boutonContinuer ? boutonContinuer.textContent : "Continuer";
 
   if (boutonContinuer) {
     boutonContinuer.disabled = true;
     boutonContinuer.textContent = "Traitement en cours…";
     boutonContinuer.setAttribute("aria-busy", "true");
-    boutonContinuer.style.opacity = "0.7";
-    boutonContinuer.style.cursor = "wait";
   }
 
   try {
     const user = utilisateurConnecte;
+    if (!user?.id) throw new Error("Impossible de récupérer ton compte.");
 
-    if (!user || !user.id) {
-      throw new Error(
-        "Impossible de récupérer ton compte."
-      );
+    if (annonce.seller_id && String(annonce.seller_id) === String(user.id)) {
+      throw new Error("Tu ne peux pas acheter ta propre annonce.");
     }
 
-    if (
-      annonce.seller_id &&
-      String(annonce.seller_id) === String(user.id)
-    ) {
-      throw new Error(
-        "Tu ne peux pas acheter ta propre annonce."
-      );
-    }
-
-    /*
-     * RÉCUPÉRER LES DESTINATIONS DE PAIEMENT DEPUIS SUPABASE.
-     * Aucune destination n'est codée en dur dans le navigateur.
-     */
-    const configurationPaiement = await supabaseFetch(
+    const configuration = await supabaseFetch(
       SUPABASE_URL +
       "/rest/v1/platform_settings" +
-      "?select=payment_mode,orange_money_number,orange_money_enabled,mtn_momo_number,mtn_momo_enabled" +
+      "?select=payment_mode,payment_automation_enabled,orange_money_enabled,mtn_momo_enabled" +
       "&id=eq.1&limit=1"
     );
 
-    const parametresPaiement = Array.isArray(configurationPaiement)
-      ? configurationPaiement[0]
-      : null;
+    const settings = Array.isArray(configuration) ? configuration[0] : null;
+    if (!settings) throw new Error("Configuration de paiement introuvable.");
 
-    if (!parametresPaiement) {
-      throw new Error(
-        "Impossible de récupérer les moyens de paiement. Aucune commande n'a été créée."
-      );
-    }
-
-    const destinationsPaiement = [];
-
-    if (
-      parametresPaiement.orange_money_enabled === true &&
-      /^[0-9]{8,15}$/.test(String(parametresPaiement.orange_money_number || ""))
-    ) {
-      destinationsPaiement.push({
-        nom: "Orange Money",
-        numero: String(parametresPaiement.orange_money_number)
-      });
-    }
-
-    if (
-      parametresPaiement.mtn_momo_enabled === true &&
-      /^[0-9]{8,15}$/.test(String(parametresPaiement.mtn_momo_number || ""))
-    ) {
-      destinationsPaiement.push({
-        nom: "MTN MoMo",
-        numero: String(parametresPaiement.mtn_momo_number)
-      });
-    }
-
-    if (!destinationsPaiement.length) {
-      throw new Error(
-        "Aucun moyen de paiement n'est actuellement activé. Aucune commande n'a été créée."
-      );
-    }
-
-    const affichageDestinationsPaiement = destinationsPaiement.map(destination => `
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:12px;
-        flex-wrap:wrap;
-        padding:12px;
-        margin-top:10px;
-        border:1px solid #dce8df;
-        border-radius:10px;
-        background:#ffffff;
-      ">
-        <div>
-          <div style="font-size:13px;color:#52645a;">${escapeHTML(destination.nom)}</div>
-          <strong style="font-size:20px;letter-spacing:1px;">${escapeHTML(destination.numero)}</strong>
-        </div>
-        <button
-          type="button"
-          class="btn-green"
-          onclick="copierNumeroPaiement('${destination.numero}')"
-          style="padding:9px 13px;"
-        >Copier</button>
-      </div>
-    `).join("");
-
-    const modePaiementTest =
-      parametresPaiement.payment_mode === "test";
-
-    const nomClient =
-      user.full_name ||
-      user.fullName ||
-      user.name ||
-      "Client";
-
-    /*
-     * CRÉER LA COMMANDE CÔTÉ SUPABASE
-     *
-     * Le serveur contrôle :
-     * - la disponibilité de l'annonce ;
-     * - l'identité de l'acheteur ;
-     * - le prix public ou négocié accepté ;
-     * - la quantité ;
-     * - le total et la commission ;
-     * - le numéro de commande.
-     *
-     * Le déclencheur existant réserve l'annonce.
-     * Aucun paiement n'est simulé ou confirmé.
-     */
+    const fournisseurs = [];
+    if (settings.orange_money_enabled === true) fournisseurs.push({ id: "orange_money", label: "Orange Money" });
+    if (settings.mtn_momo_enabled === true) fournisseurs.push({ id: "mtn_momo", label: "MTN MoMo" });
+    if (!fournisseurs.length) throw new Error("Aucun moyen de paiement n'est activé.");
 
     const reponse = await fetch(
       `${SUPABASE_URL}/rest/v1/rpc/create_order_secure`,
       {
         method: "POST",
-        headers: headers({
-          "Content-Type": "application/json"
-        }),
-        body: JSON.stringify({
-          p_listing_id: listingId,
-          p_quantity: quantite
-        })
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ p_listing_id: listingId, p_quantity: quantite })
       }
     );
 
     let resultat = null;
-
-    try {
-      resultat = await reponse.json();
-    } catch (_) {
-      resultat = null;
-    }
+    try { resultat = await reponse.json(); } catch (_) {}
 
     if (!reponse.ok) {
-      console.error(
-        "Erreur création sécurisée de commande :",
-        resultat
-      );
-
-      const messageErreur =
+      throw new Error(
         resultat?.message ||
         resultat?.error_description ||
         resultat?.hint ||
         resultat?.details ||
-        "Impossible de créer la commande.";
-
-      throw new Error(messageErreur);
+        "Impossible de créer la commande."
+      );
     }
-
-    /*
-     * La fonction SQL retourne :
-     * {
-     *   success: true,
-     *   order: { ... }
-     * }
-     */
 
     const commandeCreee = resultat?.order;
-
-    if (
-      resultat?.success !== true ||
-      !commandeCreee ||
-      !commandeCreee.id ||
-      !commandeCreee.order_number
-    ) {
-      console.error(
-        "Réponse inattendue de create_order_secure :",
-        resultat
-      );
-
-      throw new Error(
-        "La réponse de Supabase est incomplète. " +
-        "Vérifie tes commandes avant de réessayer."
-      );
+    if (resultat?.success !== true || !commandeCreee?.id || !commandeCreee?.order_number) {
+      throw new Error("La réponse de Supabase est incomplète. Vérifie tes commandes avant de réessayer.");
     }
-
-    /*
-     * UTILISER LES VALEURS RETOURNÉES PAR SUPABASE
-     */
 
     const orderId = commandeCreee.id;
     const orderNumber = commandeCreee.order_number;
-
     const prix = Number(commandeCreee.price_gnf);
     const quantiteCreee = Number(commandeCreee.quantity);
-
-    const commission = Number(
-      commandeCreee.commission_gnf
-    );
-
-    const montantVendeur = Number(
-      commandeCreee.seller_amount_gnf
-    );
-
-    const prixUnitaire =
-      quantiteCreee > 0
-        ? prix / quantiteCreee
-        : 0;
-
+    const commission = Number(commandeCreee.commission_gnf);
+    const montantVendeur = Number(commandeCreee.seller_amount_gnf);
+    const prixUnitaire = quantiteCreee > 0 ? prix / quantiteCreee : 0;
     const prixPublic = Number(annonce.price_gnf) || 0;
-
-    const prixNegocie =
-      prixUnitaire !== prixPublic;
+    const prixNegocie = prixUnitaire !== prixPublic;
 
     if (
-      !Number.isSafeInteger(prix) ||
-      prix <= 0 ||
-      !Number.isSafeInteger(quantiteCreee) ||
-      quantiteCreee < 1 ||
-      !Number.isSafeInteger(commission) ||
+      !Number.isSafeInteger(prix) || prix <= 0 ||
+      !Number.isSafeInteger(quantiteCreee) || quantiteCreee < 1 ||
+      !Number.isSafeInteger(commission) || commission <= 0 ||
       !Number.isSafeInteger(montantVendeur)
     ) {
-      console.error(
-        "Montants retournés par Supabase invalides :",
-        commandeCreee
-      );
-
-      throw new Error(
-        "Les montants de la commande reçue sont invalides. " +
-        "Vérifie tes commandes avant de réessayer."
-      );
+      throw new Error("Les montants retournés par Supabase sont invalides.");
     }
 
-        /*
-     * NOTIFICATION SÉCURISÉE DU VENDEUR
-     *
-     * Le serveur vérifie l'acheteur et récupère le vendeur
-     * depuis la commande. Aucun code de livraison ici.
-     * Aucun paiement n'est confirmé par cette notification.
-     */
+    window.mgPaiementContexte = {
+      orderId,
+      orderNumber,
+      productTitle: annonce.title,
+      prix,
+      commission,
+      montantVendeur,
+      phasePilote: settings.payment_mode === "test"
+    };
 
-    try {
-      const reponseNotification = await supabaseFetch(
-        `${SUPABASE_URL}/rest/v1/rpc/notifier_vendeur_nouvelle_commande`,
-        {
-          method: "POST",
-          headers: headers({
-            "Content-Type": "application/json"
-          }),
-          body: JSON.stringify({
-            p_order_id: orderId
-          })
-        }
-      );
-
-      console.log(
-        "Notification sécurisée du vendeur :",
-        reponseNotification
-      );
-    } catch (erreurNotification) {
-      console.error(
-        "Notification vendeur non envoyée :",
-        erreurNotification
-      );
-    }
-
-    
-    /*
-     * RÉCAPITULATIF DE COMMANDE
-     *
-     * Le paiement réel n'est pas encore intégré.
-     */
-
-    const paymentContent =
-      document.getElementById("paymentContent");
-
+    const paymentContent = document.getElementById("paymentContent");
     if (paymentContent) {
+      const boutonsFournisseurs = fournisseurs.map(f => `
+        <button type="button" class="btn-green"
+          onclick="mgChoisirPaiementCommission('${f.id}')"
+          style="width:100%;margin-top:9px;padding:13px;">
+          Payer avec ${escapeHTML(f.label)}
+        </button>
+      `).join("");
+
+      const blocActivation = settings.payment_automation_enabled === true
+        ? `
+          <div style="margin-top:14px;">
+            <strong>Choisis ton moyen de paiement</strong>
+            ${boutonsFournisseurs}
+          </div>
+        `
+        : `
+          <div style="padding:13px;border:1px solid #f0d58a;border-radius:10px;background:#fff8e6;color:#704d00;margin-top:14px;line-height:1.6;">
+            <strong>Paiement automatique en préparation</strong><br>
+            Le téléphone AFRYGUI n'est pas encore enregistré et validé pour la réception de ce paiement.
+            <strong>Ne fais aucun transfert pour le moment.</strong>
+          </div>
+        `;
+
       paymentContent.innerHTML = `
         <h3>Récapitulatif de la commande</h3>
-
-        <p>
-          Article :
-          <strong>${escapeHTML(annonce.title)}</strong>
-        </p>
-
-        <p>
-          Numéro de commande :
-          <strong>${escapeHTML(String(orderNumber))}</strong>
-        </p>
-
-        <p>
-          Quantité :
-          <strong>
-            ${quantiteCreee}
-            ${quantiteCreee === 1 ? "pièce" : "pièces"}
-          </strong>
-        </p>
-
-        ${
-          commandeCreee.negotiation_details
-            ? `<div style="margin:10px 0;padding:11px;background:#f4f8f5;border-radius:10px;color:#315b40;">
-                📝 <strong>Détail de la proposition :</strong><br>
-                ${escapeHTML(commandeCreee.negotiation_details)}
-              </div>`
-            : ""
-        }
-
-        ${
-          prixNegocie
-            ? `
-              <div style="
-                background:#eaf8ef;
-                border:1px solid #bde8ca;
-                color:#087f3f;
-                padding:12px;
-                border-radius:12px;
-                margin:12px 0;
-              ">
-                💰 <strong>Prix négocié accepté</strong>
-                <br><br>
-                Prix public unitaire :
-                <span style="
-                  text-decoration:line-through;
-                  color:#777;
-                ">
-                  ${formatPrix(prixPublic)}
-                </span>
-                <br>
-                Prix négocié unitaire :
-                <strong>${formatPrix(prixUnitaire)}</strong>
-              </div>
-            `
-            : `
-              <p>
-                Prix unitaire :
-                <strong>${formatPrix(prixUnitaire)}</strong>
-              </p>
-            `
-        }
-
-        <p>
-          Montant total des articles :
-          <strong>${formatPrix(prix)}</strong>
-        </p>
-
+        <p>Article : <strong>${escapeHTML(annonce.title)}</strong></p>
+        <p>Numéro de commande : <strong>${escapeHTML(String(orderNumber))}</strong></p>
+        <p>Quantité : <strong>${quantiteCreee} ${quantiteCreee === 1 ? "pièce" : "pièces"}</strong></p>
+        ${commandeCreee.negotiation_details ? `
+          <div style="margin:10px 0;padding:11px;background:#f4f8f5;border-radius:10px;color:#315b40;">
+            📝 <strong>Détail de la proposition :</strong><br>${escapeHTML(commandeCreee.negotiation_details)}
+          </div>` : ""}
+        ${prixNegocie ? `
+          <div style="background:#eaf8ef;border:1px solid #bde8ca;color:#087f3f;padding:12px;border-radius:12px;margin:12px 0;">
+            💰 <strong>Prix négocié accepté</strong><br>
+            Prix public unitaire : <span style="text-decoration:line-through;color:#777;">${formatPrix(prixPublic)}</span><br>
+            Prix négocié unitaire : <strong>${formatPrix(prixUnitaire)}</strong>
+          </div>` : `<p>Prix unitaire : <strong>${formatPrix(prixUnitaire)}</strong></p>`}
+        <p>Montant total des articles : <strong>${formatPrix(prix)}</strong></p>
         <div class="success">
-          À payer maintenant à Marché Guinée (5 %) :
-          <strong>${formatPrix(commission)}</strong>
-          <br><br>
-          À payer directement au vendeur à la réception du colis (95 %) :
-          <strong>${formatPrix(montantVendeur)}</strong>
+          Commission à payer maintenant à Marché Guinée (5 %) : <strong>${formatPrix(commission)}</strong><br><br>
+          Solde à payer directement au vendeur à la réception (95 %) : <strong>${formatPrix(montantVendeur)}</strong>
         </div>
-        <div style="
-          background:#eef6ff;
-          border:1px solid #b9d7f5;
-          color:#174a78;
-          padding:12px;
-          border-radius:10px;
-          margin-top:12px;
-          font-size:13px;
-          line-height:1.6;
-        ">
-          <strong>Information importante</strong>
-          <br><br>
-          Tu paieras les 95 % restants du prix de l'article directement au vendeur, au moment de la réception de ton colis.
+        <div style="background:#eef6ff;border:1px solid #b9d7f5;color:#174a78;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;line-height:1.6;">
+          Les 95 % restants ne sont pas envoyés à Marché Guinée. Tu les paieras directement au vendeur lorsque tu recevras ton article.
         </div>
+        <div style="background:#f1f8f3;border:1px solid #b9ddc4;color:#174d2b;padding:14px;border-radius:12px;margin-top:12px;font-size:13px;line-height:1.6;">
+          <strong style="font-size:15px;">💳 Phase pilote — transactions réelles</strong><br><br>
+          ${settings.payment_automation_enabled === true
+            ? "Le système de paiement automatique est activé pour les moyens affichés."
+            : "L'intégration est en cours de validation. Aucun transfert ne doit être effectué depuis cet écran."}
+        </div>
+        ${blocActivation}
+      `;
 
-        <div style="
-          background:#f1f8f3;
-          border:1px solid #b9ddc4;
-          color:#174d2b;
-          padding:14px;
-          border-radius:12px;
-          margin-top:12px;
-          font-size:13px;
-          line-height:1.6;
-        ">
-          <strong style="font-size:15px;">💳 Paiement de la commission (5 %)</strong>
-          <br><br>
-          Montant de la commission à Marché Guinée :
-          <strong>${formatPrix(commission)}</strong>
-          <br>
-          Destination configurée :
-          <strong>${modePaiementTest ? "Mode TEST" : "Mode PRODUCTION"}</strong>
-          ${affichageDestinationsPaiement}
-          <div style="
-            background:#fff8e6;
-            border:1px solid #f0d58a;
-            color:#704d00;
-            padding:11px;
-            border-radius:9px;
-            margin-top:12px;
-          ">
-            <strong>⚠️ Paiement pas encore activé</strong>
-            <br><br>
-            Le numéro affiché est bien récupéré depuis Supabase. Mais le dépôt de la capture d'écran et la vérification automatique par AFRYGUI ne sont pas encore reliés.
-            <strong>Ne fais pas encore de transfert depuis cet écran.</strong>
-            Aucun paiement n'a été confirmé.
-          </div>
-        </div>
-
-     `;
-      /*
-       * COMPTE À REBOURS DE RÉSERVATION
-       * Aucun paiement n'est simulé.
-       */
       const zoneCompteARebours = document.createElement("div");
       zoneCompteARebours.id = "mgCommandeReservationTimer";
       zoneCompteARebours.style.cssText =
         "margin-top:14px;padding:15px;border:1px solid #f0d58a;border-radius:12px;background:#fff8e6;color:#704d00;line-height:1.6;";
       zoneCompteARebours.innerHTML = `
         <strong>⏳ Réservation de l'annonce</strong>
-        <div style="margin-top:8px;font-size:13px">
-          Temps restant avant la fin du délai :
-        </div>
-        <div
-          id="mgCommandeReservationTemps"
-          style="font-size:23px;font-weight:900;color:#087f3f;margin:8px 0"
-        >
-          Calcul du temps restant…
-        </div>
-        <div style="font-size:12px">
-          La libération effective dépend des vérifications Supabase.
-          Aucun paiement n'a été confirmé.
-        </div>
+        <div style="margin-top:8px;font-size:13px">Temps restant avant la fin du délai :</div>
+        <div id="mgCommandeReservationTemps" style="font-size:23px;font-weight:900;color:#087f3f;margin:8px 0">Calcul du temps restant…</div>
+        <div style="font-size:12px">La libération effective dépend des vérifications Supabase.</div>
       `;
       paymentContent.appendChild(zoneCompteARebours);
-      const affichageTemps =
-        document.getElementById("mgCommandeReservationTemps");
-      const debutCommande = Date.parse(
-        commandeCreee?.created_at || ""
-      );
+
+      const affichageTemps = document.getElementById("mgCommandeReservationTemps");
+      const debutCommande = Date.parse(commandeCreee.created_at || "");
       if (window.mgCommandeReservationInterval) {
         clearInterval(window.mgCommandeReservationInterval);
         window.mgCommandeReservationInterval = null;
       }
-      if (
-        Number.isFinite(debutCommande) &&
-        affichageTemps
-      ) {
-        const finDelai =
-          debutCommande + 10 * 60 * 60 * 1000;
+      if (Number.isFinite(debutCommande) && affichageTemps) {
+        const finDelai = debutCommande + 10 * 60 * 60 * 1000;
         function actualiserTempsReservation() {
-          const restant = Math.max(
-            0,
-            Math.ceil((finDelai - Date.now()) / 1000)
-          );
+          const restant = Math.max(0, Math.ceil((finDelai - Date.now()) / 1000));
           const heures = Math.floor(restant / 3600);
           const minutes = Math.floor((restant % 3600) / 60);
           const secondes = restant % 60;
@@ -8455,61 +8336,28 @@ async function continuerPaiement(listingId) {
           if (restant <= 0) {
             clearInterval(window.mgCommandeReservationInterval);
             window.mgCommandeReservationInterval = null;
-            affichageTemps.textContent =
-              "Délai écoulé — vérification Supabase";
+            affichageTemps.textContent = "Délai écoulé — vérification Supabase";
           }
         }
         actualiserTempsReservation();
-        window.mgCommandeReservationInterval = setInterval(
-          actualiserTempsReservation,
-          1000
-        );
+        window.mgCommandeReservationInterval = setInterval(actualiserTempsReservation, 1000);
       } else if (affichageTemps) {
-        affichageTemps.textContent =
-          "Heure de départ indisponible";
+        affichageTemps.textContent = "Heure de départ indisponible";
       }
     }
-    console.log(
-      "Commande créée en attente de paiement :",
-      {
-        orderId,
-        orderNumber,
-        prix,
-        quantite: quantiteCreee,
-        commission,
-        montantVendeur
-      }
-    );
 
+    console.log("Commande créée ; en attente du paiement de commission.", {
+      orderId, orderNumber, prix, quantite: quantiteCreee, commission, montantVendeur
+    });
   } catch (erreur) {
-    console.error(
-      "Erreur création commande :",
-      erreur
-    );
-
-    alert(
-      "Erreur lors de la création de la commande : " +
-      (
-        erreur?.message ||
-        "Une erreur inattendue est survenue."
-      )
-    );
-
+    console.error("Erreur création commande :", erreur);
+    alert("Erreur lors de la création de la commande : " +
+      (erreur?.message || "Une erreur inattendue est survenue."));
   } finally {
-    /*
-     * LIBÉRER LE VERROU ET RESTAURER LE BOUTON
-     */
-
-    if (
-      window.mgCommandesEnCours instanceof Set
-    ) {
+    if (window.mgCommandesEnCours instanceof Set) {
       window.mgCommandesEnCours.delete(cleCommande);
     }
-
-    if (
-      boutonContinuer &&
-      boutonContinuer.isConnected
-    ) {
+    if (boutonContinuer && boutonContinuer.isConnected) {
       boutonContinuer.disabled = false;
       boutonContinuer.textContent = texteBoutonOriginal;
       boutonContinuer.removeAttribute("aria-busy");
@@ -8518,169 +8366,7 @@ async function continuerPaiement(listingId) {
     }
   }
 }
- 
-/* =========================
-   CRÉER LE PAIEMENT
-========================= */
-async function creerPaiement(
-  orderId,
-  provider,
-  orderNumber,
-  productTitle,
-  prix,
-  commission,
-  montantVendeur
-){
-  if(!utilisateurConnecte || !utilisateurConnecte.id){
-    alert("Connecte-toi pour continuer.");
-    return;
-  }
-  try{
-    /* =========================
-       VÉRIFIER LE FOURNISSEUR
-    ========================= */
-    if(
-      provider !== "orange_money" &&
-      provider !== "mtn_momo"
-    ){
-      alert("Moyen de paiement invalide.");
-      return;
-    }
-    /* =========================
-       CRÉER LE PAIEMENT
-       STATUS = PENDING
-    ========================= */
-    const paiement = {
-      order_id:
-        orderId,
-      buyer_id:
-        utilisateurConnecte.id,
-      amount_gnf:
-        prix,
-      provider:
-        provider,
-      provider_reference:
-        null,
-      status:
-        "pending"
-    };
-    const reponsePaiement =
-      await fetch(
-        `${SUPABASE_URL}/rest/v1/payments`,
-        {
-          method:"POST",
-          headers:headers({
-            "Prefer":"return=representation"
-          }),
-          body:
-            JSON.stringify(paiement)
-        }
-      );
-    const resultatPaiement =
-      await reponsePaiement.json();
-    if(!reponsePaiement.ok){
-      console.error(
-        "Erreur création paiement :",
-        resultatPaiement
-      );
-      alert(
-        "Impossible de créer le paiement : " +
-        (
-          resultatPaiement.message ||
-          resultatPaiement.error_description ||
-          resultatPaiement.hint ||
-          "erreur Supabase"
-        )
-      );
-      return;
-    }
-    /* =========================
-       AFFICHER LE PAIEMENT
-       EN ATTENTE
-    ========================= */
-    const nomProvider =
-      provider === "orange_money"
-        ? "Orange Money"
-        : "MTN Mobile Money";
-    document.getElementById(
-      "paymentContent"
-    ).innerHTML = `
-      <h3>
-        Paiement enregistré ✅
-      </h3>
-      <p>
-        Article :
-        <strong>
-          ${escapeHTML(productTitle)}
-        </strong>
-      </p>
-      <p>
-        Numéro de commande :
-        <strong>
-          ${escapeHTML(orderNumber)}
-        </strong>
-      </p>
-      <p>
-        Moyen de paiement :
-        <strong>
-          ${nomProvider}
-        </strong>
-      </p>
-      <p>
-        Montant :
-        <strong>
-          ${formatPrix(prix)}
-        </strong>
-      </p>
-      <div class="success">
-        <strong>
-          Paiement en attente
-        </strong>
-        <br><br>
-        Le paiement n'est pas encore confirmé.
-        <br><br>
-        ${nomProvider} sera utilisé
-        pour effectuer le paiement réel.
-      </div>
-      <div class="success">
-        <strong>
-          🔐 Codes de livraison sécurisés
-        </strong>
-        <br><br>
-        Les codes de livraison sont gérés
-        séparément par le système de livraison.
-        <br><br>
-        Consulte la section Livraison
-        pour retrouver ton code acheteur.
-      </div>
-      <p>
-        La commande est enregistrée
-        dans Marché Guinée.
-      </p>
-      <button
-        class="btn-green"
-        onclick="fermerModal('paymentModal')">
-        Fermer
-      </button>
-    `;
-    console.log(
-      "Paiement créé :",
-      resultatPaiement
-    );
-  }catch(erreur){
-    console.error(
-      "Erreur paiement :",
-      erreur
-    );
-    alert(
-      "ERREUR PAIEMENT : " +
-      (
-        erreur?.message ||
-        JSON.stringify(erreur)
-      )
-    );
-  }
-}
+
 /* =========================
    MESSAGERIE
 ========================= */
