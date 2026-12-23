@@ -5224,7 +5224,7 @@ async function chargerMesAchats(){
       "/rest/v1/orders" +
       "?buyer_id=eq." +
       encodeURIComponent(utilisateurConnecte.id) +
-      "&select=id,order_number,product_title,negotiation_details,price_gnf,quantity,status,delivery_status,commission_gnf,seller_amount_gnf,created_at" +
+      "&select=id,order_number,product_title,negotiation_details,price_gnf,quantity,status,delivery_status,commission_gnf,seller_amount_gnf,payment_model,seller_payment_status,seller_payment_deadline_at,created_at" +
       "&order=created_at.desc"
     );
 
@@ -5292,6 +5292,7 @@ async function chargerMesAchats(){
       let codeAcheteur = "";
       let messageCode = "";
       let boutonReception = "";
+      let blocPaiementVendeur = "";
 
       // 4. Articles de la commande
       const articles = articlesParCommande[String(achat.id)] || [];
@@ -5463,7 +5464,52 @@ async function chargerMesAchats(){
         });
       }
 
-      // 7. Création de la carte de commande
+      // 7. Paiement direct du vendeur — nouvelles commandes uniquement
+      if(achat.payment_model === "commission_only" && statut === "completed"){
+        const statutPaiementVendeur = achat.seller_payment_status || "not_declared";
+
+        if(statutPaiementVendeur === "not_declared"){
+          blocPaiementVendeur =
+            "<div style='margin-top:14px;padding:13px;border:1px solid #bfdbfe;border-radius:11px;background:#eff6ff;'>" +
+              "<strong style='display:block;color:#1e40af;'>💳 Paiement direct au vendeur</strong>" +
+              "<p style='margin:8px 0;color:#334155;font-size:13px;line-height:1.6;'>" +
+                "Après réception de ton article, règle directement au vendeur le solde de " +
+                "<strong>" + montantVendeur.toLocaleString("fr-FR") + " GNF</strong> par le moyen convenu avec lui. " +
+                "Ce montant ne doit pas être envoyé à Marché Guinée." +
+              "</p>" +
+              "<button type='button' data-mg-declarer-paiement='true' style='width:100%;min-height:44px;padding:11px;border:0;border-radius:9px;background:#087f3f;color:white;font-weight:800;cursor:pointer;'>" +
+                "J'ai payé le vendeur" +
+              "</button>" +
+              "<small style='display:block;margin-top:8px;color:#475569;'>Le vendeur devra ensuite confirmer la réception du paiement.</small>" +
+            "</div>";
+        }else if(statutPaiementVendeur === "buyer_declared_paid"){
+          const limite = achat.seller_payment_deadline_at
+            ? new Date(achat.seller_payment_deadline_at).toLocaleString("fr-FR")
+            : "dans le délai prévu";
+          blocPaiementVendeur =
+            "<div style='margin-top:14px;padding:13px;border:1px solid #fde68a;border-radius:11px;background:#fffbeb;'>" +
+              "<strong>⏳ Déclaration envoyée</strong>" +
+              "<p style='margin:7px 0 0;font-size:13px;line-height:1.5;'>Tu as déclaré avoir payé " +
+              montantVendeur.toLocaleString("fr-FR") + " GNF directement au vendeur. En attente de sa confirmation.</p>" +
+              "<small style='display:block;margin-top:6px;color:#92400e;'>Échéance de réponse : " + escapeHTML(limite) + "</small>" +
+            "</div>";
+        }else if(statutPaiementVendeur === "seller_confirmed"){
+          blocPaiementVendeur =
+            "<div style='margin-top:14px;padding:13px;border:1px solid #bbf7d0;border-radius:11px;background:#f0fdf4;color:#166534;'>" +
+              "<strong>✅ Paiement vendeur confirmé</strong>" +
+              "<p style='margin:6px 0 0;font-size:13px;'>Le vendeur a confirmé avoir reçu les " +
+              montantVendeur.toLocaleString("fr-FR") + " GNF.</p>" +
+            "</div>";
+        }else if(statutPaiementVendeur === "disputed" || statutPaiementVendeur === "admin_review"){
+          blocPaiementVendeur =
+            "<div style='margin-top:14px;padding:13px;border:1px solid #fecaca;border-radius:11px;background:#fef2f2;color:#991b1b;'>" +
+              "<strong>⚠️ Vérification administrative</strong>" +
+              "<p style='margin:6px 0 0;font-size:13px;'>Le paiement direct est en cours de vérification par Marché Guinée. Aucune validation automatique n'a été effectuée.</p>" +
+            "</div>";
+        }
+      }
+
+      // 8. Création de la carte de commande
       const div = document.createElement("div");
 
       div.style.cssText =
@@ -5512,6 +5558,7 @@ async function chargerMesAchats(){
         "</div>" +
 
         messageCode +
+        blocPaiementVendeur,
 
         "<div style='margin-top:8px;color:#777;font-size:12px;'>" +
           "📅 " +
@@ -5522,6 +5569,13 @@ async function chargerMesAchats(){
 
       if(boutonReception){
         div.appendChild(boutonReception);
+      }
+
+      const boutonDeclaration = div.querySelector("[data-mg-declarer-paiement]");
+      if(boutonDeclaration){
+        boutonDeclaration.addEventListener("click", function(){
+          declarerPaiementDirectVendeur(achat.id);
+        });
       }
     }
 
@@ -5537,6 +5591,47 @@ async function chargerMesAchats(){
       '</div>';
   }
 }
+
+/* =========================================
+   DÉCLARATION DU PAIEMENT DIRECT AU VENDEUR
+   Nouvelles commandes commission_only uniquement
+========================================= */
+async function declarerPaiementDirectVendeur(orderId){
+  if(!utilisateurConnecte || !utilisateurConnecte.id){
+    alert("Connecte-toi pour continuer.");
+    return;
+  }
+
+  const confirmation = confirm(
+    "DÉCLARATION DE PAIEMENT DIRECT\\n\\n" +
+    "Confirme-tu avoir réellement payé le solde directement au vendeur, hors de Marché Guinée ?\\n\\n" +
+    "Le vendeur sera invité à confirmer la réception. Une fausse déclaration peut entraîner une vérification."
+  );
+
+  if(!confirmation) return;
+
+  try{
+    const resultat = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/rpc/buyer_declare_seller_payment",
+      {
+        method: "POST",
+        headers: headers({"Content-Type":"application/json"}),
+        body: JSON.stringify({p_order_id: orderId})
+      }
+    );
+
+    if(!resultat || resultat.success !== true){
+      throw new Error(resultat?.message || "La déclaration n'a pas pu être enregistrée.");
+    }
+
+    alert("✅ Ta déclaration a été enregistrée. Le vendeur doit maintenant confirmer la réception du paiement.");
+    await chargerMesAchats();
+  }catch(erreur){
+    console.error("Erreur déclaration paiement direct :", erreur);
+    alert("Impossible d'enregistrer ta déclaration.\\n\\n" + (erreur.message || "Réessaie plus tard."));
+  }
+}
+
 /* =========================
    CONFIRMATION DE RÉCEPTION
 ========================= */
