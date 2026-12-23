@@ -1926,50 +1926,6 @@ footer{
 
 <!-- FIN DU PROFIL UTILISATEUR -->
 
-        <!-- SOLDE -->
-
-        <div
-          id="soldeVendeurBox"
-          style="
-            margin:0 0 16px;
-            padding:18px;
-            background:linear-gradient(135deg,#effcf3,#e4f8eb);
-            border:1px solid #c7ead2;
-            border-radius:18px;
-          ">
-
-          <div style="
-            font-size:13px;
-            color:#587061;
-            margin-bottom:6px;
-            font-weight:700;
-          ">
-            💰 Mon solde vendeur
-          </div>
-
-          <div
-            id="soldeVendeur"
-            style="
-              font-size:28px;
-              font-weight:900;
-              color:#087f3f;
-            ">
-            0 GNF
-          </div>
-
-          <div
-            id="detailsSoldeVendeur"
-            style="
-              margin-top:7px;
-              font-size:12px;
-              color:#65736b;
-            ">
-            Chargement...
-          </div>
-
-        </div>
-
-
         <!-- ACTIONS -->
 
         <div
@@ -3560,7 +3516,6 @@ function ouvrirCompte(){
       }
     }
 
-    chargerSoldeVendeur();
   }else{
     document.getElementById("accountForms").classList.remove("hidden");
     document.getElementById("accountConnected").classList.add("hidden");
@@ -4770,282 +4725,6 @@ async function chargerImagesGroupe(listingIds){
 }
 
 /* =========================
-   SOLDE VENDEUR
-========================= */
-
-  async function chargerSoldeVendeur(){
-
-  const soldeElement =
-    document.getElementById("soldeVendeur");
-
-  const detailsElement =
-    document.getElementById("detailsSoldeVendeur");
-
-  if(!soldeElement || !detailsElement) return;
-
-  if(!utilisateurConnecte){
-    soldeElement.textContent = "0 GNF";
-    detailsElement.textContent = "Connecte-toi pour voir ton solde.";
-    return;
-  }
-
-  try{
-
-    /* Statistiques des ventes terminées uniquement. */
-    const commandes = await supabaseFetchAllPages(
-      SUPABASE_URL +
-      "/rest/v1/orders" +
-      "?seller_id=eq." +
-      encodeURIComponent(utilisateurConnecte.id) +
-      "&status=eq.completed" +
-      "&delivery_status=eq.delivered" +
-      "&select=id,price_gnf,commission_gnf&order=id.asc"
-    );
-
-    if(!Array.isArray(commandes)){
-      throw new Error("Impossible de charger les statistiques des ventes.");
-    }
-
-    let totalVentes = 0;
-    let totalCommission = 0;
-
-    commandes.forEach(commande => {
-      totalVentes += Number(commande.price_gnf || 0);
-      totalCommission += Number(commande.commission_gnf || 0);
-    });
-
-    /*
-     * Le solde disponible est calculé exclusivement côté serveur :
-     * paiements vérifiés, commissions disponibles et retraits réservés.
-     */
-    const soldeReponse = await supabaseFetch(
-      SUPABASE_URL + "/rest/v1/rpc/get_seller_available_balance",
-      {
-        method: "POST",
-        headers: headers({
-          "Content-Type": "application/json"
-        }),
-        body: JSON.stringify({})
-      }
-    );
-
-    const soldeDisponible = Number(soldeReponse);
-
-    if(!Number.isSafeInteger(soldeDisponible) || soldeDisponible < 0){
-      throw new Error("Supabase a retourné un solde vendeur invalide.");
-    }
-
-    soldeElement.textContent =
-      soldeDisponible.toLocaleString("fr-FR") + " GNF";
-
-    detailsElement.textContent =
-      commandes.length +
-      " vente" +
-      (commandes.length > 1 ? "s" : "") +
-      " • " +
-      totalVentes.toLocaleString("fr-FR") +
-      " GNF de ventes • Commission : " +
-      totalCommission.toLocaleString("fr-FR") +
-      " GNF";
-
-    let boutonRetrait =
-      document.getElementById("boutonDemanderRetrait");
-
-    if(!boutonRetrait){
-      boutonRetrait = document.createElement("button");
-      boutonRetrait.id = "boutonDemanderRetrait";
-      boutonRetrait.className = "btn-primary";
-      boutonRetrait.style.marginTop = "12px";
-      boutonRetrait.textContent = "💸 Demander un retrait";
-
-      const parent = soldeElement.parentElement;
-      if(parent) parent.appendChild(boutonRetrait);
-    }
-
-    boutonRetrait.onclick = function(){
-      ouvrirDemandeRetrait(soldeDisponible);
-    };
-
-    boutonRetrait.style.display =
-      soldeDisponible > 0 ? "block" : "none";
-
-  }catch(error){
-
-    console.error("Erreur chargement solde vendeur :", error);
-
-    soldeElement.textContent = "Indisponible";
-    detailsElement.textContent =
-      error.message || "Impossible de charger le solde.";
-
-    const boutonRetrait =
-      document.getElementById("boutonDemanderRetrait");
-
-    if(boutonRetrait){
-      boutonRetrait.style.display = "none";
-    }
-
-  }
-
-}
-
-
-/* =========================
-   DEMANDE DE RETRAIT
-========================= */
-
-async function ouvrirDemandeRetrait(soldeDisponible){
-
-  if(!utilisateurConnecte){
-    alert("Connecte-toi pour demander un retrait.");
-    return;
-  }
-
-  if(!Number.isFinite(soldeDisponible) || soldeDisponible <= 0){
-    alert("Ton solde disponible est insuffisant.");
-    return;
-  }
-
-  try{
-
-    const comptes = await supabaseFetch(
-      SUPABASE_URL +
-      "/rest/v1/payout_accounts" +
-      "?user_id=eq." +
-      encodeURIComponent(utilisateurConnecte.id) +
-      "&status=eq.active" +
-      "&select=id,provider,phone,account_name" +
-      "&order=created_at.desc" +
-      "&limit=1"
-    );
-
-    if(!Array.isArray(comptes) || !comptes.length){
-
-      alert(
-        "🏦 Aucun compte de paiement actif.\n\n" +
-        "Enregistre d'abord ton compte Orange Money ou Mobile Money."
-      );
-
-      ouvrirComptePaiement();
-      return;
-    }
-
-    const compte = comptes[0];
-
-    const operateur =
-      compte.provider === "orange_money"
-        ? "Orange Money"
-        : "Mobile Money";
-
-    const montant = prompt(
-      "💸 DEMANDE DE RETRAIT\n\n" +
-      "Solde disponible : " +
-      soldeDisponible.toLocaleString("fr-FR") +
-      " GNF\n\n" +
-      "Compte : " +
-      operateur +
-      "\n" +
-      "Numéro : " +
-      compte.phone +
-      "\n\n" +
-      "Entre le montant à retirer en GNF :"
-    );
-
-    if(montant === null){
-      return;
-    }
-
-    const montantNettoye = String(montant)
-      .replace(/\s/g,"")
-      .replace(/,/g,"")
-      .replace(/\./g,"");
-
-    const montantRetrait = Number(montantNettoye);
-
-    if(
-      !Number.isInteger(montantRetrait) ||
-      montantRetrait <= 0
-    ){
-      alert("❌ Montant invalide.");
-      return;
-    }
-
-    if(montantRetrait > soldeDisponible){
-
-      alert(
-        "❌ Montant trop élevé.\n\n" +
-        "Ton solde disponible est de " +
-        soldeDisponible.toLocaleString("fr-FR") +
-        " GNF."
-      );
-
-      return;
-    }
-
-    const confirmation = confirm(
-      "💸 CONFIRMER LE RETRAIT\n\n" +
-      "Montant : " +
-      montantRetrait.toLocaleString("fr-FR") +
-      " GNF\n\n" +
-      "Opérateur : " +
-      operateur +
-      "\n" +
-      "Numéro : " +
-      compte.phone +
-      "\n\n" +
-      "Confirmer la demande ?"
-    );
-
-    if(!confirmation){
-      return;
-    }
-
-    const resultat = await supabaseFetch(
-      SUPABASE_URL + "/rest/v1/payouts",
-      {
-        method:"POST",
-        headers:{
-          "Prefer":"return=representation"
-        },
-        body:JSON.stringify({
-          seller_id:utilisateurConnecte.id,
-          amount_gnf:montantRetrait,
-          /* Le formulaire historique stocke MTN sous mobile_money,
-             tandis que payouts exige la valeur canonique mtn_momo. */
-          provider:
-            compte.provider === "mobile_money"
-              ? "mtn_momo"
-              : compte.provider,
-          payout_phone:compte.phone,
-          status:"pending"
-        })
-      }
-    );
-
-    console.log("Retrait créé :",resultat);
-
-    alert(
-      "✅ Demande de retrait enregistrée !\n\n" +
-      "Montant : " +
-      montantRetrait.toLocaleString("fr-FR") +
-      " GNF\n\n" +
-      "Statut : En attente sécurisée. Aucun paiement ne sera déclaré avant confirmation réelle du prestataire."
-    );
-
-       }catch(error){
-
-    console.error(
-      "Erreur demande retrait :",
-      error
-    );
-
-    alert(
-      "❌ Impossible d'enregistrer la demande de retrait.\n\n" +
-      (error.message || "Erreur Supabase inconnue.")
-    );
-  }
-}
-
-/* =========================
    MES ACHATS - ACHETEUR
 ========================= */
 
@@ -5734,15 +5413,6 @@ async function confirmerReceptionAchat(
     fermerMesAchats();
 
     chargerAnnonces();
-
-    if(
-      typeof chargerSoldeVendeur ===
-      "function"
-    ){
-
-      chargerSoldeVendeur();
-
-    }
 
   }catch(error){
 
@@ -15648,129 +15318,10 @@ document.addEventListener("keydown", function(event){
   color:#bd3030!important;
 }
 
-/* Solde vendeur dans le menu */
-#accountConnected .form-actions > button.mg-account-balance{
-  background:#fff!important;
-}
-
-#accountConnected .mg-menu-balance-value{
-  display:block;
-  margin-top:2px;
-  color:#087f3f;
-  font-size:12px;
-  font-weight:800;
-}
-
 /* Message de connexion */
 #accountConnected > .success{
   border-radius:12px!important;
   font-size:13px;
-}
-
-/* Fenêtre dédiée au solde */
-#mgBalanceModal{
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:21000;
-  padding:14px;
-  overflow-y:auto;
-  background:rgba(10,25,16,.68);
-  backdrop-filter:blur(5px);
-  -webkit-backdrop-filter:blur(5px);
-}
-
-#mgBalanceModal .mg-balance-panel{
-  width:100%;
-  max-width:440px;
-  margin:50px auto;
-  overflow:hidden;
-  border-radius:22px;
-  background:#fff;
-  box-shadow:0 20px 55px rgba(0,0,0,.22);
-  font-family:Arial,Helvetica,sans-serif;
-}
-
-#mgBalanceModal .mg-balance-header{
-  position:relative;
-  padding:23px 20px;
-  background:linear-gradient(135deg,#087f3f,#10a653);
-  color:#fff;
-}
-
-#mgBalanceModal .mg-balance-header h2{
-  margin:0;
-  font-size:23px;
-  font-weight:900;
-}
-
-#mgBalanceModal .mg-balance-header p{
-  margin:7px 0 0;
-  font-size:13px;
-  opacity:.9;
-}
-
-#mgBalanceModal .mg-balance-close{
-  position:absolute;
-  top:13px;
-  right:13px;
-  width:38px;
-  height:38px;
-  border:0;
-  border-radius:50%;
-  background:rgba(255,255,255,.17);
-  color:#fff;
-  font-size:24px;
-}
-
-#mgBalanceModal .mg-balance-content{
-  padding:20px;
-}
-
-#mgBalanceModal .mg-balance-card{
-  padding:21px;
-  border:1px solid #ccebd5;
-  border-radius:17px;
-  background:linear-gradient(135deg,#effcf3,#e4f8eb);
-}
-
-#mgBalanceModal .mg-balance-label{
-  color:#587061;
-  font-size:13px;
-  font-weight:700;
-}
-
-#mgBalanceModal .mg-balance-amount{
-  margin-top:9px;
-  color:#087f3f;
-  font-size:clamp(25px,7vw,34px);
-  font-weight:900;
-  overflow-wrap:anywhere;
-}
-
-#mgBalanceModal .mg-balance-details{
-  margin-top:9px;
-  color:#65736b;
-  font-size:12px;
-  line-height:1.6;
-}
-
-#mgBalanceModal .mg-balance-note{
-  margin-top:15px;
-  color:#69756e;
-  font-size:12px;
-  line-height:1.6;
-}
-
-#mgBalanceModal .mg-balance-done{
-  width:100%;
-  min-height:47px;
-  margin-top:18px;
-  border-radius:12px;
-  background:#087f3f;
-  color:#fff;
-  font-size:14px;
-  font-weight:800;
 }
 
 @media(min-width:700px){
@@ -15798,70 +15349,8 @@ document.addEventListener("keydown", function(event){
     font-size:18px;
   }
 
-  #mgBalanceModal .mg-balance-panel{
-    margin:25px auto;
-  }
 }
 </style>
-
-<!-- Fenêtre du solde -->
-<div id="mgBalanceModal" role="dialog" aria-modal="true"
-     aria-labelledby="mgBalanceTitle">
-
-  <div class="mg-balance-panel">
-
-    <div class="mg-balance-header">
-
-      <button type="button"
-              class="mg-balance-close"
-              onclick="fermerSoldeVendeur()"
-              aria-label="Fermer">
-        ×
-      </button>
-
-      <div style="font-size:12px;font-weight:800;margin-bottom:8px;">
-        🇬🇳 MARCHÉ GUINÉE
-      </div>
-
-      <h2 id="mgBalanceTitle">💰 Mon solde</h2>
-
-      <p>Consulte le solde de ton compte vendeur.</p>
-
-    </div>
-
-    <div class="mg-balance-content">
-
-      <div class="mg-balance-card">
-
-        <div class="mg-balance-label">
-          SOLDE VENDEUR DISPONIBLE
-        </div>
-
-        <div id="mgBalanceAmount" class="mg-balance-amount">
-          Chargement...
-        </div>
-
-        <div id="mgBalanceDetails" class="mg-balance-details">
-          Chargement des informations...
-        </div>
-
-      </div>
-
-      <div class="mg-balance-note">
-        Le solde affiché correspond aux informations calculées
-        par Marché Guinée. Les paiements réels et les retraits
-        ne sont pas modifiés par cette présentation.
-      </div>
-
-      <button type="button"
-              class="mg-balance-done"
-              onclick="fermerSoldeVendeur()">
-        Fermer
-      </button>
-
-    </div>
-  </div>
-</div>
 
 <script>
 (function(){
@@ -15874,45 +15363,10 @@ document.addEventListener("keydown", function(event){
 
   const actions = compte.querySelector(".form-actions");
 
-  const soldeOriginal = document.getElementById("soldeVendeur");
-
-  const detailsOriginal = document.getElementById("detailsSoldeVendeur");
-
-  const soldeBox = document.getElementById("soldeVendeurBox");
-
-  const soldeModal = document.getElementById("mgBalanceModal");
-
-  if(!actions || !soldeOriginal || !detailsOriginal || !soldeBox || !soldeModal){
-    console.warn("Menu du compte : éléments nécessaires introuvables.");
-    return;
-  }
-
   /* Ne pas initialiser deux fois */
   if(actions.dataset.mgMenuReady === "true") return;
 
   actions.dataset.mgMenuReady = "true";
-
-  /* Garder le calcul du solde existant, mais déplacer son affichage
-     vers la fenêtre dédiée. Le calcul Supabase n'est pas modifié. */
-  soldeBox.style.display = "none";
-
-  /* Créer l'entrée Mon solde */
-  const balanceButton = document.createElement("button");
-
-  balanceButton.type = "button";
-  balanceButton.className = "mg-account-menu-row mg-account-balance";
-
-  balanceButton.innerHTML =
-    '<span class="mg-menu-icon">💰</span>' +
-    '<span class="mg-menu-label">' +
-      '<span>Mon solde vendeur</span>' +
-      '<span class="mg-menu-balance-value" id="mgMenuBalanceValue">Chargement...</span>' +
-    '</span>' +
-    '<span class="mg-menu-arrow" aria-hidden="true">›</span>';
-
-  balanceButton.addEventListener("click", ouvrirSoldeVendeur);
-
-  actions.insertBefore(balanceButton, actions.firstChild);
 
   /* Icônes, libellés et ordre des fonctions existantes */
   const configuration = [
@@ -15921,12 +15375,6 @@ document.addEventListener("keydown", function(event){
       icon:"🛡️",
       label:"Tableau de bord admin",
       order:1
-    },
-    {
-      match:"mg-balance",
-      icon:"💰",
-      label:"Mon solde vendeur",
-      order:2
     },
     {
       match:"ouvrirSignalement",
@@ -15988,8 +15436,7 @@ document.addEventListener("keydown", function(event){
     const action = button.getAttribute("onclick") || "";
 
     return configuration.find(function(item){
-      return item.match !== "mg-balance" &&
-             item.match !== "boutonAdmin" &&
+      return item.match !== "boutonAdmin" &&
              action.includes(item.match);
     }) || null;
 
@@ -15997,8 +15444,6 @@ document.addEventListener("keydown", function(event){
 
     /* Transformer les boutons existants sans changer leurs actions */
   Array.from(actions.querySelectorAll("button")).forEach(function(button){
-
-    if(button === balanceButton) return;
 
     const item = identifierBouton(button);
 
@@ -16019,8 +15464,6 @@ document.addEventListener("keydown", function(event){
     button.style.order = String(item.order);
 
   });
-
-  balanceButton.style.order = "2";
 
   /* MARCHÉ GUINÉE — FERMETURE COMMUNE DES RUBRIQUES */
   if (!window.mgAccountRubriquesHandlerInstalled) {
@@ -16131,85 +15574,6 @@ document.addEventListener("keydown", function(event){
     }
 
   });
-
-  /* Mettre à jour le montant dans la ligne Mon solde */
-  function actualiserSoldeMenu(){
-
-    const amount = document.getElementById("mgMenuBalanceValue");
-
-    const modalAmount = document.getElementById("mgBalanceAmount");
-
-    const modalDetails = document.getElementById("mgBalanceDetails");
-
-    if(amount){
-      amount.textContent = soldeOriginal.textContent || "0 GNF";
-    }
-
-    if(modalAmount){
-      modalAmount.textContent = soldeOriginal.textContent || "0 GNF";
-    }
-
-    if(modalDetails){
-      modalDetails.textContent = detailsOriginal.textContent || "";
-    }
-
-  }
-
-  /* Ouvrir le solde et rafraîchir son affichage */
-  window.ouvrirSoldeVendeur = function(){
-
-    actualiserSoldeMenu();
-
-    soldeModal.style.display = "block";
-
-    if(typeof chargerSoldeVendeur === "function"){
-      Promise.resolve(chargerSoldeVendeur()).then(function(){
-        actualiserSoldeMenu();
-      }).catch(function(error){
-        console.error("Actualisation du solde impossible :", error);
-      });
-    }
-
-  };
-
-  window.fermerSoldeVendeur = function(){
-
-    soldeModal.style.display = "none";
-
-  };
-
-  soldeModal.addEventListener("click", function(event){
-
-    if(event.target === soldeModal){
-      fermerSoldeVendeur();
-    }
-
-  });
-
-  document.addEventListener("keydown", function(event){
-
-    if(event.key === "Escape" && soldeModal.style.display === "block"){
-      fermerSoldeVendeur();
-    }
-
-  });
-
-  /* Synchroniser l'affichage avec le calcul de solde déjà existant */
-  const observer = new MutationObserver(actualiserSoldeMenu);
-
-  observer.observe(soldeOriginal, {
-    childList:true,
-    subtree:true,
-    characterData:true
-  });
-
-  observer.observe(detailsOriginal, {
-    childList:true,
-    subtree:true,
-    characterData:true
-  });
-
-  actualiserSoldeMenu();
 
 })();
 </script>
@@ -18014,7 +17378,6 @@ function afficherRetour() {
     ];
     actions.querySelectorAll("button").forEach(function (bouton) {
       if (bouton.id === "mgBoutonMesAnnonces") return;
-      if (bouton.classList.contains("mg-account-balance")) return;
       if (bouton.classList.contains("mg-delivery-menu-row")) {
         bouton.classList.add("mg-account-menu-row");
         bouton.innerHTML =
