@@ -23263,6 +23263,17 @@ function preparerZoneConversation() {
       return !element.hasAttribute("data-mg-admin-menu");
     });
 
+    // L'ancien panneau Finances n'est plus utile avec le paiement direct.
+    elements = elements.filter(function (element) {
+      var titre = element.querySelector("h3, h2");
+      var texte = titre ? titre.textContent.trim().toLowerCase() : "";
+      if (texte.includes("finance")) {
+        element.remove();
+        return false;
+      }
+      return true;
+    });
+
     if (!elements.length) return;
 
     var menu = document.createElement("nav");
@@ -23767,6 +23778,14 @@ if (typeof ancienneFermeture === "function") {
 
       menu.appendChild(bouton);
     }
+
+    // Garantir un seul accès Commandes dans le menu.
+    var boutonsCommandes = Array.from(menu.querySelectorAll("button")).filter(function (element) {
+      return /commandes/i.test(element.textContent || "");
+    });
+    boutonsCommandes.forEach(function (element) {
+      if (element !== bouton) element.remove();
+    });
   }
 
   /*
