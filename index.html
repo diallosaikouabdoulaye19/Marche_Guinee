@@ -8168,12 +8168,17 @@ async function continuerPaiement(listingId) {
     const configuration = await supabaseFetch(
       SUPABASE_URL +
       "/rest/v1/platform_settings" +
-      "?select=payment_mode,payment_automation_enabled,orange_money_enabled,mtn_momo_enabled" +
+      "?select=payment_mode,payment_automation_enabled,pilot_payment_enabled,pilot_payment_user_id,orange_money_enabled,mtn_momo_enabled" +
       "&id=eq.1&limit=1"
     );
 
     const settings = Array.isArray(configuration) ? configuration[0] : null;
     if (!settings) throw new Error("Configuration de paiement introuvable.");
+
+    const paiementAutorise = settings.payment_automation_enabled === true || (
+      settings.pilot_payment_enabled === true &&
+      String(settings.pilot_payment_user_id || "") === String(user.id)
+    );
 
     const fournisseurs = [];
     if (settings.orange_money_enabled === true) fournisseurs.push({ id: "orange_money", label: "Orange Money" });
@@ -8246,7 +8251,7 @@ async function continuerPaiement(listingId) {
         </button>
       `).join("");
 
-      const blocActivation = settings.payment_automation_enabled === true
+      const blocActivation = paiementAutorise
         ? `
           <div style="margin-top:14px;">
             <strong>Choisis ton moyen de paiement</strong>
@@ -8286,8 +8291,10 @@ async function continuerPaiement(listingId) {
         </div>
         <div style="background:#f1f8f3;border:1px solid #b9ddc4;color:#174d2b;padding:14px;border-radius:12px;margin-top:12px;font-size:13px;line-height:1.6;">
           <strong style="font-size:15px;">💳 Phase pilote — transactions réelles</strong><br><br>
-          ${settings.payment_automation_enabled === true
-            ? "Le système de paiement automatique est activé pour les moyens affichés."
+          ${paiementAutorise
+            ? (settings.payment_automation_enabled === true
+              ? "Le système de paiement automatique est activé pour les moyens affichés."
+              : "Accès pilote limité à ce compte : les transactions sont réelles et doivent être vérifiées.")
             : "L'intégration est en cours de validation. Aucun transfert ne doit être effectué depuis cet écran."}
         </div>
         ${blocActivation}
