@@ -17304,7 +17304,48 @@ function afficherRetour() {
       boutonSupprimer.className = "mg-ma-delete";
       boutonSupprimer.textContent = "🗑️ Supprimer";
       boutonSupprimer.addEventListener("click", async function () {
-        if (!confirm("Retirer définitivement cette annonce de la marketplace ?\\n\\nSi un paiement est confirmé ou en cours de vérification, ou si un litige est ouvert, la suppression sera refusée. L'historique des commandes sera conservé.")) return;
+        var confirmationSuppression = await new Promise(function (resolve) {
+          var fond = document.createElement("div");
+          fond.style.cssText = "position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);";
+          var boite = document.createElement("div");
+          boite.setAttribute("role", "dialog");
+          boite.setAttribute("aria-modal", "true");
+          boite.style.cssText = "width:100%;max-width:390px;box-sizing:border-box;padding:22px 20px 18px;background:#fff;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.28);color:#202020;font-family:inherit;";
+          var titre = document.createElement("div");
+          titre.textContent = "🗑️ Supprimer cette annonce ?";
+          titre.style.cssText = "font-size:19px;font-weight:800;margin-bottom:13px;";
+          var message = document.createElement("div");
+          message.style.cssText = "font-size:14px;line-height:1.55;color:#555;white-space:pre-line;";
+          message.textContent = "Tu es sur le point de retirer définitivement cette annonce de la marketplace.\\n\\n⚠️ Si un paiement est confirmé ou en cours de vérification, ou si un litige est ouvert, la suppression sera refusée.\\n\\nL'historique des commandes sera conservé.\\n\\nSouhaites-tu vraiment continuer ?";
+          var actions = document.createElement("div");
+          actions.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;";
+          var non = document.createElement("button");
+          non.type = "button";
+          non.textContent = "Non";
+          non.style.cssText = "flex:1;min-height:44px;border:0;border-radius:11px;background:#f0f1f2;color:#333;font-size:15px;font-weight:700;";
+          var oui = document.createElement("button");
+          oui.type = "button";
+          oui.textContent = "Oui, supprimer";
+          oui.style.cssText = "flex:1;min-height:44px;border:0;border-radius:11px;background:#c83232;color:#fff;font-size:15px;font-weight:700;";
+          function fermer(reponse) {
+            fond.remove();
+            resolve(reponse);
+          }
+          non.addEventListener("click", function () { fermer(false); });
+          oui.addEventListener("click", function () { fermer(true); });
+          fond.addEventListener("click", function (event) {
+            if (event.target === fond) fermer(false);
+          });
+          actions.appendChild(non);
+          actions.appendChild(oui);
+          boite.appendChild(titre);
+          boite.appendChild(message);
+          boite.appendChild(actions);
+          fond.appendChild(boite);
+          document.body.appendChild(fond);
+          non.focus();
+        });
+        if (!confirmationSuppression) return;
         boutonSupprimer.disabled = true;
         boutonSupprimer.textContent = "Suppression en cours...";
         try {
