@@ -7942,9 +7942,12 @@ async function copierNumeroPaiement(numero, paymentId) {
       copieConfirmee = true;
     }
   } catch (erreur) {
-    const confirmation = window.prompt("Copie ce numéro puis appuie sur OK :", valeur);
-    if (confirmation === null) return;
-    copieConfirmee = true;
+    window.prompt("Copie manuellement ce numéro :", valeur);
+    copieConfirmee = false;
+    if (window.mgPaiementContexte?.orderId) {
+      await mgChargerCompteARebours(window.mgPaiementContexte.orderId);
+    }
+    return;
   }
 
   if (copieConfirmee && paymentId) {
