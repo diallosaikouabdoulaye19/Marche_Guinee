@@ -17220,7 +17220,7 @@ function afficherRetour() {
 
       if (numeroGeneration !== generation) return;
 
-      annonces = Array.isArray(resultat) ? resultat : [];
+      annonces = Array.isArray(resultat) ? resultat.filter(function (a) { return a && a.is_deleted !== true; }) : [];
 
       var total = annonces.length;
       var actives = annonces.filter(function (a) {
@@ -17302,8 +17302,7 @@ function afficherRetour() {
       var boutonSupprimer = document.createElement("button");
       boutonSupprimer.type = "button";
       boutonSupprimer.className = "mg-ma-delete";
-      boutonSupprimer.textContent = "🗑️ Supprimer mon annonce";
-      boutonSupprimer.style.cssText = "grid-column:1/-1;width:100%;margin-top:10px;padding:11px;border:1px solid #f2dada;border-radius:10px;background:#fff5f5;color:#bd3030;font-weight:700;";
+      boutonSupprimer.textContent = "🗑️ Supprimer";
       boutonSupprimer.addEventListener("click", async function () {
         if (!confirm("Retirer définitivement cette annonce de la marketplace ?\\n\\nSi un paiement est confirmé ou en cours de vérification, ou si un litige est ouvert, la suppression sera refusée. L'historique des commandes sera conservé.")) return;
         boutonSupprimer.disabled = true;
@@ -27882,6 +27881,38 @@ async function ouvrirMesVentes(orderIdCible) {
   padding-bottom:55px !important;
 }
 
+#mgMesAnnoncesModal .mg-ma-delete {
+  position:absolute !important;
+  left:12px !important;
+  bottom:10px !important;
+  right:auto !important;
+  top:auto !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:max-content !important;
+  height:34px !important;
+  min-height:34px !important;
+  margin:0 !important;
+  padding:0 12px !important;
+  box-sizing:border-box !important;
+  flex:none !important;
+  align-self:flex-start !important;
+  border:0 !important;
+  border-radius:9px !important;
+  background:#fff0f0 !important;
+  color:#bd3030 !important;
+  font-size:12px !important;
+  line-height:1 !important;
+  font-weight:700 !important;
+  white-space:nowrap !important;
+  z-index:2 !important;
+}
+#mgMesAnnoncesModal .mg-ma-delete:disabled {
+  opacity:.55 !important;
+}
 #mgMesAnnoncesModal .mg-ma-edit-button {
   position:absolute !important;
   right:12px !important;
