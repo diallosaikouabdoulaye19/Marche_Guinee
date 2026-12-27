@@ -17207,7 +17207,8 @@ function afficherRetour() {
         "neighborhood",
         "status",
         "views",
-        "created_at"
+        "created_at",
+        "is_deleted"
       ].join(",");
 
       var url = SUPABASE_URL +
@@ -17297,6 +17298,39 @@ function afficherRetour() {
 
       carte.appendChild(image);
       carte.appendChild(details);
+
+      var boutonSupprimer = document.createElement("button");
+      boutonSupprimer.type = "button";
+      boutonSupprimer.className = "mg-ma-delete";
+      boutonSupprimer.textContent = "🗑️ Supprimer mon annonce";
+      boutonSupprimer.style.cssText = "grid-column:1/-1;width:100%;margin-top:10px;padding:11px;border:1px solid #f2dada;border-radius:10px;background:#fff5f5;color:#bd3030;font-weight:700;";
+      boutonSupprimer.addEventListener("click", async function () {
+        if (!confirm("Retirer définitivement cette annonce de la marketplace ?\\n\\nSi un paiement est confirmé ou en cours de vérification, ou si un litige est ouvert, la suppression sera refusée. L'historique des commandes sera conservé.")) return;
+        boutonSupprimer.disabled = true;
+        boutonSupprimer.textContent = "Suppression en cours...";
+        try {
+          var resultatSuppression = await window.supabaseFetch(
+            SUPABASE_URL + "/rest/v1/rpc/supprimer_ma_propre_annonce",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ p_listing_id: annonce.id })
+            }
+          );
+          if (resultatSuppression && resultatSuppression.success === false) {
+            throw new Error(resultatSuppression.message || "Suppression refusée.");
+          }
+          alert("✅ Ton annonce a été retirée de la marketplace. Les historiques sont conservés.");
+          await window.chargerMesAnnonces();
+        } catch (erreurSuppression) {
+          console.error("Erreur suppression annonce vendeur :", erreurSuppression);
+          alert(erreurSuppression.message || "Impossible de supprimer cette annonce.");
+          boutonSupprimer.disabled = false;
+          boutonSupprimer.textContent = "🗑️ Supprimer mon annonce";
+        }
+      });
+
+      carte.appendChild(boutonSupprimer);
       liste.appendChild(carte);
 
       if (typeof window.chargerImages === "function" && annonce.id) {
