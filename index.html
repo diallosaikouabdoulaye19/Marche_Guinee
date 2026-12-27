@@ -6911,7 +6911,7 @@ async function chargerPageAnnonces(ajouter = true){
     const offset = window._mgAnnoncesOffset || 0;
     const response = await fetch(
       SUPABASE_URL +
-      "/rest/v1/listings?select=*&order=created_at.desc&limit=" + taille +
+      "/rest/v1/listings?select=*&status=neq.sold&order=created_at.desc&limit=" + taille +
       "&offset=" + offset,
       {
         method:"GET",
@@ -28893,6 +28893,9 @@ try {
       var modifiees = false;
       ids.forEach(function (id) {
         var ligne = visibles.get(id);
+        if (ligne && String(ligne.status || "").toLowerCase() === "sold" && ligne.sold_at && Date.parse(ligne.sold_at) <= Date.now() - 5 * 60 * 1000) {
+          ligne = null;
+        }
         var annonce = annoncesParId.get(id);
         if (!ligne) {
           retirees.push(id);
