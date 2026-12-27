@@ -6911,7 +6911,7 @@ async function chargerPageAnnonces(ajouter = true){
     const offset = window._mgAnnoncesOffset || 0;
     const response = await fetch(
       SUPABASE_URL +
-      "/rest/v1/listings?select=*&status=neq.sold&order=created_at.desc&limit=" + taille +
+      "/rest/v1/listings?select=*&order=created_at.desc&limit=" + taille +
       "&offset=" + offset,
       {
         method:"GET",
