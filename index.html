@@ -7975,6 +7975,8 @@ async function copierNumeroPaiement(numero, paymentId) {
         throw new Error(resultat?.message || "Le délai n'a pas pu être démarré.");
       }
 
+      const boutonCopie = document.getElementById("mgCopierNumeroPaiement");
+      if (boutonCopie) boutonCopie.style.display = "none";
       if (resultat.expires_at) {
         mgAfficherCompteARebours(resultat.expires_at);
       }
@@ -8002,6 +8004,8 @@ async function mgConfirmerCopieManuellePaiement(paymentId) {
       throw new Error(resultat?.message || "Le délai n'a pas pu être démarré.");
     }
 
+    const boutonCopie = document.getElementById("mgCopierNumeroPaiement");
+    if (boutonCopie) boutonCopie.style.display = "none";
     if (resultat.expires_at) {
       mgAfficherCompteARebours(resultat.expires_at);
     }
@@ -8056,13 +8060,38 @@ async function mgChargerCompteARebours(orderId) {
   if (!zone) return;
 
   try {
-    const lignes = await supabaseFetch(
-      SUPABASE_URL + "/rest/v1/orders" +
-      "?select=reservation_expires_at" +
-      "&id=eq." + encodeURIComponent(orderId) + "&limit=1"
-    );
-    const commande = Array.isArray(lignes) ? lignes[0] : null;
+    const [commandes, paiements] = await Promise.all([
+      supabaseFetch(
+        SUPABASE_URL + "/rest/v1/orders" +
+        "?select=reservation_expires_at" +
+        "&id=eq." + encodeURIComponent(orderId) + "&limit=1"
+      ),
+      supabaseFetch(
+        SUPABASE_URL + "/rest/v1/payments" +
+        "?select=number_copied_at,evidence_path,status,verification_status" +
+        "&order_id=eq." + encodeURIComponent(orderId) +
+        "&payment_purpose=eq.platform_commission&limit=1"
+      )
+    ]);
+
+    const commande = Array.isArray(commandes) ? commandes[0] : null;
+    const paiement = Array.isArray(paiements) ? paiements[0] : null;
+    const boutonCopie = document.getElementById("mgCopierNumeroPaiement");
+    const blocPreuve = document.getElementById("mgBlocPreuvePaiement");
+
+    if (paiement?.number_copied_at || paiement?.evidence_path) {
+      if (boutonCopie) boutonCopie.style.display = "none";
+    }
+    if (paiement?.evidence_path) {
+      if (blocPreuve) blocPreuve.style.display = "none";
+      zone.innerHTML = "<strong>Justificatif déjà enregistré.</strong> La réservation reste active pendant la vérification AFRYGUI. Ne fais pas un deuxième transfert.";
+      zone.style.background = "#eaf8ef";
+      zone.style.color = "#087f3f";
+      return;
+    }
+
     if (commande?.reservation_expires_at) {
+      if (paiement?.number_copied_at && boutonCopie) boutonCopie.style.display = "none";
       mgAfficherCompteARebours(commande.reservation_expires_at);
     } else {
       zone.textContent = "";
@@ -8126,7 +8155,7 @@ async function mgChoisirPaiementCommission(provider) {
       <div style="padding:14px;border:1px solid #c8e3d0;border-radius:12px;background:#f1f8f3;margin:12px 0;">
         <div style="font-size:13px;color:#52645a;">Numéro de réception</div>
         <strong style="font-size:23px;letter-spacing:1px;">${escapeHTML(paiement.destination_number)}</strong>
-        <button type="button" class="btn-green"
+        <button type="button" id="mgCopierNumeroPaiement" class="btn-green"
           onclick="copierNumeroPaiement('${escapeHTML(paiement.destination_number)}', '${paiement.id}')"
           style="display:block;margin-top:10px;padding:9px 13px;">Copier le numéro</button>
         <div id="mgReservationTimer" role="status" aria-live="polite"
@@ -8139,11 +8168,13 @@ async function mgChoisirPaiementCommission(provider) {
         Envoie exactement le montant affiché, puis joins la capture d'écran du reçu. AFRYGUI récupérera le numéro du payeur depuis le SMS de réception.
       </div>
       <h4 style="margin:18px 0 8px;">Après ton transfert</h4>
-      <label for="mgPreuvePaiement" style="display:block;font-size:13px;margin:12px 0 6px;">Capture d'écran du reçu (obligatoire)</label>
-      <input id="mgPreuvePaiement" type="file" accept="image/jpeg,image/png,image/webp"
-        style="width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
-      <button type="button" class="btn-green" onclick="mgSoumettrePreuvePaiement('${paiement.id}')"
-        style="width:100%;margin-top:14px;padding:13px;">Envoyer le justificatif</button>
+      <div id="mgBlocPreuvePaiement">
+        <label id="mgLibellePreuvePaiement" for="mgPreuvePaiement" style="display:block;font-size:13px;margin:12px 0 6px;">Capture d'écran du reçu (obligatoire)</label>
+        <input id="mgPreuvePaiement" type="file" accept="image/jpeg,image/png,image/webp"
+          style="width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:9px;box-sizing:border-box;">
+        <button type="button" id="mgBoutonEnvoyerPreuve" class="btn-green" onclick="mgSoumettrePreuvePaiement('${paiement.id}')"
+          style="width:100%;margin-top:14px;padding:13px;">Envoyer le justificatif</button>
+      </div>
       <div id="mgPaymentStatus" style="margin-top:12px;"></div>
       <p style="font-size:12px;color:#69776e;line-height:1.5;margin-top:12px;">
         La capture seule ne confirme jamais le paiement. Marché Guinée attend aussi le reçu entrant détecté par AFRYGUI.
@@ -8162,9 +8193,14 @@ async function mgChoisirPaiementCommission(provider) {
 }
 
 async function mgSoumettrePreuvePaiement(paymentId) {
+  window.mgPreuveEnvoiEnCours = window.mgPreuveEnvoiEnCours || new Set();
+  if (window.mgPreuveEnvoiEnCours.has(paymentId)) return;
+
   const user = utilisateurConnecte;
   const fileInput = document.getElementById("mgPreuvePaiement");
   const statusZone = document.getElementById("mgPaymentStatus");
+  const boutonEnvoi = document.getElementById("mgBoutonEnvoyerPreuve");
+  const texteBoutonInitial = boutonEnvoi?.textContent || "Envoyer le justificatif";
   const file = fileInput?.files?.[0];
 
   if (!user?.id) {
@@ -8179,6 +8215,14 @@ async function mgSoumettrePreuvePaiement(paymentId) {
     alert("Choisis une image JPG, PNG ou WEBP de 5 Mo maximum.");
     return;
   }
+
+  window.mgPreuveEnvoiEnCours.add(paymentId);
+  if (boutonEnvoi) {
+    boutonEnvoi.disabled = true;
+    boutonEnvoi.textContent = "Envoi en cours…";
+    boutonEnvoi.style.opacity = "0.65";
+  }
+  if (fileInput) fileInput.disabled = true;
 
   const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const unique = (window.crypto && crypto.randomUUID)
@@ -8236,6 +8280,9 @@ async function mgSoumettrePreuvePaiement(paymentId) {
       zoneTimer.style.color = "#087f3f";
     }
 
+    const blocPreuve = document.getElementById("mgBlocPreuvePaiement");
+    if (blocPreuve) blocPreuve.style.display = "none";
+
     if (statusZone) {
       statusZone.innerHTML = "<strong>Capture reçue.</strong><br>AFRYGUI recherche le SMS correspondant. Le numéro du payeur est extrait du SMS, pas de cette capture. Ne paie pas une deuxième fois.";
     }
@@ -8244,6 +8291,14 @@ async function mgSoumettrePreuvePaiement(paymentId) {
   } catch (erreur) {
     if (statusZone) statusZone.textContent = erreur?.message || "Erreur lors de l'envoi.";
     else alert(erreur?.message || "Erreur lors de l'envoi.");
+    if (boutonEnvoi) {
+      boutonEnvoi.disabled = false;
+      boutonEnvoi.textContent = texteBoutonInitial;
+      boutonEnvoi.style.opacity = "1";
+    }
+    if (fileInput) fileInput.disabled = false;
+  } finally {
+    window.mgPreuveEnvoiEnCours.delete(paymentId);
   }
 }
 
