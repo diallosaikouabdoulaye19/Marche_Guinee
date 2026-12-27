@@ -7057,6 +7057,7 @@ async function afficherAnnonces() {
   for (const annonce of annonces) {
     const card = document.createElement("div");
     card.className = "card";
+    card.dataset.listingId = String(annonce.id);
     card.style.cursor = "pointer";
     card.innerHTML = `
       <div class="card-img" style="
@@ -7103,6 +7104,10 @@ async function afficherAnnonces() {
       </div>
     `;
     card.addEventListener("click", () => {
+      if (String(annonce.status || "").toLowerCase() === "sold") {
+        alert("Cette annonce est déjà vendue. Elle sera retirée de la marketplace après 5 minutes.");
+        return;
+      }
       if (typeof ouvrirDetailAnnonce === "function") {
         ouvrirDetailAnnonce(annonce.id);
       }
@@ -28820,6 +28825,112 @@ try {
 }
 </style>
 
+
+<script id="mg-sold-listing-live-visibility">
+(function () {
+  "use strict";
+  if (window.mgSoldListingLiveVisibilityInstalled) return;
+  window.mgSoldListingLiveVisibilityInstalled = true;
+  var timers = new Map();
+  var synchronisationEnCours = false;
+
+  function programmerRetrait(annonce) {
+    var id = String(annonce.id || "");
+    var vendue = String(annonce.status || "").toLowerCase() === "sold";
+    var dateVente = annonce.sold_at ? Date.parse(annonce.sold_at) : NaN;
+    var precedent = timers.get(id);
+    if (!vendue || !Number.isFinite(dateVente)) {
+      if (precedent) clearTimeout(precedent.timer);
+      timers.delete(id);
+      return;
+    }
+    if (precedent && precedent.dateVente === dateVente) return;
+    if (precedent) clearTimeout(precedent.timer);
+    var delai = Math.max(1000, dateVente + 5 * 60 * 1000 - Date.now() + 250);
+    var timer = setTimeout(function () {
+      timers.delete(id);
+      synchroniserAnnoncesVisibles();
+    }, delai);
+    timers.set(id, { dateVente: dateVente, timer: timer });
+  }
+
+  async function synchroniserAnnoncesVisibles() {
+    if (synchronisationEnCours || document.hidden) return;
+    var zone = document.getElementById("annonces");
+    var annonces = window.toutesLesAnnonces;
+    if (!zone || !Array.isArray(annonces) || annonces.length === 0) return;
+    var cartes = Array.from(zone.querySelectorAll(".card[data-listing-id]"));
+    var ids = Array.from(new Set(cartes.map(function (carte) {
+      return String(carte.dataset.listingId || "");
+    }).filter(Boolean)));
+    if (!ids.length) return;
+    synchronisationEnCours = true;
+    try {
+      var url = SUPABASE_URL + "/rest/v1/listings?select=id,status,sold_at&id=in.(" + ids.join(",") + ")";
+      var reponse = await fetch(url, {
+        method: "GET",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!reponse.ok) throw new Error("Actualisation de la visibilité impossible.");
+      var lignes = await reponse.json();
+      var visibles = new Map((Array.isArray(lignes) ? lignes : []).map(function (ligne) {
+        return [String(ligne.id), ligne];
+      }));
+      var annoncesParId = new Map(annonces.map(function (annonce) {
+        return [String(annonce.id), annonce];
+      }));
+      var retirees = [];
+      var modifiees = false;
+      ids.forEach(function (id) {
+        var ligne = visibles.get(id);
+        var annonce = annoncesParId.get(id);
+        if (!ligne) {
+          retirees.push(id);
+          var timer = timers.get(id);
+          if (timer) clearTimeout(timer.timer);
+          timers.delete(id);
+          return;
+        }
+        if (annonce) {
+          if (annonce.status !== ligne.status || annonce.sold_at !== ligne.sold_at) {
+            annonce.status = ligne.status;
+            annonce.sold_at = ligne.sold_at;
+            modifiees = true;
+          }
+          programmerRetrait(ligne);
+        }
+      });
+      if (retirees.length) {
+        var retireesSet = new Set(retirees);
+        window.toutesLesAnnonces = annonces.filter(function (annonce) {
+          return !retireesSet.has(String(annonce.id));
+        });
+        window._mgAnnoncesOffset = Math.max(0, Number(window._mgAnnoncesOffset || 0) - retirees.length);
+        modifiees = true;
+      }
+      if (modifiees && typeof window.afficherAnnonces === "function") {
+        await window.afficherAnnonces();
+      }
+    } catch (erreur) {
+      console.warn("[Marché Guinée] Actualisation des annonces vendues :", erreur);
+    } finally {
+      synchronisationEnCours = false;
+    }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) synchroniserAnnoncesVisibles();
+  });
+  window.addEventListener("pageshow", synchroniserAnnoncesVisibles);
+  window.setInterval(synchroniserAnnoncesVisibles, 15000);
+  window.setTimeout(synchroniserAnnoncesVisibles, 2500);
+})();
+</script>
 
 </body>
 </html>
