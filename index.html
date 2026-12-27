@@ -7916,16 +7916,18 @@ async function ouvrirPaiement(listingId) {
 /* =========================
    COPIER UN NUMÉRO DE PAIEMENT
 ========================= */
-async function copierNumeroPaiement(numero) {
+async function copierNumeroPaiement(numero, paymentId) {
   const valeur = String(numero || "").replace(/[^0-9]/g, "");
   if (!valeur) {
     alert("Numéro de paiement invalide.");
     return;
   }
 
+  let copieConfirmee = false;
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(valeur);
+      copieConfirmee = true;
     } else {
       const champ = document.createElement("textarea");
       champ.value = valeur;
@@ -7937,10 +7939,102 @@ async function copierNumeroPaiement(numero) {
       const copieReussie = document.execCommand("copy");
       champ.remove();
       if (!copieReussie) throw new Error("Copie indisponible");
+      copieConfirmee = true;
     }
-    alert("Numéro copié : " + valeur);
   } catch (erreur) {
-    window.prompt("Copie ce numéro :", valeur);
+    const confirmation = window.prompt("Copie ce numéro puis appuie sur OK :", valeur);
+    if (confirmation === null) return;
+    copieConfirmee = true;
+  }
+
+  if (copieConfirmee && paymentId) {
+    try {
+      const resultat = await supabaseFetch(
+        SUPABASE_URL + "/rest/v1/rpc/start_commission_payment_timer",
+        {
+          method: "POST",
+          body: JSON.stringify({ p_payment_id: paymentId })
+        }
+      );
+
+      if (!resultat || resultat.success !== true) {
+        if (resultat?.state === "expired") {
+          alert(resultat.message || "Le délai de réservation est expiré.");
+          return;
+        }
+        throw new Error(resultat?.message || "Le délai n'a pas pu être démarré.");
+      }
+
+      if (resultat.expires_at) {
+        mgAfficherCompteARebours(resultat.expires_at);
+      }
+      alert("Numéro copié : " + valeur);
+    } catch (erreur) {
+      alert("Numéro copié, mais le démarrage du délai n'a pas été confirmé par le serveur. Envoie rapidement ton justificatif. " + (erreur?.message || ""));
+    }
+  }
+}
+
+function mgArreterCompteARebours() {
+  if (window.mgReservationTimerInterval) {
+    clearInterval(window.mgReservationTimerInterval);
+    window.mgReservationTimerInterval = null;
+  }
+}
+
+function mgAfficherCompteARebours(expiresAt) {
+  mgArreterCompteARebours();
+  const zone = document.getElementById("mgReservationTimer");
+  if (!zone) return;
+
+  const expiration = new Date(expiresAt).getTime();
+  if (!Number.isFinite(expiration)) {
+    zone.textContent = "";
+    return;
+  }
+
+  function actualiser() {
+    const restant = Math.max(0, expiration - Date.now());
+    const totalSecondes = Math.ceil(restant / 1000);
+    const minutes = Math.floor(totalSecondes / 60);
+    const secondes = totalSecondes % 60;
+
+    if (restant <= 0) {
+      zone.innerHTML = "<strong>Temps écoulé.</strong> Supabase vérifie l'expiration et la libération de l'annonce.";
+      mgArreterCompteARebours();
+      return;
+    }
+
+    zone.innerHTML =
+      "<strong>Temps restant pour envoyer le justificatif :</strong> " +
+      String(minutes).padStart(2, "0") + ":" +
+      String(secondes).padStart(2, "0");
+  }
+
+  actualiser();
+  window.mgReservationTimerInterval = setInterval(actualiser, 1000);
+}
+
+async function mgChargerCompteARebours(orderId) {
+  mgArreterCompteARebours();
+  const zone = document.getElementById("mgReservationTimer");
+  if (!zone) return;
+
+  try {
+    const lignes = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/orders" +
+      "?select=reservation_expires_at" +
+      "&id=eq." + encodeURIComponent(orderId) + "&limit=1"
+    );
+    const commande = Array.isArray(lignes) ? lignes[0] : null;
+    if (commande?.reservation_expires_at) {
+      mgAfficherCompteARebours(commande.reservation_expires_at);
+    } else {
+      zone.textContent = "";
+    }
+  } catch (erreur) {
+    zone.textContent = "Le délai de réservation est géré par le serveur.";
+    console.warn("Lecture du délai de réservation impossible :", erreur);
   }
 }
 
@@ -7998,8 +8092,12 @@ async function mgChoisirPaiementCommission(provider) {
         <div style="font-size:13px;color:#52645a;">Numéro de réception</div>
         <strong style="font-size:23px;letter-spacing:1px;">${escapeHTML(paiement.destination_number)}</strong>
         <button type="button" class="btn-green"
-          onclick="copierNumeroPaiement('${escapeHTML(paiement.destination_number)}')"
+          onclick="copierNumeroPaiement('${escapeHTML(paiement.destination_number)}', '${paiement.id}')"
           style="display:block;margin-top:10px;padding:9px 13px;">Copier le numéro</button>
+        <div id="mgReservationTimer" role="status" aria-live="polite"
+          style="margin-top:10px;padding:10px;border-radius:9px;background:#fff8e6;color:#704d00;font-size:14px;line-height:1.5;">
+          Chargement du délai de réservation…
+        </div>
       </div>
       <div style="padding:12px;border-radius:10px;background:#eef6ff;color:#174a78;font-size:13px;line-height:1.6;">
         Les 5 % sont payés à Marché Guinée. Les 95 % restants seront payés directement au vendeur à la réception.
@@ -8017,6 +8115,7 @@ async function mgChoisirPaiementCommission(provider) {
         Ne fais pas un deuxième transfert si la vérification prend du temps.
       </p>
     `;
+    await mgChargerCompteARebours(contexte.orderId);
   } catch (erreur) {
     zone.innerHTML = `
       <div style="padding:12px;border:1px solid #f0d58a;border-radius:10px;background:#fff8e6;color:#704d00;">
@@ -8092,6 +8191,14 @@ async function mgSoumettrePreuvePaiement(paymentId) {
 
     if (!resultat || resultat.success !== true) {
       throw new Error(resultat?.message || "Le justificatif n'a pas pu être enregistré.");
+    }
+
+    mgArreterCompteARebours();
+    const zoneTimer = document.getElementById("mgReservationTimer");
+    if (zoneTimer) {
+      zoneTimer.innerHTML = "<strong>Justificatif enregistré à temps.</strong> La réservation reste active pendant la vérification AFRYGUI.";
+      zoneTimer.style.background = "#eaf8ef";
+      zoneTimer.style.color = "#087f3f";
     }
 
     if (statusZone) {
