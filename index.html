@@ -28857,8 +28857,6 @@ try {
       '<div style="font-size:14px;line-height:1.55;color:#555;">Cette action supprimera ton accès Marché Guinée et anonymisera ton profil. Tes annonces seront retirées, tes photos d’annonces et de conversations seront supprimées et tes messages seront anonymisés.<br><br><b>Les historiques de commandes, paiements et litiges seront conservés</b> pour protéger les transactions.<br><br>La suppression sera refusée si tu as une commande en cours, un litige non résolu ou un retrait vendeur en cours.<br><br>Tu pourras ensuite créer un nouveau compte avec le même numéro.</div>' +
       '<label for="mgSuppressionComptePassword" style="display:block;margin-top:18px;font-size:14px;font-weight:700;">Confirme avec ton mot de passe actuel</label>' +
       '<input id="mgSuppressionComptePassword" type="password" autocomplete="current-password" placeholder="Mot de passe" style="width:100%;box-sizing:border-box;margin-top:7px;padding:13px;border:1px solid #d5d5d5;border-radius:11px;font-size:16px;background:#fff;color:#222;">' +
-      '<label for="mgSuppressionComptePhrase" style="display:block;margin-top:14px;font-size:14px;font-weight:700;">Écris SUPPRIMER pour confirmer</label>' +
-      '<input id="mgSuppressionComptePhrase" type="text" autocomplete="off" autocapitalize="characters" placeholder="SUPPRIMER" style="width:100%;box-sizing:border-box;margin-top:7px;padding:13px;border:1px solid #d5d5d5;border-radius:11px;font-size:16px;background:#fff;color:#222;">' +
       '<div id="mgSuppressionCompteErreur" role="alert" style="display:none;margin-top:12px;padding:10px;border-radius:10px;background:#fff1f0;color:#b42318;font-size:13px;line-height:1.4;"></div>' +
       '<div style="display:flex;gap:10px;margin-top:20px;">' +
         '<button type="button" id="mgAnnulerSuppressionCompte" style="flex:1;min-height:46px;border:0;border-radius:11px;background:#eef0f2;color:#333;font-size:14px;font-weight:700;">Annuler</button>' +
@@ -28874,7 +28872,6 @@ try {
 
     boite.querySelector("#mgConfirmerSuppressionCompte").addEventListener("click", async function () {
       var password = boite.querySelector("#mgSuppressionComptePassword").value;
-      var phrase = boite.querySelector("#mgSuppressionComptePhrase").value.trim();
       var erreur = boite.querySelector("#mgSuppressionCompteErreur");
       var confirmer = boite.querySelector("#mgConfirmerSuppressionCompte");
 
@@ -28883,11 +28880,6 @@ try {
 
       if (!password) {
         erreur.textContent = "Entre ton mot de passe actuel.";
-        erreur.style.display = "block";
-        return;
-      }
-      if (phrase !== "SUPPRIMER") {
-        erreur.textContent = "Écris exactement SUPPRIMER pour confirmer.";
         erreur.style.display = "block";
         return;
       }
