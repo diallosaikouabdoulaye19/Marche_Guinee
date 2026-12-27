@@ -7101,6 +7101,11 @@ async function afficherAnnonces() {
             ? `<div class="condition">${escapeHTML(annonce.condition)}</div>`
             : ""
         }
+        ${
+          String(annonce.status || "").toLowerCase() === "sold"
+            ? `<div style="margin-top:9px;padding:7px 9px;border-radius:8px;background:#fff1f0;color:#b42318;font-size:12px;font-weight:800;">VENDU · ACHAT INDISPONIBLE</div>`
+            : ""
+        }
       </div>
     `;
     card.addEventListener("click", () => {
