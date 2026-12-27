@@ -28857,7 +28857,7 @@ try {
   async function synchroniserAnnoncesVisibles() {
     if (synchronisationEnCours || document.hidden) return;
     var zone = document.getElementById("annonces");
-    var annonces = window.toutesLesAnnonces;
+    var annonces = typeof toutesLesAnnonces !== "undefined" ? toutesLesAnnonces : null;
     if (!zone || !Array.isArray(annonces) || annonces.length === 0) return;
     var cartes = Array.from(zone.querySelectorAll(".card[data-listing-id]"));
     var ids = Array.from(new Set(cartes.map(function (carte) {
@@ -28907,7 +28907,7 @@ try {
       });
       if (retirees.length) {
         var retireesSet = new Set(retirees);
-        window.toutesLesAnnonces = annonces.filter(function (annonce) {
+        toutesLesAnnonces = annonces.filter(function (annonce) {
           return !retireesSet.has(String(annonce.id));
         });
         window._mgAnnoncesOffset = Math.max(0, Number(window._mgAnnoncesOffset || 0) - retirees.length);
