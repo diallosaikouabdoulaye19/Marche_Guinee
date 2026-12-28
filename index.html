@@ -1298,18 +1298,6 @@ footer{
 
     </section>
 
-    <!-- BOUTIQUES PUBLIÉES -->
-    <section id="mgHomeShopsSection" class="mg-home-shops" style="display:none;">
-      <div class="mg-listings-header">
-        <h2>Boutiques à découvrir</h2>
-        <span id="mgHomeShopsCount" class="mg-count"></span>
-      </div>
-      <div id="mgHomeShops" class="mg-home-shops-grid">
-        <div class="empty">Chargement des boutiques...</div>
-      </div>
-    </section>
-
-   
     <!-- CATÉGORIES -->
 
     <div class="mg-section-heading">
@@ -1430,36 +1418,29 @@ footer{
     </div>
 
 
-    <!-- ANNONCES -->
 
-    <div class="mg-listings-header">
-
-      <h2>
-        Annonces
-      </h2>
-
-      <span
-        id="nombreAnnonces"
-        class="mg-count">
-      </span>
-
-    </div>
-
-
-    <!-- IMPORTANT :
-         On conserve exactement l'id "annonces"
-         pour ton système actuel. -->
-
-    <div
-      id="annonces"
-      class="grid">
-
-      <div class="empty">
-        Chargement des annonces...
+    <!-- BOUTIQUES PUBLIÉES -->
+    <section id="mgHomeShopsSection" class="mg-home-shops" style="display:none;">
+      <div class="mg-listings-header">
+        <h2>Boutiques à découvrir</h2>
+        <span id="mgHomeShopsCount" class="mg-count"></span>
       </div>
+      <div id="mgHomeShops" class="mg-home-shops-grid">
+        <div class="empty">Chargement des boutiques...</div>
+      </div>
+    </section>
 
+   
+
+    <!-- Zone technique conservée pour les fonctions historiques de chargement et de synchronisation.
+         Elle n'est plus affichée sur l'accueil : les produits se découvrent dans les boutiques. -->
+    <div class="mg-listings-header" style="display:none;" aria-hidden="true">
+      <h2>Annonces</h2>
+      <span id="nombreAnnonces" class="mg-count"></span>
     </div>
-
+    <div id="annonces" class="grid" style="display:none;" aria-hidden="true">
+      <div class="empty">Chargement des annonces...</div>
+    </div>
 
   </main>
 
