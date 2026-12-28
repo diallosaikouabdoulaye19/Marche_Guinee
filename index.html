@@ -29080,9 +29080,35 @@ window.changerStatutBoutiqueMG=async function(id,status){
   var categoriesParBoutique=new Map();
   var categorieAccueilActive="all";
   var categoriesEnChargement=false;
-  var categoriesChargees=false;
+  var cleCache="mg_home_shops_cache_v1";
 
   function el(id){return document.getElementById(id);}
+  function lireCache(){
+    try{
+      var raw=localStorage.getItem(cleCache);
+      if(!raw)return false;
+      var data=JSON.parse(raw);
+      if(!data||!Array.isArray(data.shops)||!Array.isArray(data.listings))return false;
+      boutiquesAccueil=data.shops;
+      categoriesParBoutique=new Map();
+      data.listings.forEach(function(item){
+        if(!item.shop_id||!item.category_id)return;
+        var id=String(item.shop_id);
+        if(!categoriesParBoutique.has(id))categoriesParBoutique.set(id,new Set());
+        categoriesParBoutique.get(id).add(String(item.category_id));
+      });
+      return boutiquesAccueil.length>0;
+    }catch(e){return false;}
+  }
+  function enregistrerCache(listings){
+    try{
+      localStorage.setItem(cleCache,JSON.stringify({
+        saved_at:Date.now(),
+        shops:boutiquesAccueil,
+        listings:Array.isArray(listings)?listings:[]
+      }));
+    }catch(e){console.warn("Cache des boutiques indisponible :",e);}
+  }
 
   function afficherBoutiquesAccueilMG(){
     var section=el("mgHomeShopsSection");
@@ -29095,10 +29121,9 @@ window.changerStatutBoutiqueMG=async function(id,status){
     });
     if(count)count.textContent=visibles.length+(visibles.length>1?" boutiques":" boutique");
     if(!visibles.length){
-      var message=categorieAccueilActive!=="all"&&categoriesEnChargement
-        ?"Chargement des produits de cette catégorie..."
-        :(categorieAccueilActive==="all"?"Aucune boutique publiée pour le moment.":"Aucune boutique ne propose actuellement de produit dans cette catégorie.");
-      container.innerHTML='<div class="empty" style="grid-column:1/-1;">'+message+'</div>';
+      container.innerHTML='<div class="empty" style="grid-column:1/-1;">'+
+        (categorieAccueilActive==="all"?"Aucune boutique publiée pour le moment.":"Aucune boutique ne propose actuellement de produit dans cette catégorie.")+
+        '</div>';
       section.style.display="block";
       return;
     }
@@ -29135,61 +29160,45 @@ window.changerStatutBoutiqueMG=async function(id,status){
     afficherBoutiquesAccueilMG();
   };
 
-  async function chargerCategoriesBoutiquesMG(){
-    categoriesEnChargement=true;
-    try{
-      var headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
-      var response=await fetch(
-        SUPABASE_URL+"/rest/v1/listings?select=shop_id,category_id&status=eq.active&shop_id=not.is.null",
-        {method:"GET",headers:headers,signal:AbortSignal.timeout(12000)}
-      );
-      var raw=await response.text(),data=raw?JSON.parse(raw):[];
-      if(!response.ok)throw new Error(data&&data.message?data.message:"Chargement des catégories impossible.");
-      categoriesParBoutique=new Map();
-      (Array.isArray(data)?data:[]).forEach(function(item){
-        if(!item.shop_id||!item.category_id)return;
-        var id=String(item.shop_id);
-        if(!categoriesParBoutique.has(id))categoriesParBoutique.set(id,new Set());
-        categoriesParBoutique.get(id).add(String(item.category_id));
-      });
-      categoriesChargees=true;
-    }catch(error){
-      console.error("Catégories des boutiques indisponibles :",error);
-      categoriesChargees=false;
-    }finally{
-      categoriesEnChargement=false;
-      afficherBoutiquesAccueilMG();
-    }
+  async function chargerDonneesFraichesMG(){
+    var headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
+    var base=SUPABASE_URL+"/rest/v1/";
+    var results=await Promise.all([
+      fetch(base+"shops?select=id,commercial_name,description,logo_url,status&status=eq.published&order=created_at.desc",{method:"GET",headers:headers,signal:AbortSignal.timeout(12000)}),
+      fetch(base+"listings?select=shop_id,category_id&status=eq.active&shop_id=not.is.null",{method:"GET",headers:headers,signal:AbortSignal.timeout(12000)})
+    ]);
+    var shopText=await results[0].text(),listingText=await results[1].text();
+    var shopData=shopText?JSON.parse(shopText):[],listingData=listingText?JSON.parse(listingText):[];
+    if(!results[0].ok)throw new Error(shopData&&shopData.message?shopData.message:"Chargement des boutiques impossible.");
+    if(!results[1].ok)throw new Error(listingData&&listingData.message?listingData.message:"Chargement des catégories impossible.");
+    boutiquesAccueil=Array.isArray(shopData)?shopData:[];
+    categoriesParBoutique=new Map();
+    (Array.isArray(listingData)?listingData:[]).forEach(function(item){
+      if(!item.shop_id||!item.category_id)return;
+      var id=String(item.shop_id);
+      if(!categoriesParBoutique.has(id))categoriesParBoutique.set(id,new Set());
+      categoriesParBoutique.get(id).add(String(item.category_id));
+    });
+    enregistrerCache(Array.isArray(listingData)?listingData:[]);
+    afficherBoutiquesAccueilMG();
   }
 
   async function chargerBoutiquesAccueilMG(){
     var section=el("mgHomeShopsSection");
     var container=el("mgHomeShops");
     if(!section||!container)return;
-
-    // Afficher immédiatement la section et son état de chargement.
     section.style.display="block";
-    container.innerHTML='<div class="empty">Chargement des boutiques...</div>';
-
+    // Cache local affiché sans attendre le réseau; Supabase actualise ensuite.
+    var cacheAffiche=lireCache();
+    if(cacheAffiche)afficherBoutiquesAccueilMG();
+    else container.innerHTML='<div class="empty">Chargement des boutiques...</div>';
     try{
-      var headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
-      var response=await fetch(
-        SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,logo_url,status&status=eq.published&order=created_at.desc",
-        {method:"GET",headers:headers,signal:AbortSignal.timeout(12000)}
-      );
-      var raw=await response.text(),data=raw?JSON.parse(raw):[];
-      if(!response.ok)throw new Error(data&&data.message?data.message:"Chargement des boutiques impossible.");
-
-      boutiquesAccueil=Array.isArray(data)?data:[];
-      categoriesEnChargement=true;
-      afficherBoutiquesAccueilMG();
-
-      // Le chargement des catégories ne bloque plus l'affichage des boutiques.
-      chargerCategoriesBoutiquesMG();
+      await chargerDonneesFraichesMG();
     }catch(error){
-      console.error("Erreur chargement boutiques accueil :",error);
-      container.innerHTML='<div class="empty" style="grid-column:1/-1;">Impossible de charger les boutiques pour le moment.</div>';
-      section.style.display="block";
+      console.error("Actualisation des boutiques accueil :",error);
+      if(!cacheAffiche){
+        container.innerHTML='<div class="empty" style="grid-column:1/-1;">Impossible de charger les boutiques pour le moment.</div>';
+      }
     }
   }
 
