@@ -1064,34 +1064,83 @@ footer{
 
 }
 
-/* BOUTIQUES PUBLIÉES SUR L'ACCUEIL */
-.mg-home-shops { margin:0 0 26px; }
+/* BOUTIQUES ÉDITORIALES SUR L'ACCUEIL */
+.mg-home-shops { margin:0 0 28px; }
 .mg-home-shops-grid {
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
-  gap:12px;
+  grid-template-columns:minmax(0,1fr);
+  gap:18px;
 }
 .mg-home-shop-card {
-  min-width:0;padding:14px 12px;border:1px solid #e3ebe5;
-  border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.035);
-  cursor:pointer;text-align:center;
+  min-width:0;overflow:hidden;border:1px solid #e5ebe7;
+  border-radius:20px;background:#fff;
+  box-shadow:0 7px 24px rgba(19,54,34,.07);
+  cursor:pointer;text-align:left;
+  transition:transform .18s ease,box-shadow .18s ease;
 }
-.mg-home-shop-card:active { transform:scale(.99); }
+.mg-home-shop-card:active { transform:scale(.995); }
+.mg-home-shop-owner {
+  display:flex;align-items:center;gap:11px;padding:15px 16px 13px;
+}
+.mg-home-shop-owner-avatar {
+  flex:0 0 42px;width:42px;height:42px;border-radius:50%;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:#eaf5ed;color:#087f3f;font-size:17px;font-weight:900;
+}
+.mg-home-shop-owner-avatar img {width:100%;height:100%;object-fit:cover;}
+.mg-home-shop-owner-meta {min-width:0;display:flex;flex-direction:column;gap:3px;}
+.mg-home-shop-owner-name {
+  color:#233b2c;font-size:13px;font-weight:800;line-height:1.25;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mg-home-shop-owner-caption {color:#89938d;font-size:11px;line-height:1.2;}
+.mg-home-shop-cover {
+  position:relative;width:100%;height:clamp(155px,43vw,245px);
+  overflow:hidden;background:linear-gradient(135deg,#e5f4e9,#b8d9c3 55%,#f0f5ed);
+}
+.mg-home-shop-cover>img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+.mg-home-shop-cover-empty {
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  color:#087f3f;font-size:54px;font-weight:900;
+  background:radial-gradient(circle at 50% 40%,#fff 0,#e8f5eb 42%,#cce5d2 100%);
+}
 .mg-home-shop-logo {
-  width:58px;height:58px;margin:0 auto 9px;border-radius:16px;
+  position:absolute;left:16px;bottom:-22px;width:66px;height:66px;
+  border:4px solid #fff;border-radius:18px;overflow:hidden;
   display:flex;align-items:center;justify-content:center;
-  background:#eaf7ef;color:#087f3f;font-size:27px;font-weight:900;overflow:hidden;
+  background:#eaf7ef;color:#087f3f;font-size:27px;font-weight:900;
+  box-shadow:0 3px 12px rgba(0,0,0,.12);
 }
-.mg-home-shop-logo img { width:100%;height:100%;object-fit:cover; }
+.mg-home-shop-logo img {width:100%;height:100%;object-fit:cover;}
+.mg-home-shop-content {padding:31px 17px 17px;}
 .mg-home-shop-name {
-  color:#183b28;font-size:14px;font-weight:900;line-height:1.3;overflow-wrap:anywhere;
+  color:#173c27;font-size:20px;font-weight:900;line-height:1.2;
+  letter-spacing:-.35px;overflow-wrap:anywhere;
 }
 .mg-home-shop-description {
-  margin-top:6px;color:#68756d;font-size:11px;line-height:1.4;overflow-wrap:anywhere;
+  margin-top:8px;color:#66736a;font-size:13px;line-height:1.55;
+  overflow-wrap:anywhere;white-space:pre-line;
 }
+.mg-home-shop-stats {
+  display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  margin-top:15px;padding-top:13px;border-top:1px solid #edf1ee;
+}
+.mg-home-shop-stat {display:flex;align-items:baseline;gap:5px;color:#7b867e;font-size:11px;}
+.mg-home-shop-stat strong {color:#1d3828;font-size:14px;font-weight:900;}
 .mg-home-shop-label {
-  display:inline-block;margin-top:8px;padding:4px 8px;border-radius:20px;
-  background:#edf8f0;color:#087f3f;font-size:10px;font-weight:800;
+  display:inline-flex;align-items:center;gap:5px;margin-top:13px;
+  color:#087f3f;font-size:11px;font-weight:800;letter-spacing:.2px;
+}
+.mg-home-shop-label:before {content:"";width:7px;height:7px;border-radius:50%;background:#16a34a;}
+@media (max-width:600px) {
+  .mg-home-shops-grid {gap:15px;}
+  .mg-home-shop-card {border-radius:18px;}
+  .mg-home-shop-owner {padding:13px 14px 12px;}
+  .mg-home-shop-cover {height:clamp(150px,48vw,205px);}
+  .mg-home-shop-content {padding:29px 15px 15px;}
+  .mg-home-shop-name {font-size:19px;}
 }
 
 /* FOOTER */
@@ -29080,7 +29129,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
   var categoriesParBoutique=new Map();
   var categorieAccueilActive="all";
   var categoriesEnChargement=false;
-  var cleCache="mg_home_shops_cache_v1";
+  var cleCache="mg_home_shops_cache_v2";
 
   function el(id){return document.getElementById(id);}
   function lireCache(){
@@ -29129,15 +29178,31 @@ window.changerStatutBoutiqueMG=async function(id,status){
       return;
     }
     container.innerHTML=visibles.map(function(shop){
+      var nomBoutique=shop.commercial_name||"Boutique";
+      var nomVendeur=shop.owner_name||"Vendeur Marché Guinée";
+      var initialeBoutique=escapeHTML(nomBoutique.trim().charAt(0).toUpperCase()||"B");
+      var initialeVendeur=escapeHTML(nomVendeur.trim().charAt(0).toUpperCase()||"V");
+      var avatar=shop.owner_photo_url
+        ? '<img src="'+escapeHTML(shop.owner_photo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+        : initialeVendeur;
       var logo=shop.logo_url
-        ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy">'
-        : '<span>'+escapeHTML((shop.commercial_name||"B").trim().charAt(0).toUpperCase())+'</span>';
-      return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(shop.commercial_name||"Boutique")+'">'
-        +'<div class="mg-home-shop-logo">'+logo+'</div>'
-        +'<div class="mg-home-shop-name">'+escapeHTML(shop.commercial_name||"Boutique")+'</div>'
-        +(shop.description?'<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>':'')
-        +'<span class="mg-home-shop-label">Boutique officielle</span>'
-        +'</article>';
+        ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+        : initialeBoutique;
+      var visuel=shop.cover_url
+        ? '<img src="'+escapeHTML(shop.cover_url)+'" alt="Présentation de '+escapeHTML(nomBoutique)+'" loading="lazy" onerror="this.style.display=\'none\'">'
+        : '<div class="mg-home-shop-cover-empty">'+initialeBoutique+'</div>';
+      var description=shop.description
+        ? '<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>'
+        : '';
+      return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(nomBoutique)+'">'
+        +'<div class="mg-home-shop-owner"><div class="mg-home-shop-owner-avatar">'+avatar+'</div>'
+        +'<div class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Sur Marché Guinée</span></div></div>'
+        +'<div class="mg-home-shop-cover">'+visuel+'<div class="mg-home-shop-logo">'+logo+'</div></div>'
+        +'<div class="mg-home-shop-content"><div class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</div>'
+        +description
+        +'<div class="mg-home-shop-stats"><span class="mg-home-shop-stat"><strong>'+Number(shop.follower_count||0).toLocaleString("fr-FR")+'</strong> abonnés</span>'
+        +'<span class="mg-home-shop-stat"><strong>'+Number(shop.sales_count||0).toLocaleString("fr-FR")+'</strong> ventes</span></div>'
+        +'<span class="mg-home-shop-label">Boutique à découvrir</span></div></article>';
     }).join("");
     container.querySelectorAll("[data-shop-id]").forEach(function(card){
       card.addEventListener("click",function(){window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));});
@@ -29199,8 +29264,8 @@ window.changerStatutBoutiqueMG=async function(id,status){
       var headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
       // Comme l'ancien chargeur des annonces : une requête principale, puis affichage immédiat.
       var response=await fetch(
-        SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,logo_url,status&status=eq.published&order=created_at.desc",
-        {method:"GET",headers:headers,signal:AbortSignal.timeout(12000)}
+        SUPABASE_URL+"/rest/v1/rpc/get_public_home_shop_cards",
+        {method:"POST",headers:headers,body:"{}",signal:AbortSignal.timeout(12000)}
       );
       var raw=await response.text(),data=raw?JSON.parse(raw):[];
       if(!response.ok)throw new Error(data&&data.message?data.message:"Chargement des boutiques impossible.");
