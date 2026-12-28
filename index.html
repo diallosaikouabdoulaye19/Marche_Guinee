@@ -1813,13 +1813,23 @@ footer{
 
   </div>
 
-  <button
-    type="button"
-    class="mg-profile-edit-btn"
-    onclick="ouvrirModificationProfil()"
-  >
-    ✏️ Modifier mon profil
-  </button>
+  <div class="mg-profile-actions">
+    <button
+      type="button"
+      class="mg-profile-edit-btn"
+      onclick="ouvrirModificationProfil()"
+    >
+      ✏️ Modifier mon profil
+    </button>
+
+    <button
+      type="button"
+      class="mg-profile-shops-btn"
+      onclick="ouvrirGestionBoutiques()"
+    >
+      🏪 Mes boutiques
+    </button>
+  </div>
 
 </div>
 
@@ -1891,19 +1901,41 @@ footer{
   font-weight: 700;
 }
 
-.mg-profile-edit-btn {
-  width: 100%;
+.mg-profile-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
   margin-top: 17px;
-  padding: 13px;
-  border-radius: 13px;
-  background: #edf8f0;
-  color: #087f3f;
-  font-size: 14px;
-  font-weight: 800;
-  border: 1px solid #d5eddd;
 }
 
-.mg-profile-edit-btn:active {
+.mg-profile-edit-btn,
+.mg-profile-shops-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 8px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+  border: 1px solid #d5eddd;
+  white-space: normal;
+}
+
+.mg-profile-edit-btn {
+  background: #edf8f0;
+  color: #087f3f;
+}
+
+.mg-profile-shops-btn {
+  background: #087f3f;
+  color: #ffffff;
+  border-color: #087f3f;
+}
+
+.mg-profile-edit-btn:active,
+.mg-profile-shops-btn:active {
   transform: scale(.99);
 }
 
@@ -1986,10 +2018,6 @@ footer{
             📦
             <br>
             <small>Mes ventes</small>
-          </button>
-
-          <button class="btn-primary" onclick="ouvrirGestionBoutiques()" style="grid-column:1 / -1;padding:14px;border-radius:14px;background:#eaf7ef;color:#087f3f;border:1px solid #cfe9d8;">
-            🏪<br><small>Mes boutiques</small>
           </button>
 
           
@@ -28945,8 +28973,8 @@ try {
 </script>
 
 
-<div id="mgShopsModal" class="modal" style="display:none;z-index:12000;">
-  <div class="modal-box" style="width:100%;max-width:620px;max-height:92dvh;overflow:auto;border-radius:20px;padding:0;background:#f7f9f8;">
+<div id="mgShopsModal" class="modal" style="display:none;z-index:12000;padding:0;align-items:stretch;justify-content:center;">
+  <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;overflow-y:auto;overflow-x:hidden;border-radius:0;padding:0;background:#f7f9f8;box-sizing:border-box;">
     <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px;position:relative;">
       <button type="button" onclick="fermerModal('mgShopsModal')" aria-label="Fermer" style="position:absolute;right:14px;top:12px;border:0;background:#ffffff22;color:white;border-radius:50%;width:36px;height:36px;font-size:24px;">×</button>
       <div style="font-size:11px;font-weight:800;opacity:.85;">MARCHÉ GUINÉE</div>
