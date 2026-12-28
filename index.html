@@ -1988,6 +1988,10 @@ footer{
             <small>Mes ventes</small>
           </button>
 
+          <button class="btn-primary" onclick="ouvrirGestionBoutiques()" style="grid-column:1 / -1;padding:14px;border-radius:14px;background:#eaf7ef;color:#087f3f;border:1px solid #cfe9d8;">
+            🏪<br><small>Mes boutiques</small>
+          </button>
+
           
           <button
             class="btn-danger"
@@ -28937,6 +28941,96 @@ try {
   window.addEventListener("pageshow", synchroniserAnnoncesVisibles);
   window.setInterval(synchroniserAnnoncesVisibles, 15000);
   window.setTimeout(synchroniserAnnoncesVisibles, 2500);
+})();
+</script>
+
+
+<div id="mgShopsModal" class="modal" style="display:none;z-index:12000;">
+  <div class="modal-box" style="width:100%;max-width:620px;max-height:92dvh;overflow:auto;border-radius:20px;padding:0;background:#f7f9f8;">
+    <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px;position:relative;">
+      <button type="button" onclick="fermerModal('mgShopsModal')" aria-label="Fermer" style="position:absolute;right:14px;top:12px;border:0;background:#ffffff22;color:white;border-radius:50%;width:36px;height:36px;font-size:24px;">×</button>
+      <div style="font-size:11px;font-weight:800;opacity:.85;">MARCHÉ GUINÉE</div>
+      <h2 style="margin:5px 45px 4px 0;font-size:23px;">🏪 Mes boutiques</h2>
+      <p style="margin:0;font-size:13px;opacity:.92;">Crée et gère plusieurs boutiques depuis ton compte vendeur.</p>
+    </header>
+    <div style="padding:18px;">
+      <div id="mgShopsMessage" aria-live="polite"></div>
+      <section style="background:#fff;border:1px solid #e1eae4;border-radius:16px;padding:15px;margin-bottom:16px;">
+        <h3 id="mgShopFormTitle" style="margin:0 0 12px;font-size:16px;color:#173d29;">Créer une boutique</h3>
+        <input id="mgShopEditId" type="hidden">
+        <label for="mgShopName" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Nom commercial *</label>
+        <input id="mgShopName" type="text" maxlength="80" placeholder="Ex. Boutique Diallo" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;margin-bottom:12px;">
+        <label for="mgShopDescription" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Description (facultative)</label>
+        <textarea id="mgShopDescription" maxlength="500" rows="3" placeholder="Présente ta boutique en quelques mots..." style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;resize:vertical;"></textarea>
+        <div style="display:flex;gap:9px;margin-top:13px;">
+          <button id="mgShopSave" type="button" onclick="enregistrerBoutiqueMG()" class="btn-green" style="flex:1;padding:13px;border-radius:11px;font-weight:800;">Créer la boutique</button>
+          <button id="mgShopCancel" type="button" onclick="annulerEditionBoutiqueMG()" class="btn-light" style="display:none;padding:13px;border-radius:11px;">Annuler</button>
+        </div>
+      </section>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;">
+        <strong style="font-size:15px;color:#24372c;">Tes boutiques</strong>
+        <button type="button" onclick="chargerBoutiquesMG()" style="border:1px solid #cfe1d4;background:#fff;color:#087f3f;border-radius:9px;padding:7px 10px;font-weight:700;">↻ Actualiser</button>
+      </div>
+      <div id="mgShopsList" style="display:grid;gap:10px;"><div style="padding:18px;text-align:center;color:#758078;">Chargement...</div></div>
+      <p style="font-size:11px;color:#78847c;line-height:1.5;margin:14px 2px 0;">Une boutique déjà utilisée par des annonces ou des commandes sera mise en pause plutôt que supprimée, afin de préserver l’historique.</p>
+    </div>
+  </div>
+</div>
+<script id="mg-shops-management">
+(function(){
+"use strict";
+var busy=false,shops=[];
+function el(id){return document.getElementById(id);}
+function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
+function msg(t,error){el("mgShopsMessage").innerHTML=t?'<div style="padding:11px 12px;margin-bottom:12px;border-radius:10px;background:'+(error?'#fff0f0':'#eaf7ef')+';color:'+(error?'#a32626':'#176b38')+';font-size:13px;font-weight:700;">'+escapeHTML(t)+'</div>':"";}
+window.ouvrirGestionBoutiques=function(){
+ if(!user()){alert("Connecte-toi pour gérer tes boutiques.");return;}
+ el("mgShopsModal").style.display="block";
+ if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
+ window.annulerEditionBoutiqueMG();window.chargerBoutiquesMG();
+};
+window.chargerBoutiquesMG=async function(){
+ var u=user();if(!u){msg("Session utilisateur introuvable.",true);return;}
+ el("mgShopsList").innerHTML='<div style="padding:18px;text-align:center;">Chargement...</div>';
+ try{
+  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,status,created_at&owner_id=eq."+encodeURIComponent(u.id)+"&order=created_at.desc");
+  shops=Array.isArray(rows)?rows:[];render();
+ }catch(e){console.error(e);el("mgShopsList").innerHTML='<div style="padding:15px;background:#fff;border-radius:12px;color:#a32626;">Chargement impossible : '+escapeHTML(e.message||"Erreur")+'</div>';}
+};
+function render(){
+ var list=el("mgShopsList");
+ if(!shops.length){list.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #cbd9cf;border-radius:13px;color:#66736a;">Tu n’as pas encore créé de boutique.</div>';return;}
+ list.innerHTML=shops.map(function(s){
+  var st=s.status||"draft",label=st==="published"?"Publiée":st==="paused"?"En pause":"Brouillon",next=st==="published"?"paused":"published",action=next==="paused"?"Mettre en pause":"Publier";
+  return '<article style="background:#fff;border:1px solid #e2eae4;border-radius:14px;padding:14px;"><div style="display:flex;justify-content:space-between;gap:10px;"><div><strong style="color:#1e3326;font-size:15px;">'+escapeHTML(s.commercial_name)+'</strong><div style="margin-top:7px;font-size:11px;font-weight:800;color:#087f3f;">'+label+'</div></div><span>🏪</span></div>'+(s.description?'<p style="font-size:12px;color:#657269;white-space:pre-wrap;">'+escapeHTML(s.description)+'</p>':'')+'<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" data-edit="'+escapeHTML(s.id)+'" style="flex:1;padding:10px;border:1px solid #d6e8dc;border-radius:10px;background:#edf8f0;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-status="'+escapeHTML(s.id)+'" data-next="'+next+'" style="flex:1;padding:10px;border:0;border-radius:10px;background:'+(next==="published"?'#087f3f':'#fff3dc')+';color:'+(next==="published"?'#fff':'#805b12')+';font-weight:800;">'+action+'</button></div></article>';
+ }).join("");
+ list.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){var s=shops.find(function(x){return x.id===b.dataset.edit;});if(!s)return;el("mgShopEditId").value=s.id;el("mgShopName").value=s.commercial_name||"";el("mgShopDescription").value=s.description||"";el("mgShopFormTitle").textContent="Modifier la boutique";el("mgShopSave").textContent="Enregistrer les modifications";el("mgShopCancel").style.display="block";el("mgShopName").focus();};});
+ list.querySelectorAll("[data-status]").forEach(function(b){b.onclick=function(){window.changerStatutBoutiqueMG(b.dataset.status,b.dataset.next);};});
+}
+window.annulerEditionBoutiqueMG=function(){
+ if(!el("mgShopEditId"))return;el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopSave").textContent="Créer la boutique";el("mgShopCancel").style.display="none";msg("");
+};
+window.enregistrerBoutiqueMG=async function(){
+ if(busy)return;var u=user();if(!u){msg("Connecte-toi avant de continuer.",true);return;}
+ var name=el("mgShopName").value.trim(),description=el("mgShopDescription").value.trim(),id=el("mgShopEditId").value;
+ if(name.length<2){msg("Le nom commercial doit contenir au moins 2 caractères.",true);return;}
+ busy=true;el("mgShopSave").disabled=true;el("mgShopSave").textContent="Enregistrement...";
+ try{
+  var payload={commercial_name:name,description:description||null},result;
+  if(id){result=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify(payload)});if(!Array.isArray(result)||!result.length)throw new Error("Aucune modification confirmée par le serveur.");msg("Boutique mise à jour.");}
+  else{payload.owner_id=u.id;payload.status="draft";result=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify(payload)});if(!Array.isArray(result)||!result.length)throw new Error("La boutique n’a pas été créée.");msg("Boutique créée en brouillon. Tu peux la publier quand elle est prête.");}
+  el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopCancel").style.display="none";
+  await window.chargerBoutiquesMG();
+ }catch(e){console.error(e);msg(e.message||"Impossible d’enregistrer cette boutique.",true);}
+ finally{busy=false;el("mgShopSave").disabled=false;el("mgShopSave").textContent=el("mgShopEditId").value?"Enregistrer les modifications":"Créer la boutique";}
+};
+window.changerStatutBoutiqueMG=async function(id,status){
+ if(busy)return;var s=shops.find(function(x){return x.id===id;}),u=user();if(!s||!u)return;
+ var action=status==="published"?"publier":"mettre en pause";if(!confirm("Veux-tu vraiment "+action+" la boutique « "+s.commercial_name+" » ?"))return;
+ busy=true;
+ try{var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({status:status})});if(!Array.isArray(rows)||!rows.length)throw new Error("Aucune modification confirmée par le serveur.");msg(status==="published"?"Boutique publiée.":"Boutique mise en pause.");await window.chargerBoutiquesMG();}
+ catch(e){console.error(e);msg(e.message||"Impossible de modifier le statut.",true);}finally{busy=false;}
+};
 })();
 </script>
 
