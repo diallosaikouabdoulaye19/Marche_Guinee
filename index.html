@@ -11499,21 +11499,68 @@ document.addEventListener(
 "use strict";
 function el(id){return document.getElementById(id);}
 function prix(value){try{return new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" GNF";}catch(e){return (value||0)+" GNF";}}
+var boutiqueCourante=null;
+var suiviEnCours=false;
+function utilisateur(){try{return typeof utilisateurConnecte!=="undefined"&&utilisateurConnecte?utilisateurConnecte:(window.utilisateurConnecte||null);}catch(e){return window.utilisateurConnecte||null;}}
+function afficherSuivi(){
+ var button=el("mgPublicShopFollowButton"),count=el("mgPublicShopFollowerCount");
+ if(!boutiqueCourante)return;
+ var total=Math.max(0,Number(boutiqueCourante.follower_count)||0);
+ if(count)count.textContent=total+" abonné"+(total>1?"s":"");
+ if(button){
+  button.textContent=boutiqueCourante.is_following?"✓ Abonné":"Suivre la boutique";
+  button.disabled=suiviEnCours;
+  button.style.opacity=suiviEnCours?".65":"1";
+ }
+}
+async function actualiserEtatSuivi(){
+ var u=utilisateur(),button=el("mgPublicShopFollowButton");
+ if(!boutiqueCourante)return;
+ boutiqueCourante.is_following=false;
+ if(!u||!u.id){if(button){button.textContent="Connecte-toi pour suivre";button.disabled=false;}return;}
+ var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shop_follows?select=id&shop_id=eq."+encodeURIComponent(boutiqueCourante.id)+"&follower_id=eq."+encodeURIComponent(u.id)+"&limit=1");
+ boutiqueCourante.is_following=Array.isArray(rows)&&rows.length>0;
+ afficherSuivi();
+}
+window.mgBasculerSuiviBoutique=async function(){
+ var u=utilisateur();
+ if(!boutiqueCourante||suiviEnCours)return;
+ if(!u||!u.id){alert("Connecte-toi pour suivre cette boutique.");if(typeof ouvrirCompte==="function")ouvrirCompte();return;}
+ if(String(boutiqueCourante.owner_id)===String(u.id)){alert("Tu ne peux pas suivre ta propre boutique.");return;}
+ suiviEnCours=true;afficherSuivi();
+ try{
+  if(boutiqueCourante.is_following){
+   await supabaseFetch(SUPABASE_URL+"/rest/v1/shop_follows?shop_id=eq."+encodeURIComponent(boutiqueCourante.id)+"&follower_id=eq."+encodeURIComponent(u.id),{method:"DELETE"});
+   boutiqueCourante.is_following=false;
+   boutiqueCourante.follower_count=Math.max(0,(Number(boutiqueCourante.follower_count)||0)-1);
+  }else{
+   await supabaseFetch(SUPABASE_URL+"/rest/v1/shop_follows",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({shop_id:boutiqueCourante.id,follower_id:u.id})});
+   boutiqueCourante.is_following=true;
+   boutiqueCourante.follower_count=(Number(boutiqueCourante.follower_count)||0)+1;
+  }
+ }catch(error){console.error("Suivi boutique :",error);alert(error.message||"Impossible de modifier ton abonnement.");}
+ finally{suiviEnCours=false;afficherSuivi();}
+};
 window.fermerFicheBoutiqueMG=function(){
  var modal=el("mgPublicShopModal");if(modal)modal.style.display="none";
+ boutiqueCourante=null;
  if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
 };
 window.ouvrirFicheBoutiqueMG=async function(shopId){
  var modal=el("mgPublicShopModal"),name=el("mgPublicShopName"),desc=el("mgPublicShopDescription"),stats=el("mgPublicShopStats"),list=el("mgPublicShopListings");
  if(!modal||!shopId)return;
+ boutiqueCourante=null;
  modal.style.display="block";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
  name.textContent="Chargement de la boutique...";desc.textContent="";stats.textContent="Chargement...";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
+ var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
-  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,logo_url,status&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1");
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1");
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
-  var shop=shops[0];name.textContent=shop.commercial_name||"Boutique";desc.textContent=shop.description||"";
-  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&order=created_at.desc&limit=100");
-  var listings=Array.isArray(rows)?rows:[],active=listings.filter(function(item){return String(item.status||"").toLowerCase()==="active";});
+  boutiqueCourante=shops[0];
+  name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
+  try{await actualiserEtatSuivi();}catch(e){console.warn("État abonnement non disponible :",e);afficherSuivi();}
+  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.active&order=created_at.desc&limit=100");
+  var active=Array.isArray(rows)?rows:[];
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
@@ -29057,6 +29104,10 @@ try {
       <div style="font-size:11px;font-weight:800;opacity:.85;">MARCHÉ GUINÉE · BOUTIQUE</div>
       <h2 id="mgPublicShopName" style="margin:12px 42px 5px 0;font-size:25px;overflow-wrap:anywhere;">Boutique</h2>
       <p id="mgPublicShopDescription" style="margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;"></p>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button id="mgPublicShopFollowButton" type="button" style="border:1px solid #fff;background:#fff;color:#087f3f;border-radius:999px;padding:10px 18px;font-weight:900;font-size:13px;" onclick="mgBasculerSuiviBoutique()">Suivre la boutique</button>
+        <span id="mgPublicShopFollowerCount" style="font-size:12px;font-weight:800;color:#fff;">0 abonné</span>
+      </div>
     </header>
     <div style="padding:18px;">
       <div id="mgPublicShopStats" style="padding:13px 15px;background:#fff;border:1px solid #e2eae4;border-radius:14px;margin-bottom:18px;color:#31513d;font-size:13px;font-weight:800;">Chargement...</div>
