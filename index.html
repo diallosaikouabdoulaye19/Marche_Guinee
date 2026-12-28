@@ -1309,112 +1309,51 @@ footer{
     </div>
 
 
-    <div class="mg-categories">
-
-      <button
-        class="mg-category active"
-        onclick="choisirCategorie('Toutes',this)">
-
-        <span class="mg-category-icon">
-          🛍️
-        </span>
-
-        <span class="mg-category-name">
-          Toutes
-        </span>
-
+    <div class="mg-categories" aria-label="Filtrer les boutiques par catégorie">
+      <button type="button" class="mg-category active" data-category-id="all" aria-pressed="true" onclick="mgFiltrerBoutiquesCategorieMG('all',this)">
+        <span class="mg-category-icon">🛍️</span>
+        <span class="mg-category-name">Toutes</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Téléphones',this)">
-
-        <span class="mg-category-icon">
-          📱
-        </span>
-
-        <span class="mg-category-name">
-          Téléphones
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="00768a29-6908-494b-b8b0-0eaf28e4ed71" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('00768a29-6908-494b-b8b0-0eaf28e4ed71',this)">
+        <span class="mg-category-icon">📱</span>
+        <span class="mg-category-name">Téléphones</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Électronique',this)">
-
-        <span class="mg-category-icon">
-          💻
-        </span>
-
-        <span class="mg-category-name">
-          Électronique
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="209b72ad-6e56-42f0-9960-76fc3807abe0" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('209b72ad-6e56-42f0-9960-76fc3807abe0',this)">
+        <span class="mg-category-icon">💄</span>
+        <span class="mg-category-name">Beauté</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Mode',this)">
-
-        <span class="mg-category-icon">
-          👕
-        </span>
-
-        <span class="mg-category-name">
-          Mode
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="2101ac47-a87d-4172-9448-fd101a9e124b" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('2101ac47-a87d-4172-9448-fd101a9e124b',this)">
+        <span class="mg-category-icon">🏠</span>
+        <span class="mg-category-name">Maison</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Maison',this)">
-
-        <span class="mg-category-icon">
-          🏠
-        </span>
-
-        <span class="mg-category-name">
-          Maison
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="2e458196-69e0-45a4-8578-be007168d864" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('2e458196-69e0-45a4-8578-be007168d864',this)">
+        <span class="mg-category-icon">📦</span>
+        <span class="mg-category-name">Autres</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Véhicules',this)">
-
-        <span class="mg-category-icon">
-          🚗
-        </span>
-
-        <span class="mg-category-name">
-          Véhicules
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="555a734d-541e-43ad-977a-82c4b905f121" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('555a734d-541e-43ad-977a-82c4b905f121',this)">
+        <span class="mg-category-icon">👕</span>
+        <span class="mg-category-name">Mode</span>
       </button>
-
-
-      <button
-        class="mg-category"
-        onclick="choisirCategorie('Autres',this)">
-
-        <span class="mg-category-icon">
-          📦
-        </span>
-
-        <span class="mg-category-name">
-          Autres
-        </span>
-
+      <button type="button" class="mg-category" data-category-id="5dbbbc83-8b21-4588-bff0-c306bf7ec4aa" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('5dbbbc83-8b21-4588-bff0-c306bf7ec4aa',this)">
+        <span class="mg-category-icon">💻</span>
+        <span class="mg-category-name">Informatique</span>
       </button>
-
+      <button type="button" class="mg-category" data-category-id="6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a',this)">
+        <span class="mg-category-icon">🛒</span>
+        <span class="mg-category-name">Alimentation</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="73c5e2ad-68c6-45c2-b705-966dd16f51f9" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('73c5e2ad-68c6-45c2-b705-966dd16f51f9',this)">
+        <span class="mg-category-icon">📺</span>
+        <span class="mg-category-name">Électronique</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="939fa0f0-3fa8-4e34-839f-5184007c1320" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('939fa0f0-3fa8-4e34-839f-5184007c1320',this)">
+        <span class="mg-category-icon">⚽</span>
+        <span class="mg-category-name">Sport</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="b65d1328-91b3-41cb-a2e1-07f95c2302af" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('b65d1328-91b3-41cb-a2e1-07f95c2302af',this)">
+        <span class="mg-category-icon">🚗</span>
+        <span class="mg-category-name">Véhicules</span>
+      </button>
     </div>
 
 
@@ -29137,45 +29076,93 @@ window.changerStatutBoutiqueMG=async function(id,status){
 <script id="mg-home-published-shops">
 (function(){
   "use strict";
-  async function chargerBoutiquesAccueilMG(){
-    var section=document.getElementById("mgHomeShopsSection");
-    var container=document.getElementById("mgHomeShops");
-    var count=document.getElementById("mgHomeShopsCount");
+  var boutiquesAccueil=[];
+  var categoriesParBoutique=new Map();
+  var categorieAccueilActive="all";
+  var chargementCategoriesReussi=false;
+
+  function el(id){return document.getElementById(id);}
+
+  function afficherBoutiquesAccueilMG(){
+    var section=el("mgHomeShopsSection");
+    var container=el("mgHomeShops");
+    var count=el("mgHomeShopsCount");
     if(!section||!container)return;
-    try{
-      var response=await fetch(
-        SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,logo_url,status&status=eq.published&order=created_at.desc",
-        {method:"GET",headers:{
-          "apikey":SUPABASE_KEY,
-          "Authorization":"Bearer "+SUPABASE_KEY,
-          "Content-Type":"application/json"
-        },signal:AbortSignal.timeout(12000)}
-      );
-      var text=await response.text(),data=null;
-      try{data=text?JSON.parse(text):null;}catch(e){}
-      if(!response.ok)throw new Error(data&&data.message?data.message:"Chargement des boutiques impossible.");
-      var shops=Array.isArray(data)?data:[];
-      if(!shops.length){section.style.display="none";return;}
-      container.innerHTML=shops.map(function(shop){
-        var logo=shop.logo_url
-          ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy">'
-          : '<span>'+escapeHTML((shop.commercial_name||"B").trim().charAt(0).toUpperCase())+'</span>';
-        return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(shop.commercial_name||"Boutique")+'">'
-          +'<div class="mg-home-shop-logo">'+logo+'</div>'
-          +'<div class="mg-home-shop-name">'+escapeHTML(shop.commercial_name||"Boutique")+'</div>'
-          +(shop.description?'<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>':'')
-          +'<span class="mg-home-shop-label">Boutique officielle</span>'
-          +'</article>';
-      }).join("");
-      container.querySelectorAll("[data-shop-id]").forEach(function(card){
-        card.addEventListener("click",function(){window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));});
-        card.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));}});
-      });
-      if(count)count.textContent=shops.length+(shops.length>1?" boutiques":" boutique");
+    var visibles=boutiquesAccueil.filter(function(shop){
+      return categorieAccueilActive==="all" ||
+        (categoriesParBoutique.get(String(shop.id))||new Set()).has(categorieAccueilActive);
+    });
+    if(count)count.textContent=visibles.length+(visibles.length>1?" boutiques":" boutique");
+    if(!visibles.length){
+      container.innerHTML='<div class="empty" style="grid-column:1/-1;">'+
+        (categorieAccueilActive==="all"?"Aucune boutique publiée pour le moment.":"Aucune boutique ne propose actuellement de produit dans cette catégorie.")+
+        '</div>';
       section.style.display="block";
+      return;
+    }
+    container.innerHTML=visibles.map(function(shop){
+      var logo=shop.logo_url
+        ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy">'
+        : '<span>'+escapeHTML((shop.commercial_name||"B").trim().charAt(0).toUpperCase())+'</span>';
+      return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(shop.commercial_name||"Boutique")+'">'
+        +'<div class="mg-home-shop-logo">'+logo+'</div>'
+        +'<div class="mg-home-shop-name">'+escapeHTML(shop.commercial_name||"Boutique")+'</div>'
+        +(shop.description?'<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>':'')
+        +'<span class="mg-home-shop-label">Boutique officielle</span>'
+        +'</article>';
+    }).join("");
+    container.querySelectorAll("[data-shop-id]").forEach(function(card){
+      card.addEventListener("click",function(){window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));});
+      card.addEventListener("keydown",function(event){
+        if(event.key==="Enter"||event.key===" "){
+          event.preventDefault();
+          window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));
+        }
+      });
+    });
+    section.style.display="block";
+  }
+
+  window.mgFiltrerBoutiquesCategorieMG=function(categoryId,button){
+    categorieAccueilActive=String(categoryId||"all");
+    document.querySelectorAll(".mg-categories .mg-category").forEach(function(item){
+      var active=item===button;
+      item.classList.toggle("active",active);
+      item.setAttribute("aria-pressed",active?"true":"false");
+    });
+    afficherBoutiquesAccueilMG();
+  };
+
+  async function chargerBoutiquesAccueilMG(){
+    var section=el("mgHomeShopsSection");
+    if(!section||!el("mgHomeShops"))return;
+    try{
+      var headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
+      var base=SUPABASE_URL+"/rest/v1/";
+      var results=await Promise.all([
+        fetch(base+"shops?select=id,commercial_name,description,logo_url,status&status=eq.published&order=created_at.desc",{method:"GET",headers:headers,signal:AbortSignal.timeout(12000)}),
+        fetch(base+"listings?select=shop_id,category_id&status=eq.active&shop_id=not.is.null",{method:"GET",headers:headers,signal:AbortSignal.timeout(12000)})
+      ]);
+      var shopText=await results[0].text(),listingText=await results[1].text();
+      var shopData=shopText?JSON.parse(shopText):[],listingData=listingText?JSON.parse(listingText):[];
+      if(!results[0].ok)throw new Error(shopData&&shopData.message?shopData.message:"Chargement des boutiques impossible.");
+      if(!results[1].ok)throw new Error(listingData&&listingData.message?listingData.message:"Chargement des catégories des boutiques impossible.");
+      boutiquesAccueil=Array.isArray(shopData)?shopData:[];
+      categoriesParBoutique=new Map();
+      (Array.isArray(listingData)?listingData:[]).forEach(function(item){
+        if(!item.shop_id||!item.category_id)return;
+        var id=String(item.shop_id);
+        if(!categoriesParBoutique.has(id))categoriesParBoutique.set(id,new Set());
+        categoriesParBoutique.get(id).add(String(item.category_id));
+      });
+      chargementCategoriesReussi=true;
+      afficherBoutiquesAccueilMG();
     }catch(error){
-      console.error("Erreur chargement boutiques accueil :",error);
-      section.style.display="none";
+      console.error("Erreur chargement boutiques et catégories accueil :",error);
+      if(!chargementCategoriesReussi){
+        el("mgHomeShops").innerHTML='<div class="empty" style="grid-column:1/-1;">Impossible de charger les boutiques pour le moment.</div>';
+        section.style.display="block";
+      }
     }
   }
   window.mgChargerBoutiquesAccueil=chargerBoutiquesAccueilMG;
