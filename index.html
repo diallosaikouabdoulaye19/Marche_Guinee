@@ -29056,7 +29056,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
  if(busy)return;var s=shops.find(function(x){return x.id===id;}),u=user();if(!s||!u)return;
  var action=status==="published"?"publier":"mettre en pause";if(!confirm("Veux-tu vraiment "+action+" la boutique « "+s.commercial_name+" » ?"))return;
  busy=true;
- try{var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({status:status})});if(!Array.isArray(rows)||!rows.length)throw new Error("Aucune modification confirmée par le serveur.");msg(status==="published"?"Boutique publiée.":"Boutique mise en pause.");await window.chargerBoutiquesMG();}
+ try{var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({status:status})});if(!Array.isArray(rows)||!rows.length)throw new Error("Aucune modification confirmée par le serveur.");msg(status==="published"?"Boutique publiée.":"Boutique mise en pause.");await window.chargerBoutiquesMG();if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();}
  catch(e){console.error(e);msg(e.message||"Impossible de modifier le statut.",true);}finally{busy=false;}
 };
 })();
