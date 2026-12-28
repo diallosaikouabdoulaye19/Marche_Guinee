@@ -11496,7 +11496,43 @@ document.addEventListener(
 
   <!-- =========================================================
      🔔 NOTIFICATIONS — MARCHÉ GUINÉE
-     À COLLER JUSTE AVANT </body>
+     À COLLER JUSTE AVANT <script id="mg-public-shop-page">
+(function(){
+"use strict";
+function el(id){return document.getElementById(id);}
+function prix(value){try{return new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" GNF";}catch(e){return (value||0)+" GNF";}}
+window.fermerFicheBoutiqueMG=function(){
+ var modal=el("mgPublicShopModal");if(modal)modal.style.display="none";
+ if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
+};
+window.ouvrirFicheBoutiqueMG=async function(shopId){
+ var modal=el("mgPublicShopModal"),name=el("mgPublicShopName"),desc=el("mgPublicShopDescription"),stats=el("mgPublicShopStats"),list=el("mgPublicShopListings");
+ if(!modal||!shopId)return;
+ modal.style.display="block";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
+ name.textContent="Chargement de la boutique...";desc.textContent="";stats.textContent="Chargement...";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
+ try{
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,logo_url,status&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1");
+  if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
+  var shop=shops[0];name.textContent=shop.commercial_name||"Boutique";desc.textContent=shop.description||"";
+  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&order=created_at.desc&limit=100");
+  var listings=Array.isArray(rows)?rows:[],active=listings.filter(function(item){return String(item.status||"").toLowerCase()==="active";});
+  stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
+  if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
+  list.innerHTML="";
+  active.forEach(function(item){
+   var card=document.createElement("article");card.style.cssText="background:#fff;border:1px solid #e3ebe5;border-radius:13px;padding:12px;min-width:0;";
+   var title=document.createElement("strong");title.textContent=item.title||"Article";title.style.cssText="display:block;color:#183b28;font-size:13px;line-height:1.35;overflow-wrap:anywhere;";
+   var price=document.createElement("div");price.textContent=prix(item.price_gnf);price.style.cssText="margin-top:8px;color:#087f3f;font-size:15px;font-weight:900;";
+   var city=document.createElement("div");city.textContent=item.city||"Guinée";city.style.cssText="margin-top:5px;color:#68756d;font-size:11px;";
+   var open=document.createElement("button");open.type="button";open.textContent="Voir l’annonce";open.style.cssText="width:100%;margin-top:10px;padding:9px;border:0;border-radius:9px;background:#087f3f;color:#fff;font-weight:800;font-size:12px;";
+   open.addEventListener("click",function(){window.fermerFicheBoutiqueMG();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);});
+   card.append(title,price,city,open);list.appendChild(card);
+  });
+ }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
+};
+})();
+</script>
+</body>
 ========================================================= -->
 
 <style>
@@ -29018,6 +29054,25 @@ try {
 </script>
 
 
+<div id="mgPublicShopModal" class="modal" style="display:none;z-index:12500;padding:0;align-items:stretch;justify-content:center;">
+  <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;overflow-y:auto;border-radius:0;padding:0;background:#f7f9f8;box-sizing:border-box;">
+    <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:22px 18px 24px;position:relative;">
+      <button type="button" onclick="fermerFicheBoutiqueMG()" aria-label="Fermer" style="position:absolute;right:14px;top:12px;border:0;background:#ffffff22;color:white;border-radius:50%;width:38px;height:38px;font-size:24px;">×</button>
+      <div style="font-size:11px;font-weight:800;opacity:.85;">MARCHÉ GUINÉE · BOUTIQUE</div>
+      <h2 id="mgPublicShopName" style="margin:12px 42px 5px 0;font-size:25px;overflow-wrap:anywhere;">Boutique</h2>
+      <p id="mgPublicShopDescription" style="margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;"></p>
+    </header>
+    <div style="padding:18px;">
+      <div id="mgPublicShopStats" style="padding:13px 15px;background:#fff;border:1px solid #e2eae4;border-radius:14px;margin-bottom:18px;color:#31513d;font-size:13px;font-weight:800;">Chargement...</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <h3 style="margin:0;color:#183b28;font-size:18px;">Les annonces de cette boutique</h3>
+      </div>
+      <div id="mgPublicShopListings" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+        <div class="empty">Chargement des annonces...</div>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="mgShopsModal" class="modal" style="display:none;z-index:12000;padding:0;align-items:stretch;justify-content:center;">
   <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;overflow-y:auto;overflow-x:hidden;border-radius:0;padding:0;background:#f7f9f8;box-sizing:border-box;">
     <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px;position:relative;">
@@ -29133,13 +29188,17 @@ window.changerStatutBoutiqueMG=async function(id,status){
         var logo=shop.logo_url
           ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy">'
           : '<span>'+escapeHTML((shop.commercial_name||"B").trim().charAt(0).toUpperCase())+'</span>';
-        return '<article class="mg-home-shop-card">'
+        return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(shop.commercial_name||"Boutique")+'">'
           +'<div class="mg-home-shop-logo">'+logo+'</div>'
           +'<div class="mg-home-shop-name">'+escapeHTML(shop.commercial_name||"Boutique")+'</div>'
           +(shop.description?'<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>':'')
           +'<span class="mg-home-shop-label">Boutique officielle</span>'
           +'</article>';
       }).join("");
+      container.querySelectorAll("[data-shop-id]").forEach(function(card){
+        card.addEventListener("click",function(){window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));});
+        card.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));}});
+      });
       if(count)count.textContent=shops.length+(shops.length>1?" boutiques":" boutique");
       section.style.display="block";
     }catch(error){
