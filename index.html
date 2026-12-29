@@ -29225,17 +29225,27 @@ window.changerStatutBoutiqueMG=async function(id,status){
   if(!current)return;
   var box=el("mgPrivateShopSales");box.innerHTML='<div style="padding:18px;text-align:center;color:#657269;">Chargement des ventes...</div>';
   var u=user();if(!u)throw new Error("Session expirée.");
-  var direct=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&seller_id=eq."+encodeURIComponent(u.id)+"&shop_id=eq."+encodeURIComponent(current.id)+"&order=created_at.desc");
-  var lines=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/order_items?select=order_id,shop_id&shop_id=eq."+encodeURIComponent(current.id));
-  var ids=(Array.isArray(lines)?lines:[]).map(function(x){return x.order_id;}).filter(Boolean);
-  var extra=[];
-  if(ids.length){extra=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&id=in.("+Array.from(new Set(ids)).map(encodeURIComponent).join(",")+")&seller_id=eq."+encodeURIComponent(u.id));}
-  var map=new Map();(Array.isArray(direct)?direct:[]).concat(Array.isArray(extra)?extra:[]).forEach(function(o){map.set(String(o.id),o);});
-  var sales=Array.from(map.values()).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""));});
-  var count=sales.length;var total=sales.reduce(function(sum,o){return sum+Number(o.price_gnf||0);},0);
-  el("mgPrivateShopStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+count+'</strong><span style="font-size:11px;color:#68756d;">Commandes</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:16px;color:#087f3f;">'+money(total)+'</strong><span style="font-size:11px;color:#68756d;">Montant des commandes</span></div>';
+  // Les lignes de commande sont la source du montant par boutique :
+  // une commande multi-boutiques ne doit jamais attribuer son total entier à chaque boutique.
+  var lines=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/order_items?select=order_id,line_number,product_title,quantity,line_total_gnf,shop_id&shop_id=eq."+encodeURIComponent(current.id)+"&order=line_number.asc");
+  lines=Array.isArray(lines)?lines:[];
+  var ids=Array.from(new Set(lines.map(function(x){return x.order_id;}).filter(Boolean)));
+  var orders=[];
+  if(ids.length){orders=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&id=in.("+ids.map(encodeURIComponent).join(",")+")&seller_id=eq."+encodeURIComponent(u.id));}
+  orders=Array.isArray(orders)?orders:[];
+  // Compatibilité avec les anciennes commandes mono-annonce portant directement shop_id.
+  var legacy=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&seller_id=eq."+encodeURIComponent(u.id)+"&shop_id=eq."+encodeURIComponent(current.id)+"&order=created_at.desc");
+  var map=new Map();orders.concat(Array.isArray(legacy)?legacy:[]).forEach(function(o){map.set(String(o.id),o);});
+  var lineMap=new Map();lines.forEach(function(line){var key=String(line.order_id);if(!lineMap.has(key))lineMap.set(key,[]);lineMap.get(key).push(line);});
+  var sales=Array.from(map.values()).map(function(o){
+   var ownLines=lineMap.get(String(o.id))||[];
+   var amount=ownLines.length?ownLines.reduce(function(sum,line){return sum+Number(line.line_total_gnf||0);},0):Number(o.price_gnf||0);
+   return Object.assign({},o,{mg_shop_amount:amount,mg_shop_items:ownLines});
+  }).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""));});
+  var count=sales.length,total=sales.reduce(function(sum,o){return sum+Number(o.mg_shop_amount||0);},0);
+  el("mgPrivateShopStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+count+'</strong><span style="font-size:11px;color:#68756d;">Commandes</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:16px;color:#087f3f;">'+money(total)+'</strong><span style="font-size:11px;color:#68756d;">Montant des articles de cette boutique</span></div>';
   if(!sales.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune vente enregistrée pour cette boutique.</div>';return;}
-  box.innerHTML=sales.map(function(o){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="color:#1b3526;">Commande '+esc(o.order_number||"")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(o.price_gnf)+'</div><div style="margin-top:4px;color:#68756d;font-size:12px;">'+esc(status(o.status))+'</div><div style="margin-top:4px;color:#879189;font-size:11px;">'+esc(o.product_title||"Commande multi-articles")+'</div></article>';}).join("");
+  box.innerHTML=sales.map(function(o){var itemNames=(o.mg_shop_items||[]).map(function(x){return esc(x.product_title||"Article")+" × "+Number(x.quantity||1);}).join("<br>");return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="color:#1b3526;">Commande '+esc(o.order_number||"")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(o.mg_shop_amount)+'</div><div style="margin-top:4px;color:#68756d;font-size:12px;">'+esc(status(o.status))+'</div><div style="margin-top:4px;color:#879189;font-size:11px;">'+(itemNames||esc(o.product_title||"Commande mono-article"))+'</div></article>';}).join("");
  }
  window.mgPrivateShopTab=function(next){tab=next==="sales"?"sales":"listings";el("mgPrivateShopListingsPanel").style.display=tab==="listings"?"block":"none";el("mgPrivateShopSalesPanel").style.display=tab==="sales"?"block":"none";document.querySelectorAll("[data-private-tab]").forEach(function(b){var on=b.dataset.privateTab===tab;b.style.background=on?"#087f3f":"#fff";b.style.color=on?"#fff":"#087f3f";});};
  window.mgPrivateShopRefresh=async function(){try{await loadListings();await loadSales();}catch(e){alert(e.message||"Actualisation impossible.");}};
