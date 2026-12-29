@@ -29524,12 +29524,12 @@ async function loadStats(u){
  if(!base||typeof window.supabaseFetch!=="function")return;
  try{
   var results=await Promise.all([
-   window.supabaseFetch(base+"/rest/v1/listings?select=id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active&is_deleted=eq.false"),
+   window.supabaseFetch(base+"/rest/v1/listings?select=id,is_deleted&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active"),
    window.supabaseFetch(base+"/rest/v1/rpc/get_public_seller_social_stats",{method:"POST",body:JSON.stringify({p_seller_id:u.id})})
   ]);
   if(!user()||String(user().id)!==String(u.id))return;
   var social=Array.isArray(results[1])&&results[1].length?results[1][0]:{};
-  el("mgAccountPublishedCount").textContent=fmt(Array.isArray(results[0])?results[0].length:0);
+  el("mgAccountPublishedCount").textContent=fmt(Array.isArray(results[0])?results[0].filter(function(row){return row&&row.is_deleted!==true;}).length:0);
   el("mgAccountFollowersCount").textContent=fmt(social.followers_count||0);
   el("mgAccountFollowingCount").textContent=fmt(social.following_count||0);
  }catch(e){console.warn("[Marché Guinée] Statistiques Mon compte indisponibles:",e);}
