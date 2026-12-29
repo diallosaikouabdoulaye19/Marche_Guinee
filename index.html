@@ -1991,19 +1991,6 @@ footer{
 
           <button
             class="btn-primary"
-            onclick="ouvrirComptePaiement()"
-            style="
-              padding:14px 10px;
-              border-radius:14px;
-            ">
-            🏦
-            <br>
-            <small>Compte de paiement</small>
-          </button>
-
-
-          <button
-            class="btn-primary"
             onclick="ouvrirMesVentes()"
             style="
               padding:14px 10px;
@@ -15573,12 +15560,6 @@ document.addEventListener("keydown", function(event){
       order:4
     },
     {
-      match:"ouvrirComptePaiement",
-      icon:"🏦",
-      label:"Compte de paiement",
-      order:5
-    },
-    {
       match:"ouvrirMesVentes",
       icon:"📦",
       label:"Mes ventes",
@@ -15674,7 +15655,6 @@ document.addEventListener("keydown", function(event){
       const actionsCibles = [
         "ouvrirSignalement",
         "ouvrirMesAchats",
-        "ouvrirComptePaiement",
         "ouvrirMesVentes"
       ];
 
@@ -15741,8 +15721,6 @@ document.addEventListener("keydown", function(event){
       button.style.order = "3";
     }else if(action.includes("ouvrirMesAchats")){
       button.style.order = "4";
-    }else if(action.includes("ouvrirComptePaiement")){
-      button.style.order = "5";
     }else if(action.includes("ouvrirMesVentes")){
       button.style.order = "6";
     }else if(action.includes("ouvrirMessages")){
@@ -17521,79 +17499,9 @@ function afficherRetour() {
     });
   }
 
-  /* Ajouter l'accès dans Mon compte sans remplacer les fonctions existantes. */
-  function ajouterBoutonCompte() {
-    var actions = element("accountConnected");
-    if (!actions) return;
+  /* L'accès « Mes annonces » est retiré : les annonces se gèrent dans chaque boutique. */
 
-    actions = actions.querySelector(".form-actions");
-    if (!actions || element("mgBoutonMesAnnonces")) return;
 
-    var bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.id = "mgBoutonMesAnnonces";
-    bouton.className = "mg-account-menu-row";
-
-    bouton.innerHTML =
-      '<span class="mg-menu-icon">🏷️</span>' +
-      '<span class="mg-menu-label">Mes annonces</span>' +
-      '<span class="mg-menu-arrow">›</span>';
-
-  bouton.addEventListener("click", function (event) {
-  event.preventDefault();
-  event.stopPropagation();
-
-  var compte = document.getElementById("accountModal");
-  var page = document.getElementById("mgMesAnnoncesModal");
-
-  if (
-    typeof utilisateurConnecte === "undefined" ||
-    !utilisateurConnecte ||
-    !utilisateurConnecte.id
-  ) {
-    alert("Connecte-toi pour consulter tes annonces.");
-    if (typeof window.ouvrirCompte === "function") {
-      window.ouvrirCompte();
-    }
-    return;
-  }
-
-  if (!page) {
-    console.error("La page Mes annonces est introuvable.");
-    alert("Impossible d'ouvrir Mes annonces. Recharge l'application.");
-    return;
-  }
-
-  if (compte) compte.style.display = "none";
-
-  window.ouvrirMesAnnonces();
-});
-
-    var boutonVentes = actions.querySelector(
-      'button[onclick*="ouvrirMesVentes"]'
-    );
-
-    if (boutonVentes && boutonVentes.parentNode === actions) {
-      actions.insertBefore(bouton, boutonVentes);
-    } else {
-      actions.insertBefore(bouton, actions.firstChild);
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ajouterBoutonCompte);
-  } else {
-    ajouterBoutonCompte();
-  }
-
-  var observer = new MutationObserver(ajouterBoutonCompte);
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
-
-})();
 </script>
 
 <!-- FIN — MES ANNONCES V1 -->
@@ -17620,11 +17528,6 @@ function afficherRetour() {
         label: "Mes achats"
       },
       {
-        action: "ouvrirComptePaiement",
-        icon: "🏦",
-        label: "Compte de paiement"
-      },
-      {
         action: "ouvrirMesVentes",
         icon: "📦",
         label: "Mes ventes"
@@ -17636,7 +17539,6 @@ function afficherRetour() {
       }
     ];
     actions.querySelectorAll("button").forEach(function (bouton) {
-      if (bouton.id === "mgBoutonMesAnnonces") return;
       if (bouton.classList.contains("mg-delivery-menu-row")) {
         bouton.classList.add("mg-account-menu-row");
         bouton.innerHTML =
@@ -28015,7 +27917,6 @@ async function ouvrirMesVentes(orderIdCible) {
  var rubriques = [
   "ouvrirSignalement",
   "ouvrirMesAchats",
-  "ouvrirComptePaiement",
   "ouvrirMesVentes"
 ];
   rubriques.forEach(function (nom) {
