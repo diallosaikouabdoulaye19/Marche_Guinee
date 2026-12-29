@@ -29598,5 +29598,70 @@ if(deepLink){
 })();
 </script>
 
+<style id="mg-account-all-blocks-full-width">
+/* Mon compte : fenêtre et contenu sur toute la largeur du téléphone */
+#accountModal:has(#accountConnected:not(.hidden)){
+  width:100vw!important;
+  max-width:100vw!important;
+  padding:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#accountModal:has(#accountConnected:not(.hidden)) > .modal-box{
+  width:100vw!important;
+  max-width:none!important;
+  min-width:0!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  border-radius:0!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+}
+#accountModal > .modal-box > div:has(> #accountConnected){
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+#accountModal #accountConnected{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+#accountModal #accountConnected > *,
+#accountModal #accountConnected .mg-profile-card,
+#accountModal #accountConnected .form-actions,
+#accountModal #accountConnected .mg-account-shops-section,
+#accountModal #accountConnected .mg-account-shops-list,
+#accountModal #accountConnected .mg-account-shop-card{
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  box-sizing:border-box!important;
+}
+#accountModal #accountConnected .mg-profile-card{
+  border-radius:0!important;
+}
+#accountModal #accountConnected .form-actions{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  gap:10px!important;
+}
+#accountModal #accountConnected .form-actions > button{
+  min-width:0!important;
+  max-width:100%!important;
+}
+</style>
+
 </body>
 </html>
