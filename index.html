@@ -19265,16 +19265,17 @@ function afficherRetour() {
     try {
       var base = obtenirAdresseSupabase().replace(/\\/+$/, "");
       var requete = obtenirFetch();
-      if (profilVendeurEstSuivi) {
+      var nouvelEtatSuivi = !profilVendeurEstSuivi;
+      if (!nouvelEtatSuivi) {
         await requete(base + "/rest/v1/seller_follows?seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateur.id), { method: "DELETE" });
-        profilVendeurEstSuivi = false;
-        if (profilVendeurSocialStats) profilVendeurSocialStats.followers_count = Math.max(0, Number(profilVendeurSocialStats.followers_count || 0) - 1);
       } else {
         await requete(base + "/rest/v1/seller_follows", { method: "POST", headers: { "Prefer": "return=minimal" }, body: JSON.stringify({ seller_id: sellerId, follower_id: utilisateur.id }) });
-        profilVendeurEstSuivi = true;
-        if (profilVendeurSocialStats) profilVendeurSocialStats.followers_count = Number(profilVendeurSocialStats.followers_count || 0) + 1;
       }
       if (token === profilVendeurToken && String(profilVendeurCourant) === String(sellerId)) {
+        profilVendeurEstSuivi = nouvelEtatSuivi;
+        if (profilVendeurSocialStats) {
+          profilVendeurSocialStats.followers_count = Math.max(0, Number(profilVendeurSocialStats.followers_count || 0) + (nouvelEtatSuivi ? 1 : -1));
+        }
         var compteur = document.getElementById("mgProfilStatAbonnes");
         if (compteur && profilVendeurSocialStats) compteur.textContent = Number(profilVendeurSocialStats.followers_count || 0).toLocaleString("fr-FR");
       }
@@ -19283,8 +19284,10 @@ function afficherRetour() {
       alert(erreur.message || "Impossible de modifier cet abonnement.");
       try { await chargerEtatSuiviVendeur(sellerId, token); } catch (e) {}
     } finally {
-      profilVendeurSuiviEnCours = false;
-      afficherSuiviVendeur();
+      if (token === profilVendeurToken && String(profilVendeurCourant) === String(sellerId)) {
+        profilVendeurSuiviEnCours = false;
+        afficherSuiviVendeur();
+      }
     }
   };
   window.mgContacterVendeurDepuisProfil = async function (sellerId) {
