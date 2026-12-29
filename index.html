@@ -11558,8 +11558,8 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var description=document.createElement("div");description.textContent=item.description||"Aucune description renseignée.";description.style.cssText="margin-top:13px;color:#34443a;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;";
    var seller=document.createElement("div");seller.style.cssText="margin-top:14px;padding:11px;background:#f5f8f5;border-radius:10px;color:#425247;font-size:13px;";
    seller.textContent="Vendeur Marché Guinée";
-   if(item.seller_id&&typeof chargerProfilVendeur==="function"){
-    try{var profile=await chargerProfilVendeur(item.seller_id);if(profile&&profile.full_name&&seller.isConnected)seller.textContent="Vendeur : "+profile.full_name;}catch(e){}
+   if(item.seller_id&&typeof window.mgChargerProfilPublicVendeur==="function"){
+    try{var profile=await window.mgChargerProfilPublicVendeur(item.seller_id);if(profile&&profile.full_name)seller.textContent="Vendeur : "+profile.full_name;}catch(e){}
    }
    var meta=document.createElement("div");meta.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;color:#758078;font-size:11px;";
    var views=document.createElement("span");views.textContent="👁️ "+(Number(item.views)||0)+" vue(s)";
@@ -11576,13 +11576,20 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
     try{
      if(typeof window.mgBasculerFavori==="function"){
       await window.mgBasculerFavori(item.id);
-      if(typeof verifierFavori==="function"){
-       var u=utilisateur();var saved=u&&u.id?await verifierFavori(item.id,u.id):false;
+      if(typeof window.mgVerifierFavori==="function"){
+       var saved=await window.mgVerifierFavori(item.id);
        button.textContent=saved?"♥ Enregistré":"♡ Favoris";
+       button.setAttribute("aria-pressed",String(saved));
       }
      }
     }finally{button.disabled=false;}
    });
+   if(typeof window.mgVerifierFavori==="function"){
+    window.mgVerifierFavori(item.id).then(function(saved){
+     favorite.textContent=saved?"♥ Enregistré":"♡ Favoris";
+     favorite.setAttribute("aria-pressed",String(saved));
+    }).catch(function(){});
+   }
    action("📤 Partager","#59645d",function(){if(typeof window.mgPartagerAnnonce==="function")window.mgPartagerAnnonce(item.id);});
    card.append(photo,title,price,location);
    if(item.condition)card.append(condition);
@@ -18053,6 +18060,9 @@ function afficherRetour() {
     }
   }
 
+  // Exposer le chargement du profil public pour les fiches affichées dans une boutique.
+  window.mgChargerProfilPublicVendeur = chargerProfilVendeur;
+
   /* ---------- ÉTAT DU FAVORI ---------- */
   async function verifierFavori(listingId, userId) {
     var lignes = await requeteSupabase(
@@ -18160,6 +18170,14 @@ function afficherRetour() {
       bouton = document.getElementById("mgBoutonFavori");
       if (bouton) bouton.disabled = false;
     }
+  };
+
+
+  // État du favori accessible aux cartes de boutique, sans dépendre du détail plein écran.
+  window.mgVerifierFavori = async function (listingId) {
+    var user = obtenirUtilisateur();
+    if (!user || !user.id) return false;
+    return await verifierFavori(listingId, user.id);
   };
 
   /* ---------- OUVERTURE DU DÉTAIL ---------- */
