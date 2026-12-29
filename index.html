@@ -29309,7 +29309,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
         ? '<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>'
         : '';
       return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(nomBoutique)+'">'
-        +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-seller-id="'+escapeHTML(shop.owner_id||"")+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
+        +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-shop-owner-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
         +'<span class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Voir le profil public</span></span></button>'
         +'<div class="mg-home-shop-cover">'+visuel+'<div class="mg-home-shop-logo">'+logo+'</div></div>'
         +'<div class="mg-home-shop-content"><div class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</div>'
@@ -29321,12 +29321,20 @@ window.changerStatutBoutiqueMG=async function(id,status){
     container.querySelectorAll(".mg-home-shop-owner-button").forEach(function(ownerButton){
       ownerButton.addEventListener("click",function(event){
         event.preventDefault(); event.stopPropagation();
-        var sellerId=ownerButton.getAttribute("data-seller-id");
-        if(sellerId && typeof window.mgOuvrirProfilVendeur==="function"){
-          window.mgOuvrirProfilVendeur(sellerId);
-        } else {
-          alert("Le profil public de ce vendeur n’est pas disponible.");
-        }
+        var shopId=ownerButton.getAttribute("data-shop-owner-id");
+        if(!shopId)return;
+        ownerButton.disabled=true;
+        supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=owner_id&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1")
+          .then(function(rows){
+            if(!Array.isArray(rows)||!rows.length||!rows[0].owner_id)throw new Error("Profil vendeur introuvable.");
+            if(typeof window.mgOuvrirProfilVendeur!=="function")throw new Error("Profil public indisponible.");
+            window.mgOuvrirProfilVendeur(rows[0].owner_id);
+          })
+          .catch(function(error){
+            console.error("[Marché Guinée] Ouverture du profil depuis la page d’accueil :",error);
+            alert("Impossible d’ouvrir le profil public du vendeur pour le moment.");
+          })
+          .finally(function(){ownerButton.disabled=false;});
       });
     });
     container.querySelectorAll("[data-shop-id]").forEach(function(card){
