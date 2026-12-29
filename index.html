@@ -4248,6 +4248,8 @@ async function compresserImageAnnonce(file){
 
 async function publierAnnonce(){
 
+  const shopIdPourPublication = window.mgBoutiquePriveeCouranteId || null;
+
   const messageBox =
     document.getElementById(
       "publishMessage"
@@ -4375,7 +4377,7 @@ async function publierAnnonce(){
               utilisateurConnecte.id,
 
             shop_id:
-              window.mgBoutiquePriveeCouranteId || null,
+              shopIdPourPublication,
 
             category_id:
               categoryId,
@@ -4520,6 +4522,13 @@ async function publierAnnonce(){
       '<div class="success">' +
       'Annonce publiée avec succès !' +
       '</div>';
+
+    if (shopIdPourPublication) {
+      window.mgBoutiquePriveeCouranteId = null;
+      if (typeof window.mgPrivateShopRefresh === "function") {
+        await window.mgPrivateShopRefresh();
+      }
+    }
 
 
     setTimeout(
