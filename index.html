@@ -7670,16 +7670,45 @@ function modifierQuantiteAchat(delta) {
   mettreAJourQuantiteAchat();
 }
 
+/* Recherche une annonce par identifiant, même si elle vient d'une boutique publique
+   et n'est pas encore présente dans le cache global du marché. */
+window.mgChargerAnnonceParId = async function (listingId) {
+  const id = String(listingId || "");
+  if (!id) return null;
+
+  const cache = Array.isArray(toutesLesAnnonces) ? toutesLesAnnonces : [];
+  let annonce = cache.find(function (item) {
+    return String(item.id) === id;
+  });
+  if (annonce) return annonce;
+
+  try {
+    const rows = await supabaseFetch(
+      SUPABASE_URL + "/rest/v1/listings?id=eq." +
+      encodeURIComponent(id) +
+      "&status=eq.active&is_deleted=eq.false&select=*&limit=1"
+    );
+    if (!Array.isArray(rows) || !rows.length) return null;
+    annonce = rows[0];
+    if (Array.isArray(toutesLesAnnonces) &&
+        !toutesLesAnnonces.some(function(item){return String(item.id)===id;})) {
+      toutesLesAnnonces.push(annonce);
+    }
+    return annonce;
+  } catch (erreur) {
+    console.error("Chargement de l'annonce par identifiant impossible :", erreur);
+    return null;
+  }
+};
+
 /* =========================
    BOUTON ACHETER
 ========================= */
 async function ouvrirPaiement(listingId) {
-  const annonce = toutesLesAnnonces.find(
-    a => String(a.id) === String(listingId)
-  );
+  const annonce = await window.mgChargerAnnonceParId(listingId);
 
   if (!annonce) {
-    alert("Annonce introuvable.");
+    alert("Cette annonce n’est plus disponible. Actualise la boutique puis réessaie.");
     return;
   }
 
@@ -8427,12 +8456,10 @@ async function mgReprendrePaiementCommande(orderId, orderNumber, productTitle) {
 }
 
 async function continuerPaiement(listingId) {
-  const annonce = toutesLesAnnonces.find(
-    a => String(a.id) === String(listingId)
-  );
+  const annonce = await window.mgChargerAnnonceParId(listingId);
 
   if (!annonce) {
-    alert("Annonce introuvable.");
+    alert("Cette annonce n’est plus disponible. Actualise la boutique puis réessaie.");
     return;
   }
 
@@ -8667,12 +8694,12 @@ async function ouvrirMessageVendeur(
 
 
   const annonce =
-    toutesLesAnnonces.find(
-      a => a.id === listingId
-    );
+    await window.mgChargerAnnonceParId(listingId);
 
-
-  if(!annonce) return;
+  if(!annonce) {
+    alert("Cette annonce n’est plus disponible. Actualise la boutique puis réessaie.");
+    return;
+  }
 
 
   if(
@@ -11511,17 +11538,21 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   try{await actualiserEtatSuivi();}catch(e){console.warn("État abonnement non disponible :",e);afficherSuivi();}
   var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.active&is_deleted=eq.false&order=created_at.desc&limit=100");
   var active=Array.isArray(rows)?rows:[];
+  var imageCache=await chargerImagesGroupe(active.map(function(item){return item.id;}));
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
   active.forEach(function(item){
    var card=document.createElement("article");card.style.cssText="background:#fff;border:1px solid #e3ebe5;border-radius:13px;padding:12px;min-width:0;";
+   var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
+   var photo=document.createElement("div");photo.style.cssText="width:100%;height:170px;margin-bottom:10px;border-radius:10px;overflow:hidden;background:#f1f5f2;display:flex;align-items:center;justify-content:center;";
+   if(imageUrl){var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="width:100%;height:100%;object-fit:cover;display:block;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);}else{photo.textContent="📦";photo.style.fontSize="42px";}
    var title=document.createElement("strong");title.textContent=item.title||"Article";title.style.cssText="display:block;color:#183b28;font-size:13px;line-height:1.35;overflow-wrap:anywhere;";
    var price=document.createElement("div");price.textContent=prix(item.price_gnf);price.style.cssText="margin-top:8px;color:#087f3f;font-size:15px;font-weight:900;";
    var city=document.createElement("div");city.textContent=item.city||"Guinée";city.style.cssText="margin-top:5px;color:#68756d;font-size:11px;";
    var open=document.createElement("button");open.type="button";open.textContent="Voir l’annonce";open.style.cssText="width:100%;margin-top:10px;padding:9px;border:0;border-radius:9px;background:#087f3f;color:#fff;font-weight:800;font-size:12px;";
    open.addEventListener("click",function(){window.mgRetourProfilApresBoutique=false;window.fermerFicheBoutiqueMG();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);});
-   card.append(title,price,city,open);list.appendChild(card);
+   card.append(photo,title,price,city,open);list.appendChild(card);
   });
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
 };
@@ -18099,14 +18130,10 @@ function afficherRetour() {
   /* ---------- OUVERTURE DU DÉTAIL ---------- */
 
   window.ouvrirDetailAnnonce = async function (id) {
-    var annonces = obtenirAnnonces();
-
-    var annonce = annonces.find(function (a) {
-      return String(a.id) === String(id);
-    });
+    var annonce = await window.mgChargerAnnonceParId(id);
 
     if (!annonce) {
-      alert("Annonce introuvable.");
+      alert("Cette annonce n’est plus disponible. Actualise la boutique puis réessaie.");
       return;
     }
 
