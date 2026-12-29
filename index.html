@@ -1818,13 +1818,14 @@ footer{
     <button type="button" class="mg-profile-shops-btn" id="mgAccountShareProfileBtn">↗️ Partager profil</button>
   </div>
 
-  <section class="mg-account-shops-section">
+    <div id="mgAccountMenuPanel" class="mg-account-menu-panel" hidden aria-label="Rubriques du compte"></div>
+
+<section class="mg-account-shops-section">
     <h3>Mes boutiques</h3>
     <div id="mgAccountShopsList" class="mg-account-shops-list"><div class="mg-account-shops-loading">Chargement de tes boutiques...</div></div>
     <button type="button" class="mg-account-add-shop-btn" onclick="ouvrirGestionBoutiques()">＋ Ajouter une boutique</button>
   </section>
 
-  <div id="mgAccountMenuPanel" class="mg-account-menu-panel" hidden aria-label="Rubriques du compte"></div>
 </div>
 
 <style>
@@ -29523,7 +29524,7 @@ async function loadStats(u){
  if(!base||typeof window.supabaseFetch!=="function")return;
  try{
   var results=await Promise.all([
-   window.supabaseFetch(base+"/rest/v1/listings?select=id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active"),
+   window.supabaseFetch(base+"/rest/v1/listings?select=id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active&is_deleted=eq.false"),
    window.supabaseFetch(base+"/rest/v1/rpc/get_public_seller_social_stats",{method:"POST",body:JSON.stringify({p_seller_id:u.id})})
   ]);
   if(!user()||String(user().id)!==String(u.id))return;
