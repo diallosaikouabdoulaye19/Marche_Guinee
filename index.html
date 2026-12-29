@@ -29519,7 +29519,7 @@ function prepareMenu(){
  });
 }
 async function loadStats(u){
- var base=String(window.SUPABASE_URL||"").replace(/\/+$/,"");
+ var base=supabaseBase();
  if(!base||typeof window.supabaseFetch!=="function")return;
  try{
   var results=await Promise.all([
@@ -29537,7 +29537,7 @@ async function loadShops(u){
  var list=el("mgAccountShopsList");if(!list)return;
  list.innerHTML='<div class="mg-account-shops-loading">Chargement de tes boutiques...</div>';
  try{
-  var base=String(window.SUPABASE_URL||"").replace(/\/+$/,"");
+  var base=supabaseBase();
   var rows=await window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&order=created_at.desc");
   if(!user()||String(user().id)!==String(u.id))return;
   rows=Array.isArray(rows)?rows:[];
