@@ -11542,7 +11542,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
-  active.forEach(async function(item){
+  active.forEach(function(item){
    var card=document.createElement("article");
    card.style.cssText="background:#fff;border:1px solid #e3ebe5;border-radius:16px;padding:14px;min-width:0;margin-bottom:14px;box-shadow:0 2px 8px rgba(20,50,30,.05);";
    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
@@ -11559,7 +11559,9 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var seller=document.createElement("div");seller.style.cssText="margin-top:14px;padding:11px;background:#f5f8f5;border-radius:10px;color:#425247;font-size:13px;";
    seller.textContent="Vendeur Marché Guinée";
    if(item.seller_id&&typeof window.mgChargerProfilPublicVendeur==="function"){
-    try{var profile=await window.mgChargerProfilPublicVendeur(item.seller_id);if(profile&&profile.full_name)seller.textContent="Vendeur : "+profile.full_name;}catch(e){}
+    window.mgChargerProfilPublicVendeur(item.seller_id).then(function(profile){
+     if(profile&&profile.full_name&&seller.isConnected)seller.textContent="Vendeur : "+profile.full_name;
+    }).catch(function(){});
    }
    var meta=document.createElement("div");meta.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;color:#758078;font-size:11px;";
    var views=document.createElement("span");views.textContent="👁️ "+(Number(item.views)||0)+" vue(s)";
