@@ -18783,10 +18783,6 @@ function afficherRetour() {
           <div class="mg-profil-message">Chargement de ses boutiques...</div>
         </div>
 
-        <h2 class="mg-profil-annonces-titre">Toutes ses annonces</h2>
-
-        <div id="mgProfilAnnonces" class="mg-profil-annonces"></div>
-
         <footer class="mg-profil-footer">
           <strong>🇬🇳 Marché Guinée</strong>
           <div>Acheter, vendre et échanger simplement.</div>
@@ -19265,15 +19261,12 @@ function afficherRetour() {
     var modal = creerPageProfil();
     var identite = modal.querySelector("#mgProfilIdentite");
     var boutiquesListe = modal.querySelector("#mgProfilBoutiques");
-    var liste = modal.querySelector("#mgProfilAnnonces");
 
     modal.style.display = "block";
     modal.scrollTop = 0;
 
     identite.textContent = "Chargement du profil vendeur...";
     boutiquesListe.innerHTML = '<div class="mg-profil-message">Chargement de ses boutiques...</div>';
-    liste.innerHTML =
-      '<div class="mg-profil-message">Chargement de toutes ses annonces...</div>';
 
     try {
       var base = obtenirAdresseSupabase().replace(/\/+$/, "");
@@ -19387,126 +19380,6 @@ function afficherRetour() {
         });
       }
 
-      /*
-       * Charger les annonces de CE vendeur.
-       * Aucun filtre de statut : active, paused et sold sont inclus.
-       * Aucun retrait de l'annonce courante : toutes ses annonces restent visibles.
-       */
-
-            var annonces = await requete(
-        base + "/rest/v1/rpc/get_public_seller_listings",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            p_seller_id: sellerId
-          })
-        }
-      );
-
-      if (!Array.isArray(annonces)) {
-        throw new Error("Réponse des annonces invalide.");
-      }
-
-      /*
-       * Vérifier aussi côté navigateur que chaque résultat appartient
-       * bien au vendeur dont le profil est ouvert.
-       */
-      annonces = annonces.filter(function (annonce) {
-        return String(annonce.seller_id) === String(sellerId);
-      });
-
-      if (modal.style.display !== "block") return;
-
-      if (annonces.length === 0) {
-        liste.innerHTML = `
-          <div class="mg-profil-message">
-            Ce vendeur n'a pas encore publié d'annonce.
-            <br><br>
-            Tu peux quand même lui écrire directement depuis son profil.
-          </div>
-        `;
-        return;
-      }
-
-      liste.innerHTML = "";
-
-      annonces.forEach(function (annonce) {
-        var statut = obtenirStatut(annonce.status);
-        var carte = document.createElement("div");
-
-        carte.className = "mg-profil-annonce";
-
-        carte.innerHTML = `
-          <div class="mg-profil-annonce-photo">📦</div>
-
-          <div class="mg-profil-annonce-info">
-            <div class="mg-profil-annonce-nom">
-              ${echapper(annonce.title || "Annonce sans titre")}
-            </div>
-
-            <div class="mg-profil-annonce-prix">
-              ${echapper(afficherPrix(annonce.price_gnf))}
-            </div>
-
-            <span class="mg-profil-statut ${statut.classe}">
-              ${echapper(statut.texte)}
-            </span>
-          </div>
-        `;
-
-        carte.addEventListener("click", function () {
-          var etat = String(annonce.status || "").toLowerCase().trim();
-
-          if (etat === "sold") {
-            alert("Cette annonce est déjà vendue.");
-            return;
-          }
-
-          if (etat !== "active") {
-            alert("Cette annonce est actuellement suspendue.");
-            return;
-          }
-
-          modal.style.display = "none";
-
-          if (typeof window.ouvrirDetailAnnonce === "function") {
-            window.ouvrirDetailAnnonce(annonce.id);
-          }
-        });
-
-        liste.appendChild(carte);
-
-        if (typeof window.chargerImages === "function") {
-          Promise.resolve(window.chargerImages(annonce.id))
-            .then(function (urlImage) {
-              if (!urlImage || !carte.isConnected) return;
-
-              var zoneImage = carte.querySelector(
-                ".mg-profil-annonce-photo"
-              );
-
-              var image = document.createElement("img");
-              image.src = urlImage;
-              image.alt = annonce.title || "Photo de l'annonce";
-              image.loading = "lazy";
-
-              image.onerror = function () {
-                image.remove();
-                zoneImage.textContent = "📦";
-              };
-
-              zoneImage.textContent = "";
-              zoneImage.appendChild(image);
-            })
-            .catch(function (erreur) {
-              console.warn(
-                "Image annonce indisponible :",
-                erreur
-              );
-            });
-        }
-      });
-
     } catch (erreur) {
   console.error(
     "[Marché Guinée] Erreur détaillée du profil vendeur :",
@@ -19524,9 +19397,9 @@ function afficherRetour() {
     </div>
   `;
 
-  liste.innerHTML = `
+  boutiquesListe.innerHTML = `
     <div class="mg-profil-message">
-      <strong>Erreur détectée :</strong>
+      Impossible de charger les boutiques de ce vendeur.
       <br><br>
       <span style="overflow-wrap:anywhere;">
         ${echapper(messageErreur)}
