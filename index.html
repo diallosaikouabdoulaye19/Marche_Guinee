@@ -19237,19 +19237,21 @@ function afficherRetour() {
     bouton.classList.toggle("is-following", profilVendeurEstSuivi);
   }
 
-  async function chargerEtatSuiviVendeur(sellerId) {
+  async function chargerEtatSuiviVendeur(sellerId, token) {
     var utilisateur = obtenirUtilisateurConnecte();
     profilVendeurEstSuivi = false;
     if (!utilisateur || !utilisateur.id || String(utilisateur.id) === String(sellerId)) { afficherSuiviVendeur(); return; }
     var base = obtenirAdresseSupabase().replace(/\\/+$/, "");
     var requete = obtenirFetch();
     var lignes = await requete(base + "/rest/v1/seller_follows?select=id&seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateur.id) + "&limit=1");
+    if (token !== profilVendeurToken || String(profilVendeurCourant) !== String(sellerId)) return;
     profilVendeurEstSuivi = Array.isArray(lignes) && lignes.length > 0;
     afficherSuiviVendeur();
   }
 
   window.mgBasculerSuiviVendeur = async function () {
     var sellerId = profilVendeurCourant;
+    var token = profilVendeurToken;
     var utilisateur = obtenirUtilisateurConnecte();
     if (!sellerId || profilVendeurSuiviEnCours) return;
     if (!utilisateur || !utilisateur.id) {
@@ -19272,12 +19274,14 @@ function afficherRetour() {
         profilVendeurEstSuivi = true;
         if (profilVendeurSocialStats) profilVendeurSocialStats.followers_count = Number(profilVendeurSocialStats.followers_count || 0) + 1;
       }
-      var compteur = document.getElementById("mgProfilStatAbonnes");
-      if (compteur && profilVendeurSocialStats) compteur.textContent = Number(profilVendeurSocialStats.followers_count || 0).toLocaleString("fr-FR");
+      if (token === profilVendeurToken && String(profilVendeurCourant) === String(sellerId)) {
+        var compteur = document.getElementById("mgProfilStatAbonnes");
+        if (compteur && profilVendeurSocialStats) compteur.textContent = Number(profilVendeurSocialStats.followers_count || 0).toLocaleString("fr-FR");
+      }
     } catch (erreur) {
       console.error("[Marché Guinée] Suivi vendeur :", erreur);
       alert(erreur.message || "Impossible de modifier cet abonnement.");
-      try { await chargerEtatSuiviVendeur(sellerId); } catch (e) {}
+      try { await chargerEtatSuiviVendeur(sellerId, token); } catch (e) {}
     } finally {
       profilVendeurSuiviEnCours = false;
       afficherSuiviVendeur();
@@ -19428,12 +19432,12 @@ function afficherRetour() {
       var boutonContacter = identite.querySelector("#mgProfilContacterVendeur");
       if (boutonContacter) boutonContacter.onclick = function () { window.mgContacterVendeurDepuisProfil(sellerId); };
       try {
-        await chargerEtatSuiviVendeur(sellerId);
+        await chargerEtatSuiviVendeur(sellerId, token);
       } catch (erreurSuivi) {
         console.warn("[Marché Guinée] État du suivi vendeur indisponible :", erreurSuivi);
         afficherSuiviVendeur();
       }
-      /* Boutiques publiques du vendeur uniquement. */      /* Boutiques publiques du vendeur uniquement. */
+      /* Boutiques publiques du vendeur uniquement. */
       var boutiques = [];
       try {
         var resultatBoutiques = await requete(
