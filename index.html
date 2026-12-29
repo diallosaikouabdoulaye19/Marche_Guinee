@@ -29663,5 +29663,34 @@ if(deepLink){
 }
 </style>
 
+<style id="mg-account-hide-connected-heading">
+/* Vue connectée : retirer l'en-tête textuel, conserver la fermeture */
+#accountModal:has(#accountConnected:not(.hidden)) > .modal-box > div:first-child{
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  width:100%!important;
+  height:0!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  color:inherit!important;
+  z-index:30!important;
+}
+#accountModal:has(#accountConnected:not(.hidden)) > .modal-box > div:first-child > :not(.close){
+  display:none!important;
+}
+#accountModal:has(#accountConnected:not(.hidden)) > .modal-box > div:first-child > .close{
+  position:absolute!important;
+  top:12px!important;
+  right:12px!important;
+  color:#087f3f!important;
+  background:#eaf7ef!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.12)!important;
+}
+</style>
+
 </body>
 </html>
