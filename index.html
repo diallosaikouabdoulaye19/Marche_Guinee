@@ -29505,6 +29505,10 @@ function el(id){return document.getElementById(id);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
 function fmt(n){return Number(n||0).toLocaleString("fr-FR");}
+function supabaseBase(){
+ try{if(typeof SUPABASE_URL!=="undefined"&&SUPABASE_URL)return String(SUPABASE_URL).replace(/\\/+$/,"");}catch(e){}
+ return String(window.SUPABASE_URL||"").replace(/\\/+$/,"");
+}
 function prepareMenu(){
  var panel=el("mgAccountMenuPanel"),btn=el("mgAccountMoreBtn"),actions=document.querySelector("#accountConnected .form-actions");
  if(!panel||!btn||!actions)return;
