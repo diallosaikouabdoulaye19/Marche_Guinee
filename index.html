@@ -29523,13 +29523,13 @@ async function loadStats(u){
  try{
   var results=await Promise.all([
    window.supabaseFetch(base+"/rest/v1/listings?select=id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active"),
-   window.supabaseFetch(base+"/rest/v1/seller_follows?select=id&seller_id=eq."+encodeURIComponent(u.id)),
-   window.supabaseFetch(base+"/rest/v1/seller_follows?select=id&follower_id=eq."+encodeURIComponent(u.id))
+   window.supabaseFetch(base+"/rest/v1/rpc/get_public_seller_social_stats",{method:"POST",body:JSON.stringify({p_seller_id:u.id})})
   ]);
   if(!user()||String(user().id)!==String(u.id))return;
+  var social=Array.isArray(results[1])&&results[1].length?results[1][0]:{};
   el("mgAccountPublishedCount").textContent=fmt(Array.isArray(results[0])?results[0].length:0);
-  el("mgAccountFollowersCount").textContent=fmt(Array.isArray(results[1])?results[1].length:0);
-  el("mgAccountFollowingCount").textContent=fmt(Array.isArray(results[2])?results[2].length:0);
+  el("mgAccountFollowersCount").textContent=fmt(social.followers_count||0);
+  el("mgAccountFollowingCount").textContent=fmt(social.following_count||0);
  }catch(e){console.warn("[Marché Guinée] Statistiques Mon compte indisponibles:",e);}
 }
 async function loadShops(u){
@@ -29555,7 +29555,7 @@ async function loadShops(u){
 async function shareProfile(){
  var u=user();if(!u){alert("Connecte-toi pour partager ton profil.");return;}
  var link=new URL(window.location.href);link.search="";link.hash="";link.searchParams.set("vendeur",u.id);
- var title=(u.fullName||"Mon profil")+" — Marché Guinée 🇬🇳",shareText="Découvre mon profil et mes boutiques sur Marché Guinée 🇬🇳";
+ var title=(u.fullName||u.full_name||"Mon profil")+" — Marché Guinée 🇬🇳",shareText="Découvre mon profil et mes boutiques sur Marché Guinée 🇬🇳";
  if(navigator.share){try{await navigator.share({title:title,text:shareText,url:link.toString()});return;}catch(e){if(e&&e.name==="AbortError")return;}}
  try{await navigator.clipboard.writeText(link.toString());alert("Lien de ton profil copié. Tu peux le partager.");}
  catch(e){window.prompt("Copie le lien de ton profil :",link.toString());}
