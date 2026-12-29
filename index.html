@@ -29501,7 +29501,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
 (function(){
 "use strict";
 if(window.mgAccountRedesignInstalled)return;window.mgAccountRedesignInstalled=true;
-var lastLoadedKey="",lastVisible=false;
+var lastLoadedKey="",lastVisible=false,lastShopModalVisible=false;
 function el(id){return document.getElementById(id);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
@@ -29565,8 +29565,11 @@ async function shareProfile(){
 function init(){
  prepareMenu();
  var share=el("mgAccountShareProfileBtn");if(share&&!share.dataset.bound){share.dataset.bound="1";share.addEventListener("click",shareProfile);}
- var modal=el("accountModal"),connected=el("accountConnected"),u=user();
+ var modal=el("accountModal"),connected=el("accountConnected"),shopModal=el("mgShopsModal"),u=user();
  var visible=!!(modal&&modal.style.display!=="none"&&connected&&!connected.classList.contains("hidden")&&u);
+ var shopModalVisible=!!(shopModal&&shopModal.style.display==="block");
+ if(lastShopModalVisible&&!shopModalVisible&&visible){loadShops(u);}
+ lastShopModalVisible=shopModalVisible;
  if(!visible){lastVisible=false;lastLoadedKey="";return;}
  var key=String(u.id);
  if(!lastVisible||lastLoadedKey!==key){lastVisible=true;lastLoadedKey=key;loadStats(u);loadShops(u);}
