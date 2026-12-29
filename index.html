@@ -1082,6 +1082,13 @@ footer{
 .mg-home-shop-owner {
   display:flex;align-items:center;gap:11px;padding:15px 16px 13px;
 }
+.mg-home-shop-owner-button {
+  width:100%;border:0;background:transparent;color:inherit;
+  font:inherit;text-align:left;cursor:pointer;
+}
+.mg-home-shop-owner-button:focus-visible {
+  outline:2px solid #087f3f;outline-offset:-3px;border-radius:12px;
+}
 .mg-home-shop-owner-avatar {
   flex:0 0 42px;width:42px;height:42px;border-radius:50%;
   overflow:hidden;display:flex;align-items:center;justify-content:center;
@@ -18771,6 +18778,11 @@ function afficherRetour() {
           Chargement du profil...
         </div>
 
+        <h2 class="mg-profil-annonces-titre mg-profil-boutiques-titre">Ses boutiques</h2>
+        <div id="mgProfilBoutiques" class="mg-profil-boutiques">
+          <div class="mg-profil-message">Chargement de ses boutiques...</div>
+        </div>
+
         <h2 class="mg-profil-annonces-titre">Toutes ses annonces</h2>
 
         <div id="mgProfilAnnonces" class="mg-profil-annonces"></div>
@@ -19015,6 +19027,51 @@ function afficherRetour() {
         font-size: 19px;
       }
 
+      #mgProfilVendeurModal .mg-profil-boutiques {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px 15px 4px;
+      }
+
+      #mgProfilVendeurModal .mg-profil-boutique {
+        display: flex; align-items: center; gap: 13px;
+        min-width: 0; padding: 12px; border: 1px solid #e4ebe6;
+        border-radius: 15px; background: #fff;
+        box-shadow: 0 3px 12px rgba(0,0,0,.04);
+        cursor: pointer; text-align: left;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-visuel {
+        position: relative; flex: 0 0 82px; width: 82px; height: 82px;
+        overflow: hidden; border-radius: 12px; background: #eaf5ed;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-couverture {
+        width: 100%; height: 100%; object-fit: cover;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-logo {
+        position: absolute; right: 4px; bottom: 4px;
+        width: 34px; height: 34px; border: 2px solid #fff;
+        border-radius: 9px; object-fit: cover; background: #fff;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-initiale {
+        display: flex; width: 100%; height: 100%;
+        align-items: center; justify-content: center;
+        color: #087f3f; font-size: 29px; font-weight: 900;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-info { flex: 1; min-width: 0; }
+      #mgProfilVendeurModal .mg-profil-boutique-nom {
+        color: #173c27; font-size: 15px; font-weight: 900; overflow-wrap: anywhere;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-description {
+        display: -webkit-box; margin-top: 5px; overflow: hidden;
+        color: #68756d; font-size: 12px; line-height: 1.4;
+        -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-abonnes {
+        margin-top: 7px; color: #087f3f; font-size: 12px; font-weight: 800;
+      }
+      #mgProfilVendeurModal .mg-profil-boutique-fleche { color: #087f3f; font-size: 23px; }
+
       #mgProfilVendeurModal .mg-profil-annonces {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -19207,12 +19264,14 @@ function afficherRetour() {
 
     var modal = creerPageProfil();
     var identite = modal.querySelector("#mgProfilIdentite");
+    var boutiquesListe = modal.querySelector("#mgProfilBoutiques");
     var liste = modal.querySelector("#mgProfilAnnonces");
 
     modal.style.display = "block";
     modal.scrollTop = 0;
 
     identite.textContent = "Chargement du profil vendeur...";
+    boutiquesListe.innerHTML = '<div class="mg-profil-message">Chargement de ses boutiques...</div>';
     liste.innerHTML =
       '<div class="mg-profil-message">Chargement de toutes ses annonces...</div>';
 
@@ -19280,6 +19339,52 @@ function afficherRetour() {
         boutonContacter.onclick = function () {
           window.mgContacterVendeurDepuisProfil(sellerId);
         };
+      }
+
+      /* Boutiques publiques du vendeur uniquement. */
+      var boutiques = [];
+      try {
+        var resultatBoutiques = await requete(
+          base + "/rest/v1/shops?select=id,commercial_name,description,logo_url,cover_url,follower_count&owner_id=eq." +
+          encodeURIComponent(sellerId) + "&status=eq.published&order=created_at.desc"
+        );
+        boutiques = Array.isArray(resultatBoutiques) ? resultatBoutiques : [];
+      } catch (erreurBoutiques) {
+        console.warn("[Marché Guinée] Boutiques publiques indisponibles :", erreurBoutiques);
+      }
+
+      if (modal.style.display !== "block") return;
+      if (!boutiques.length) {
+        boutiquesListe.innerHTML = '<div class="mg-profil-message">Ce vendeur n’a pas encore de boutique publique.</div>';
+      } else {
+        boutiquesListe.innerHTML = "";
+        boutiques.forEach(function (boutique) {
+          var carteBoutique = document.createElement("button");
+          carteBoutique.type = "button";
+          carteBoutique.className = "mg-profil-boutique";
+          var visuel = boutique.cover_url
+            ? '<img class="mg-profil-boutique-couverture" src="' + echapper(boutique.cover_url) + '" alt="" loading="lazy">'
+            : '<div class="mg-profil-boutique-initiale">' + echapper((boutique.commercial_name || "B").trim().charAt(0).toUpperCase()) + '</div>';
+          var logo = boutique.logo_url
+            ? '<img class="mg-profil-boutique-logo" src="' + echapper(boutique.logo_url) + '" alt="" loading="lazy">'
+            : "";
+          carteBoutique.innerHTML =
+            '<div class="mg-profil-boutique-visuel">' + visuel + logo + '</div>' +
+            '<div class="mg-profil-boutique-info">' +
+              '<div class="mg-profil-boutique-nom">' + echapper(boutique.commercial_name || "Boutique") + '</div>' +
+              (boutique.description ? '<div class="mg-profil-boutique-description">' + echapper(boutique.description) + '</div>' : '') +
+              '<div class="mg-profil-boutique-abonnes">' + Number(boutique.follower_count || 0).toLocaleString("fr-FR") + ' abonnés</div>' +
+            '</div><span class="mg-profil-boutique-fleche">›</span>';
+          carteBoutique.addEventListener("click", function () {
+            modal.style.display = "none";
+            if (typeof window.ouvrirFicheBoutiqueMG === "function") {
+              window.ouvrirFicheBoutiqueMG(boutique.id);
+            } else {
+              alert("La page de cette boutique n’est pas disponible pour le moment.");
+            }
+          });
+          boutiquesListe.appendChild(carteBoutique);
+        });
       }
 
       /*
@@ -29204,8 +29309,8 @@ window.changerStatutBoutiqueMG=async function(id,status){
         ? '<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>'
         : '';
       return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(nomBoutique)+'">'
-        +'<div class="mg-home-shop-owner"><div class="mg-home-shop-owner-avatar">'+avatar+'</div>'
-        +'<div class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Sur Marché Guinée</span></div></div>'
+        +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-shop-owner-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
+        +'<span class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Voir le profil public</span></span></button>'
         +'<div class="mg-home-shop-cover">'+visuel+'<div class="mg-home-shop-logo">'+logo+'</div></div>'
         +'<div class="mg-home-shop-content"><div class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</div>'
         +description
@@ -29213,8 +29318,30 @@ window.changerStatutBoutiqueMG=async function(id,status){
         +'<span class="mg-home-shop-stat"><strong>'+Number(shop.sales_count||0).toLocaleString("fr-FR")+'</strong> ventes</span></div>'
         +'<span class="mg-home-shop-label">Boutique à découvrir</span></div></article>';
     }).join("");
+    container.querySelectorAll(".mg-home-shop-owner-button").forEach(function(ownerButton){
+      ownerButton.addEventListener("click",function(event){
+        event.preventDefault(); event.stopPropagation();
+        var shopId=ownerButton.getAttribute("data-shop-owner-id");
+        if(!shopId)return;
+        ownerButton.disabled=true;
+        supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=owner_id&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1")
+          .then(function(rows){
+            if(!Array.isArray(rows)||!rows.length||!rows[0].owner_id)throw new Error("Profil vendeur introuvable.");
+            if(typeof window.mgOuvrirProfilVendeur!=="function")throw new Error("Profil public indisponible.");
+            window.mgOuvrirProfilVendeur(rows[0].owner_id);
+          })
+          .catch(function(error){
+            console.error("[Marché Guinée] Ouverture du profil depuis la page d’accueil :",error);
+            alert("Impossible d’ouvrir le profil public du vendeur pour le moment.");
+          })
+          .finally(function(){ownerButton.disabled=false;});
+      });
+    });
     container.querySelectorAll("[data-shop-id]").forEach(function(card){
-      card.addEventListener("click",function(){window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));});
+      card.addEventListener("click",function(event){
+        if(event.target.closest(".mg-home-shop-owner-button"))return;
+        window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));
+      });
       card.addEventListener("keydown",function(event){
         if(event.key==="Enter"||event.key===" "){
           event.preventDefault();
