@@ -28425,6 +28425,13 @@ try {
   if (typeof actualiserCandidates === "function") {
     await actualiserCandidates();
   }
+
+  // Si la modification vient de l'espace privé d'une boutique,
+  // rafraîchir immédiatement ses annonces et ses ventes.
+  if (window.mgBoutiquePriveeCouranteId &&
+      typeof window.mgPrivateShopRefresh === "function") {
+    await window.mgPrivateShopRefresh();
+  }
 } catch (refreshError) {
   console.error(
     "Annonce enregistrée, mais actualisation impossible :",
@@ -29221,7 +29228,18 @@ window.changerStatutBoutiqueMG=async function(id,status){
   var active=rows.filter(function(x){return x.status==="active";}).length;
   el("mgPrivateShopStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+rows.length+'</strong><span style="font-size:11px;color:#68756d;">Annonces</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+active+'</strong><span style="font-size:11px;color:#68756d;">Actives</span></div>';
   if(!rows.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune annonce dans cette boutique pour le moment.</div>';return;}
-  box.innerHTML=rows.map(function(a){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="display:block;color:#1b3526;">'+esc(a.title||"Annonce")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(a.price_gnf)+'</div><div style="margin-top:4px;color:#69766e;font-size:12px;">'+esc(a.city||"Guinée")+' · '+esc(a.status==="active"?"Active":a.status==="paused"?"En pause":a.status==="sold"?"Vendue":a.status||"")+'</div><div style="display:flex;gap:8px;margin-top:10px;"><button type="button" data-mg-private-delete="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #efcccc;border-radius:9px;background:#fff4f4;color:#ae2727;font-weight:800;">Supprimer</button></div></article>';}).join("");
+  box.innerHTML=rows.map(function(a){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="display:block;color:#1b3526;">'+esc(a.title||"Annonce")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(a.price_gnf)+'</div><div style="margin-top:4px;color:#69766e;font-size:12px;">'+esc(a.city||"Guinée")+' · '+esc(a.status==="active"?"Active":a.status==="paused"?"En pause":a.status==="sold"?"Vendue":a.status||"")+'</div><div style="display:flex;gap:8px;margin-top:10px;"><button type="button" data-mg-private-edit="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #cfe4d5;border-radius:9px;background:#f1f8f3;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-mg-private-delete="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #efcccc;border-radius:9px;background:#fff4f4;color:#ae2727;font-weight:800;">Supprimer</button></div></article>';}).join("");
+  box.querySelectorAll("[data-mg-private-edit]").forEach(function(b){b.onclick=async function(){
+   if(!current||!user())return;
+   b.disabled=true;
+   try{
+    var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=id,seller_id,shop_id,is_deleted&id=eq."+encodeURIComponent(b.dataset.mgPrivateEdit)+"&seller_id=eq."+encodeURIComponent(user().id)+"&shop_id=eq."+encodeURIComponent(current.id)+"&is_deleted=eq.false&limit=1");
+    if(!Array.isArray(rows)||rows.length!==1)throw new Error("Cette annonce n'appartient plus à cette boutique ou n'est plus disponible.");
+    if(typeof window.mgOuvrirModificationAnnonce!=="function")throw new Error("Le formulaire de modification est indisponible.");
+    await window.mgOuvrirModificationAnnonce(rows[0].id);
+   }catch(e){alert(e.message||"Impossible d'ouvrir la modification.");}
+   finally{b.disabled=false;}
+  };});
   box.querySelectorAll("[data-mg-private-delete]").forEach(function(b){b.onclick=async function(){
    if(busy)return;if(!confirm("Retirer cette annonce de la boutique ? Une annonce liée à une transaction en cours ne pourra pas être supprimée."))return;
    busy=true;b.disabled=true;
