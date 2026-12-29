@@ -1197,10 +1197,34 @@ footer{
     padding: 14px;
   }
 
+  /* Sections pleine largeur sur téléphone */
   .mg-hero {
+    width: calc(100% + 28px);
+    margin-left: -14px;
+    margin-right: -14px;
     min-height: 255px;
     padding: 25px 21px;
-    border-radius: 21px;
+    border-radius: 0;
+  }
+
+  .mg-home-shops {
+    width: calc(100% + 28px);
+    margin-left: -14px;
+    margin-right: -14px;
+  }
+
+  .mg-home-shops .mg-listings-header {
+    padding: 0 14px;
+  }
+
+  .mg-home-shops-grid {
+    gap: 14px;
+  }
+
+  .mg-home-shop-card {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
   }
 
   .mg-hero h1 {
@@ -4997,7 +5021,6 @@ async function chargerMesAchats(){
 
           const quantite = Number(article.quantity || 1);
           const prixUnitaire = Number(article.unit_price_gnf || 0);
-
           const totalArticle = article.line_total_gnf !== null
             ? Number(article.line_total_gnf)
             : quantite * prixUnitaire;
@@ -9997,7 +10020,6 @@ async function envoyerSignalement(){
       );
 
       return;
-
     }
 
 
@@ -24997,7 +25019,6 @@ if (typeof ancienneFermeture === "function") {
     width: 100%;
     box-sizing: border-box;
   }
-
   #mgChat2026Actions .mg-chat-actions-left {
     display: flex;
     align-items: center;
