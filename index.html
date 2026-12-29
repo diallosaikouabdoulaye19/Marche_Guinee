@@ -4374,6 +4374,9 @@ async function publierAnnonce(){
             seller_id:
               utilisateurConnecte.id,
 
+            shop_id:
+              window.mgBoutiquePriveeCouranteId || null,
+
             category_id:
               categoryId,
 
@@ -29140,6 +29143,108 @@ window.changerStatutBoutiqueMG=async function(id,status){
 })();
 </script>
 
+
+<!-- ESPACE PRIVÉ DE GESTION PAR BOUTIQUE -->
+<div id="mgPrivateShopModal" class="modal" style="display:none;z-index:14000;padding:0;align-items:stretch;justify-content:center;">
+ <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;border-radius:0;padding:0;overflow-y:auto;background:#f6f8f6;">
+  <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px 18px 18px;position:relative;">
+   <button type="button" onclick="fermerEspacePriveBoutiqueMG()" aria-label="Retour" style="position:absolute;left:12px;top:12px;border:0;background:#ffffff22;color:#fff;border-radius:11px;width:40px;height:40px;font-size:22px;">‹</button>
+   <div style="padding-left:46px;font-size:10px;font-weight:900;letter-spacing:1px;opacity:.85;">ESPACE PRIVÉ · VENDEUR</div>
+   <h2 id="mgPrivateShopName" style="padding-left:46px;margin:6px 0;font-size:23px;">Ma boutique</h2>
+   <p id="mgPrivateShopDescription" style="padding-left:46px;margin:0;font-size:12px;opacity:.9;"></p>
+  </header>
+  <div style="padding:16px;">
+   <div id="mgPrivateShopStats" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;"></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+    <button type="button" data-private-tab="listings" onclick="mgPrivateShopTab('listings')" style="padding:12px;border:0;border-radius:10px;background:#087f3f;color:#fff;font-weight:800;">📦 Annonces</button>
+    <button type="button" data-private-tab="sales" onclick="mgPrivateShopTab('sales')" style="padding:12px;border:1px solid #d8e5dc;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">🧾 Ventes</button>
+   </div>
+   <section id="mgPrivateShopListingsPanel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+     <h3 style="margin:0;color:#183b28;font-size:17px;">Annonces de cette boutique</h3>
+     <button type="button" onclick="mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
+    </div>
+    <button type="button" onclick="mgPrivateShopPublish()" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f3f;color:#fff;font-weight:900;margin-bottom:12px;">＋ Publier une annonce dans cette boutique</button>
+    <div id="mgPrivateShopListings" style="display:grid;gap:10px;"></div>
+   </section>
+   <section id="mgPrivateShopSalesPanel" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+     <h3 style="margin:0;color:#183b28;font-size:17px;">Ventes de cette boutique</h3>
+     <button type="button" onclick="mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
+    </div>
+    <div id="mgPrivateShopSales" style="display:grid;gap:10px;"></div>
+   </section>
+   <button type="button" onclick="mgPrivateShopEditDetails()" style="width:100%;margin-top:18px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">⚙️ Modifier les informations de la boutique</button>
+  </div>
+ </div>
+</div>
+<script id="mg-private-shop-management">
+(function(){
+ "use strict";
+ var current=null, tab="listings", busy=false;
+ function el(id){return document.getElementById(id);}
+ function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
+ function esc(v){return typeof window.escapeHTML==="function"?window.escapeHTML(String(v==null?"":v)):String(v==null?"":v).replace(/[&<>"']/g,function(c){return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]);});}
+ function money(v){return Number(v||0).toLocaleString("fr-FR")+" GNF";}
+ function status(v){var m={payment_pending:"Paiement en attente",payment_confirmed:"Paiement confirmé",accepted:"Acceptée",preparing:"Préparation",handed_to_courier:"Remise au livreur",in_delivery:"En livraison",awaiting_receipt:"Attente réception",completed:"Terminée",dispute:"Litige",cancelled:"Annulée"};return m[v]||v||"Statut inconnu";}
+ window.ouvrirEspacePriveBoutiqueMG=async function(id){
+  var u=user();if(!u){alert("Connecte-toi pour gérer ta boutique.");return;}
+  var modal=el("mgPrivateShopModal");if(!modal)return;
+  modal.style.display="block";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
+  el("mgPrivateShopName").textContent="Chargement...";
+  el("mgPrivateShopDescription").textContent="";
+  current=null;window.mgBoutiquePriveeCouranteId=null;
+  try{
+   var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,status,logo_url,cover_url&id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&limit=1");
+   if(!Array.isArray(rows)||!rows.length)throw new Error("Boutique introuvable ou accès non autorisé.");
+   current=rows[0];window.mgBoutiquePriveeCouranteId=String(current.id);
+   el("mgPrivateShopName").textContent=current.commercial_name||"Ma boutique";
+   el("mgPrivateShopDescription").textContent=current.description||"Gère ici uniquement les annonces et ventes de cette boutique.";
+   await loadListings();await loadSales();mgPrivateShopTab("listings");
+  }catch(e){console.error("Espace privé boutique :",e);el("mgPrivateShopListings").textContent=e.message||"Impossible de charger la boutique.";}
+ };
+ async function loadListings(){
+  if(!current)return;
+  var box=el("mgPrivateShopListings");box.innerHTML='<div style="padding:18px;text-align:center;color:#657269;">Chargement des annonces...</div>';
+  var u=user();if(!u)throw new Error("Session expirée.");
+  var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=id,title,price_gnf,status,city,created_at,is_deleted,shop_id,seller_id&shop_id=eq."+encodeURIComponent(current.id)+"&seller_id=eq."+encodeURIComponent(u.id)+"&is_deleted=eq.false&order=created_at.desc");
+  rows=Array.isArray(rows)?rows:[];
+  var active=rows.filter(function(x){return x.status==="active";}).length;
+  el("mgPrivateShopStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+rows.length+'</strong><span style="font-size:11px;color:#68756d;">Annonces</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+active+'</strong><span style="font-size:11px;color:#68756d;">Actives</span></div>';
+  if(!rows.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune annonce dans cette boutique pour le moment.</div>';return;}
+  box.innerHTML=rows.map(function(a){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="display:block;color:#1b3526;">'+esc(a.title||"Annonce")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(a.price_gnf)+'</div><div style="margin-top:4px;color:#69766e;font-size:12px;">'+esc(a.city||"Guinée")+' · '+esc(a.status==="active"?"Active":a.status==="paused"?"En pause":a.status==="sold"?"Vendue":a.status||"")+'</div><div style="display:flex;gap:8px;margin-top:10px;"><button type="button" data-mg-private-delete="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #efcccc;border-radius:9px;background:#fff4f4;color:#ae2727;font-weight:800;">Supprimer</button></div></article>';}).join("");
+  box.querySelectorAll("[data-mg-private-delete]").forEach(function(b){b.onclick=async function(){
+   if(busy)return;if(!confirm("Retirer cette annonce de la boutique ? Une annonce liée à une transaction en cours ne pourra pas être supprimée."))return;
+   busy=true;b.disabled=true;
+   try{var result=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/rpc/supprimer_ma_propre_annonce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_listing_id:b.dataset.mgPrivateDelete})});if(result&&result.success===false)throw new Error(result.message||"Suppression refusée.");await loadListings();}
+   catch(e){alert(e.message||"Impossible de supprimer l'annonce.");b.disabled=false;}
+   finally{busy=false;}
+  };});
+ }
+ async function loadSales(){
+  if(!current)return;
+  var box=el("mgPrivateShopSales");box.innerHTML='<div style="padding:18px;text-align:center;color:#657269;">Chargement des ventes...</div>';
+  var u=user();if(!u)throw new Error("Session expirée.");
+  var direct=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&seller_id=eq."+encodeURIComponent(u.id)+"&shop_id=eq."+encodeURIComponent(current.id)+"&order=created_at.desc");
+  var lines=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/order_items?select=order_id,shop_id&shop_id=eq."+encodeURIComponent(current.id));
+  var ids=(Array.isArray(lines)?lines:[]).map(function(x){return x.order_id;}).filter(Boolean);
+  var extra=[];
+  if(ids.length){extra=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id,order_number,product_title,price_gnf,status,created_at,shop_id,seller_id&id=in.("+Array.from(new Set(ids)).map(encodeURIComponent).join(",")+")&seller_id=eq."+encodeURIComponent(u.id));}
+  var map=new Map();(Array.isArray(direct)?direct:[]).concat(Array.isArray(extra)?extra:[]).forEach(function(o){map.set(String(o.id),o);});
+  var sales=Array.from(map.values()).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""));});
+  var count=sales.length;var total=sales.reduce(function(sum,o){return sum+Number(o.price_gnf||0);},0);
+  el("mgPrivateShopStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+count+'</strong><span style="font-size:11px;color:#68756d;">Commandes</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:16px;color:#087f3f;">'+money(total)+'</strong><span style="font-size:11px;color:#68756d;">Montant des commandes</span></div>';
+  if(!sales.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune vente enregistrée pour cette boutique.</div>';return;}
+  box.innerHTML=sales.map(function(o){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="color:#1b3526;">Commande '+esc(o.order_number||"")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(o.price_gnf)+'</div><div style="margin-top:4px;color:#68756d;font-size:12px;">'+esc(status(o.status))+'</div><div style="margin-top:4px;color:#879189;font-size:11px;">'+esc(o.product_title||"Commande multi-articles")+'</div></article>';}).join("");
+ }
+ window.mgPrivateShopTab=function(next){tab=next==="sales"?"sales":"listings";el("mgPrivateShopListingsPanel").style.display=tab==="listings"?"block":"none";el("mgPrivateShopSalesPanel").style.display=tab==="sales"?"block":"none";document.querySelectorAll("[data-private-tab]").forEach(function(b){var on=b.dataset.privateTab===tab;b.style.background=on?"#087f3f":"#fff";b.style.color=on?"#fff":"#087f3f";});};
+ window.mgPrivateShopRefresh=async function(){try{await loadListings();await loadSales();}catch(e){alert(e.message||"Actualisation impossible.");}};
+ window.mgPrivateShopPublish=function(){if(!current||!user())return;window.mgBoutiquePriveeCouranteId=String(current.id);var modal=el("publishModal");if(!modal){alert("Le formulaire de publication est indisponible.");return;}modal.style.display="block";};
+ window.mgPrivateShopEditDetails=function(){if(!current)return;fermerEspacePriveBoutiqueMG();window.ouvrirGestionBoutiques();setTimeout(function(){var b=document.querySelector('#mgShopsList [data-edit="'+CSS.escape(String(current.id))+'"]');if(b)b.click();},150);};
+ window.fermerEspacePriveBoutiqueMG=function(){var modal=el("mgPrivateShopModal");if(modal)modal.style.display="none";window.mgBoutiquePriveeCouranteId=null;if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
+})();
+</script>
+
 <script id="mg-home-published-shops">
 (function(){
   "use strict";
@@ -29414,7 +29519,7 @@ async function loadShops(u){
   }).join("");
   list.querySelectorAll("[data-account-shop]").forEach(function(b){b.addEventListener("click",function(){
    var id=b.getAttribute("data-account-shop"),shop=rows.find(function(x){return String(x.id)===String(id);});
-   if(shop&&shop.status==="published"&&typeof window.ouvrirFicheBoutiqueMG==="function")window.ouvrirFicheBoutiqueMG(id);
+   if(shop&&typeof window.ouvrirEspacePriveBoutiqueMG==="function")window.ouvrirEspacePriveBoutiqueMG(id);
    else if(typeof window.ouvrirGestionBoutiques==="function")window.ouvrirGestionBoutiques();
   });});
  }catch(e){console.error("[Marché Guinée] Chargement des boutiques du compte:",e);list.innerHTML='<div class="mg-account-shops-loading">Impossible de charger tes boutiques pour le moment.</div>';}
