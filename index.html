@@ -29532,7 +29532,7 @@ async function loadStats(u){
  if(!base||typeof window.supabaseFetch!=="function")return;
  try{
   var results=await Promise.all([
-   window.supabaseFetch(base+"/rest/v1/listings?select=id,is_deleted&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active"),
+   window.supabaseFetch(base+"/rest/v1/listings?select=id,is_deleted&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active&is_deleted=eq.false"),
    window.supabaseFetch(base+"/rest/v1/rpc/get_public_seller_social_stats",{method:"POST",body:JSON.stringify({p_seller_id:u.id})})
   ]);
   if(!user()||String(user().id)!==String(u.id))return;
@@ -29547,13 +29547,20 @@ async function loadShops(u){
  list.innerHTML='<div class="mg-account-shops-loading">Chargement de tes boutiques...</div>';
  try{
   var base=supabaseBase();
-  var rows=await window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc");
+  var results=await Promise.all([
+   window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc"),
+   window.supabaseFetch(base+"/rest/v1/listings?select=shop_id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active&is_deleted=eq.false&shop_id=not.is.null")
+  ]);
   if(!user()||String(user().id)!==String(u.id))return;
-  rows=Array.isArray(rows)?rows:[];
+  var rows=Array.isArray(results[0])?results[0]:[];
+  var counts={};
+  (Array.isArray(results[1])?results[1]:[]).forEach(function(item){
+   if(item&&item.shop_id)counts[String(item.shop_id)]=(counts[String(item.shop_id)]||0)+1;
+  });
   if(!rows.length){list.innerHTML='<div class="mg-account-shops-loading">Tu n’as pas encore de boutique. Crée ta première boutique ici.</div>';return;}
   list.innerHTML=rows.map(function(s){
    var photo=s.logo_url||s.cover_url||"",status=s.status==="published"?"Publiée":s.status==="paused"?"En pause":"Brouillon";
-   return '<button type="button" class="mg-account-shop-card" data-account-shop="'+esc(s.id)+'"><span class="mg-account-shop-image">'+(photo?'<img src="'+esc(photo)+'" alt="">':"🏪")+'</span><span class="mg-account-shop-copy"><span class="mg-account-shop-name">'+esc(s.commercial_name||"Boutique")+'</span><span class="mg-account-shop-meta">'+fmt(s.follower_count)+' abonnés</span><span class="mg-account-shop-status">'+status+'</span></span><span aria-hidden="true">›</span></button>';
+   return '<button type="button" class="mg-account-shop-card" data-account-shop="'+esc(s.id)+'"><span class="mg-account-shop-image">'+(photo?'<img src="'+esc(photo)+'" alt="">':"🏪")+'</span><span class="mg-account-shop-copy"><span class="mg-account-shop-name">'+esc(s.commercial_name||"Boutique")+'</span><span class="mg-account-shop-meta">'+fmt(counts[String(s.id)]||0)+' annonces · '+fmt(s.follower_count)+' abonnés</span><span class="mg-account-shop-status">'+status+'</span></span><span aria-hidden="true">›</span></button>';
   }).join("");
   list.querySelectorAll("[data-account-shop]").forEach(function(b){b.addEventListener("click",function(){
    var id=b.getAttribute("data-account-shop"),shop=rows.find(function(x){return String(x.id)===String(id);});
