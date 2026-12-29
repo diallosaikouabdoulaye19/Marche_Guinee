@@ -22986,6 +22986,12 @@ function preparerZoneConversation() {
   window.mgPartagerAnnonce = async function (id) {
     var annonce = trouverAnnonce(id);
 
+    // Les annonces chargées depuis une boutique publique ne sont pas toujours
+    // présentes dans le cache global toutesLesAnnonces.
+    if (!annonce && typeof window.mgChargerAnnonceParId === "function") {
+      annonce = await window.mgChargerAnnonceParId(id);
+    }
+
     if (!annonce) {
       alert("Impossible de retrouver cette annonce. Réessaie.");
       return;
