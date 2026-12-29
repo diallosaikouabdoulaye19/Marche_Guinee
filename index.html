@@ -18756,6 +18756,12 @@ function afficherRetour() {
 (function () {
   "use strict";
 
+  var profilVendeurCourant = null;
+  var profilVendeurEstSuivi = false;
+  var profilVendeurSuiviEnCours = false;
+  var profilVendeurSocialStats = null;
+  var profilVendeurToken = 0;
+
   function creerPageProfil() {
     var modal = document.getElementById("mgProfilVendeurModal");
 
@@ -19170,6 +19176,24 @@ function afficherRetour() {
         font-size: 17px;
       }
 
+      /* PROFIL VENDEUR — PRÉSENTATION SOCIALE */
+      #mgProfilVendeurModal .mg-profil-identite { padding:22px 16px; text-align:left; border-bottom:1px solid #edf1ee; }
+      #mgProfilVendeurModal .mg-profil-entete { display:flex; align-items:center; gap:16px; }
+      #mgProfilVendeurModal .mg-profil-photo { flex:0 0 88px; width:88px; height:88px; margin:0; border-radius:50%; object-fit:cover; background:#e5f3e9; color:#087f3f; font-size:32px; font-weight:800; line-height:88px; text-align:center; }
+      #mgProfilVendeurModal .mg-profil-entete-info { min-width:0; flex:1; }
+      #mgProfilVendeurModal .mg-profil-nom { margin:0 0 6px; font-size:21px; line-height:1.2; overflow-wrap:anywhere; }
+      #mgProfilVendeurModal .mg-profil-sous-titre { color:#68756d; font-size:12px; }
+      #mgProfilVendeurModal .mg-profil-statistiques { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:19px 0 14px; }
+      #mgProfilVendeurModal .mg-profil-stat { min-width:0; padding:10px 3px; border-radius:11px; display:flex; flex-direction:column; align-items:center; gap:4px; background:#f4f7f5; color:#244532; text-align:center; }
+      #mgProfilVendeurModal .mg-profil-stat strong { font-size:20px; line-height:1.2; font-weight:900; }
+      #mgProfilVendeurModal .mg-profil-stat span { font-size:10px; font-weight:700; }
+      #mgProfilVendeurModal .mg-profil-stat-annonces, #mgProfilVendeurModal .mg-profil-stat-ventes, #mgProfilVendeurModal .mg-profil-stat-attente { background:#f4f7f5; color:#244532; }
+      #mgProfilVendeurModal .mg-profil-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; }
+      #mgProfilVendeurModal .mg-profil-contacter, #mgProfilVendeurModal .mg-profil-suivre { width:100%; max-width:none; min-width:0; min-height:46px; margin:0; padding:10px 8px; border:1px solid #087f3f; border-radius:11px; background:#087f3f; color:#fff; font-size:13px; font-weight:800; line-height:1.2; cursor:pointer; }
+      #mgProfilVendeurModal .mg-profil-suivre.is-following { background:#fff; color:#087f3f; }
+      #mgProfilVendeurModal .mg-profil-contacter { border-color:#dce7df; background:#f4f7f5; color:#173c27; }
+      #mgProfilVendeurModal .mg-profil-contacter:disabled, #mgProfilVendeurModal .mg-profil-suivre:disabled { cursor:default; opacity:.65; }
+
       @media (max-width: 360px) {
         #mgProfilVendeurModal .mg-profil-annonces {
           gap: 8px;
@@ -19185,6 +19209,87 @@ function afficherRetour() {
     document.head.appendChild(style);
   }
 
+  function obtenirUtilisateurConnecte() {
+    try {
+      if (typeof utilisateurConnecte !== "undefined" && utilisateurConnecte) return utilisateurConnecte;
+    } catch (e) {}
+    return window.utilisateurConnecte || null;
+  }
+
+  function afficherSuiviVendeur() {
+    var bouton = document.getElementById("mgProfilSuivreVendeur");
+    if (!bouton) return;
+    var utilisateur = obtenirUtilisateurConnecte();
+    if (utilisateur && String(utilisateur.id) === String(profilVendeurCourant)) {
+      bouton.textContent = "Votre profil";
+      bouton.disabled = true;
+      bouton.classList.remove("is-following");
+      return;
+    }
+    if (!utilisateur || !utilisateur.id) {
+      bouton.textContent = "Se connecter pour suivre";
+      bouton.disabled = false;
+      bouton.classList.remove("is-following");
+      return;
+    }
+    bouton.textContent = profilVendeurEstSuivi ? "✓ Abonné" : "Suivre";
+    bouton.disabled = profilVendeurSuiviEnCours;
+    bouton.classList.toggle("is-following", profilVendeurEstSuivi);
+  }
+
+  async function chargerEtatSuiviVendeur(sellerId, token) {
+    var utilisateur = obtenirUtilisateurConnecte();
+    profilVendeurEstSuivi = false;
+    if (!utilisateur || !utilisateur.id || String(utilisateur.id) === String(sellerId)) { afficherSuiviVendeur(); return; }
+    var base = obtenirAdresseSupabase().replace(/\/+$/, "");
+    var requete = obtenirFetch();
+    var lignes = await requete(base + "/rest/v1/seller_follows?select=id&seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateur.id) + "&limit=1");
+    if (token !== profilVendeurToken || String(profilVendeurCourant) !== String(sellerId)) return;
+    profilVendeurEstSuivi = Array.isArray(lignes) && lignes.length > 0;
+    afficherSuiviVendeur();
+  }
+
+  window.mgBasculerSuiviVendeur = async function () {
+    var sellerId = profilVendeurCourant;
+    var token = profilVendeurToken;
+    var utilisateur = obtenirUtilisateurConnecte();
+    if (!sellerId || profilVendeurSuiviEnCours) return;
+    if (!utilisateur || !utilisateur.id) {
+      if (typeof window.ouvrirCompte === "function") window.ouvrirCompte();
+      else alert("Connecte-toi pour suivre ce vendeur.");
+      return;
+    }
+    if (String(utilisateur.id) === String(sellerId)) return;
+    profilVendeurSuiviEnCours = true;
+    afficherSuiviVendeur();
+    try {
+      var base = obtenirAdresseSupabase().replace(/\/+$/, "");
+      var requete = obtenirFetch();
+      var nouvelEtatSuivi = !profilVendeurEstSuivi;
+      if (!nouvelEtatSuivi) {
+        await requete(base + "/rest/v1/seller_follows?seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateur.id), { method: "DELETE" });
+      } else {
+        await requete(base + "/rest/v1/seller_follows", { method: "POST", headers: { "Prefer": "return=minimal" }, body: JSON.stringify({ seller_id: sellerId, follower_id: utilisateur.id }) });
+      }
+      if (token === profilVendeurToken && String(profilVendeurCourant) === String(sellerId)) {
+        profilVendeurEstSuivi = nouvelEtatSuivi;
+        if (profilVendeurSocialStats) {
+          profilVendeurSocialStats.followers_count = Math.max(0, Number(profilVendeurSocialStats.followers_count || 0) + (nouvelEtatSuivi ? 1 : -1));
+        }
+        var compteur = document.getElementById("mgProfilStatAbonnes");
+        if (compteur && profilVendeurSocialStats) compteur.textContent = Number(profilVendeurSocialStats.followers_count || 0).toLocaleString("fr-FR");
+      }
+    } catch (erreur) {
+      console.error("[Marché Guinée] Suivi vendeur :", erreur);
+      alert(erreur.message || "Impossible de modifier cet abonnement.");
+      try { await chargerEtatSuiviVendeur(sellerId, token); } catch (e) {}
+    } finally {
+      if (token === profilVendeurToken && String(profilVendeurCourant) === String(sellerId)) {
+        profilVendeurSuiviEnCours = false;
+        afficherSuiviVendeur();
+      }
+    }
+  };
   window.mgContacterVendeurDepuisProfil = async function (sellerId) {
     if (!sellerId) {
       alert("Le vendeur est introuvable.");
@@ -19258,6 +19363,12 @@ function afficherRetour() {
       return;
     }
 
+    var token = ++profilVendeurToken;
+    profilVendeurCourant = sellerId;
+    profilVendeurEstSuivi = false;
+    profilVendeurSuiviEnCours = false;
+    profilVendeurSocialStats = null;
+
     var modal = creerPageProfil();
     var identite = modal.querySelector("#mgProfilIdentite");
     var boutiquesListe = modal.querySelector("#mgProfilBoutiques");
@@ -19290,50 +19401,45 @@ function afficherRetour() {
       var vendeur = profils[0];
       var nom = vendeur.full_name || "Vendeur Marché Guinée";
       var photo = vendeur.photo_url || "";
+      var statsRows = await requete(base + "/rest/v1/rpc/get_public_seller_social_stats", {
+        method: "POST",
+        body: JSON.stringify({ p_seller_id: sellerId })
+      });
+      if (!Array.isArray(statsRows) || statsRows.length === 0) throw new Error("Les statistiques publiques du vendeur sont indisponibles.");
+      var socialStats = statsRows[0];
+      profilVendeurSocialStats = socialStats;
+      if (token !== profilVendeurToken || modal.style.display !== "block") return;
 
-      if (modal.style.display !== "block") return;
+      identite.innerHTML =
+        '<div class="mg-profil-entete">' +
+          (photo
+            ? '<img class="mg-profil-photo" src="' + echapper(photo) + '" alt="Photo du vendeur" onerror="this.style.display=\'none\'">'
+            : '<div class="mg-profil-photo">' + echapper(nom.trim().charAt(0).toUpperCase() || "V") + '</div>') +
+          '<div class="mg-profil-entete-info">' +
+            '<h1 class="mg-profil-nom">' + echapper(nom) + '</h1>' +
+            '<div class="mg-profil-sous-titre">Vendeur sur Marché Guinée 🇬🇳</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mg-profil-statistiques">' +
+          '<div class="mg-profil-stat mg-profil-stat-annonces"><strong>' + Number(socialStats.shops_count || 0).toLocaleString("fr-FR") + '</strong><span>Boutiques</span></div>' +
+          '<div class="mg-profil-stat mg-profil-stat-ventes"><strong id="mgProfilStatAbonnes">' + Number(socialStats.followers_count || 0).toLocaleString("fr-FR") + '</strong><span>Abonnés</span></div>' +
+          '<div class="mg-profil-stat mg-profil-stat-attente"><strong>' + Number(socialStats.following_count || 0).toLocaleString("fr-FR") + '</strong><span>Suivi</span></div>' +
+        '</div>' +
+        '<div class="mg-profil-actions">' +
+          '<button type="button" class="mg-profil-suivre" id="mgProfilSuivreVendeur">Suivre</button>' +
+          '<button type="button" class="mg-profil-contacter" id="mgProfilContacterVendeur">Envoyer un message</button>' +
+        '</div>';
 
-      identite.innerHTML = `
-        ${
-          photo
-            ? `<img class="mg-profil-photo"
-                    src="${echapper(photo)}"
-                    alt="Photo du vendeur"
-                    onerror="this.style.display='none'">`
-            : `<div class="mg-profil-photo">${
-                echapper(nom.trim().charAt(0).toUpperCase() || "V")
-              }</div>`
-        }
-        <h1 class="mg-profil-nom">${echapper(nom)}</h1>
-        <div class="mg-profil-sous-titre">
-          Vendeur sur Marché Guinée 🇬🇳
-        </div>
-        <div class="mg-profil-statistiques">
-          <div class="mg-profil-stat mg-profil-stat-annonces">
-            <strong>${Number(vendeur.listings_count || 0).toLocaleString("fr-FR")}</strong>
-            <span>Annonces</span>
-          </div>
-          <div class="mg-profil-stat mg-profil-stat-ventes">
-            <strong>${Number(vendeur.sales_count || 0).toLocaleString("fr-FR")}</strong>
-            <span>Ventes</span>
-          </div>
-          <div class="mg-profil-stat mg-profil-stat-attente">
-            <strong>${Number(vendeur.pending_count || 0).toLocaleString("fr-FR")}</strong>
-            <span>En attente</span>
-          </div>
-        </div>
-        <button type="button" class="mg-profil-contacter" id="mgProfilContacterVendeur">
-          💬 Écrire au vendeur
-        </button>
-      `;
-
+      var boutonSuivre = identite.querySelector("#mgProfilSuivreVendeur");
+      if (boutonSuivre) boutonSuivre.onclick = function () { window.mgBasculerSuiviVendeur(); };
       var boutonContacter = identite.querySelector("#mgProfilContacterVendeur");
-      if (boutonContacter) {
-        boutonContacter.onclick = function () {
-          window.mgContacterVendeurDepuisProfil(sellerId);
-        };
+      if (boutonContacter) boutonContacter.onclick = function () { window.mgContacterVendeurDepuisProfil(sellerId); };
+      try {
+        await chargerEtatSuiviVendeur(sellerId, token);
+      } catch (erreurSuivi) {
+        console.warn("[Marché Guinée] État du suivi vendeur indisponible :", erreurSuivi);
+        afficherSuiviVendeur();
       }
-
       /* Boutiques publiques du vendeur uniquement. */
       var boutiques = [];
       try {
@@ -19346,7 +19452,7 @@ function afficherRetour() {
         console.warn("[Marché Guinée] Boutiques publiques indisponibles :", erreurBoutiques);
       }
 
-      if (modal.style.display !== "block") return;
+      if (token !== profilVendeurToken || modal.style.display !== "block") return;
       if (!boutiques.length) {
         boutiquesListe.innerHTML = '<div class="mg-profil-message">Ce vendeur n’a pas encore de boutique publique.</div>';
       } else {
@@ -19381,6 +19487,8 @@ function afficherRetour() {
       }
 
     } catch (erreur) {
+  if (token !== profilVendeurToken || modal.style.display !== "block") return;
+
   console.error(
     "[Marché Guinée] Erreur détaillée du profil vendeur :",
     erreur
