@@ -1333,14 +1333,6 @@ footer{
         title="Vérifier une livraison">
         🚚
       </button>
-      <!-- BOUTON MON COMPTE -->
-      <button
-        class="mg-icon-btn"
-        onclick="ouvrirCompte()"
-        aria-label="Mon compte"
-        title="Mon compte">
-        👤
-      </button>
     </div>
   </div>
   <div class="mg-search-area">
@@ -29465,8 +29457,13 @@ window.changerStatutBoutiqueMG=async function(id,status){
 </script>
 
 <style id="mg-account-redesign-style">
-#accountModal .mg-profile-card{position:relative;padding:17px;margin-bottom:16px}
-#accountModal .mg-profile-top{align-items:center;position:relative;padding-right:44px}
+#accountModal .modal-box{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+#accountModal #accountConnected{width:100%;min-width:0;box-sizing:border-box}
+#accountModal #accountConnected .mg-profile-card{position:relative;display:block;width:100%;max-width:none;box-sizing:border-box;padding:17px;margin:0 0 16px}
+#accountModal #accountConnected .mg-profile-top{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px!important;width:100%;min-width:0;padding-right:44px;text-align:left!important}
+#accountModal #accountConnected .mg-profile-avatar{flex:0 0 70px;margin:0!important;align-self:center}
+#accountModal #accountConnected .mg-profile-info{flex:1 1 auto;min-width:0;text-align:left!important;align-items:flex-start!important}
+#accountModal #accountConnected .mg-account-shops-section{width:100%;box-sizing:border-box;margin-top:20px;padding-top:17px;border-top:1px solid #edf1ee}
 #accountModal .mg-profile-label,#accountModal .mg-profile-info #connectedPhone,#accountModal .mg-profile-status{display:none!important}
 #accountModal .mg-profile-avatar{width:70px;height:70px;min-width:70px}
 #accountModal .mg-profile-info strong{font-size:19px;font-weight:900}
@@ -29507,8 +29504,8 @@ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){retur
 function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
 function fmt(n){return Number(n||0).toLocaleString("fr-FR");}
 function supabaseBase(){
- try{if(typeof SUPABASE_URL!=="undefined"&&SUPABASE_URL)return String(SUPABASE_URL).replace(/\\/+$/,"");}catch(e){}
- return String(window.SUPABASE_URL||"").replace(/\\/+$/,"");
+ try{if(typeof SUPABASE_URL!=="undefined"&&SUPABASE_URL)return String(SUPABASE_URL).replace(/\/+$/,"");}catch(e){}
+ return String(window.SUPABASE_URL||"").replace(/\/+$/,"");
 }
 function prepareMenu(){
  var panel=el("mgAccountMenuPanel"),btn=el("mgAccountMoreBtn"),actions=document.querySelector("#accountConnected .form-actions");
