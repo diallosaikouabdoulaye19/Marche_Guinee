@@ -11473,6 +11473,11 @@ window.mgBasculerSuiviBoutique=async function(){
 window.fermerFicheBoutiqueMG=function(){
  var modal=el("mgPublicShopModal");if(modal)modal.style.display="none";
  boutiqueCourante=null;
+ if(window.mgRetourProfilApresBoutique){
+  window.mgRetourProfilApresBoutique=false;
+  var profil=document.getElementById("mgProfilVendeurModal");
+  if(profil)profil.style.display="block";
+ }
  if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
 };
 window.ouvrirFicheBoutiqueMG=async function(shopId){
@@ -11499,7 +11504,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var price=document.createElement("div");price.textContent=prix(item.price_gnf);price.style.cssText="margin-top:8px;color:#087f3f;font-size:15px;font-weight:900;";
    var city=document.createElement("div");city.textContent=item.city||"Guinée";city.style.cssText="margin-top:5px;color:#68756d;font-size:11px;";
    var open=document.createElement("button");open.type="button";open.textContent="Voir l’annonce";open.style.cssText="width:100%;margin-top:10px;padding:9px;border:0;border-radius:9px;background:#087f3f;color:#fff;font-weight:800;font-size:12px;";
-   open.addEventListener("click",function(){window.fermerFicheBoutiqueMG();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);});
+   open.addEventListener("click",function(){window.mgRetourProfilApresBoutique=false;window.fermerFicheBoutiqueMG();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);});
    card.append(title,price,city,open);list.appendChild(card);
   });
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
@@ -18628,6 +18633,22 @@ function afficherRetour() {
   `;
   document.head.appendChild(style);
 
+  window.mgOuvrirPhotoProfil = function (src) {
+    if (!src) return;
+    var viewer = document.getElementById("mgProfilPhotoViewer");
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.id = "mgProfilPhotoViewer";
+      viewer.style.cssText = "display:none;position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:24px;box-sizing:border-box;";
+      viewer.innerHTML = '<button type="button" aria-label="Fermer la photo" style="position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#17221d;font-size:30px;line-height:1;z-index:1;">×</button><img alt="Photo de profil agrandie" style="display:block;max-width:92vw;max-height:50vh;object-fit:contain;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.4);">';
+      viewer.querySelector("button").onclick = function () { viewer.style.display = "none"; };
+      viewer.addEventListener("click", function (event) { if (event.target === viewer) viewer.style.display = "none"; });
+      document.body.appendChild(viewer);
+    }
+    viewer.querySelector("img").src = src;
+    viewer.style.display = "flex";
+  };
+
   function echapper(texte) {
     if (typeof window.escapeHTML === "function") {
       return window.escapeHTML(String(texte == null ? "" : texte));
@@ -19413,7 +19434,7 @@ function afficherRetour() {
       identite.innerHTML =
         '<div class="mg-profil-entete">' +
           (photo
-            ? '<img class="mg-profil-photo" src="' + echapper(photo) + '" alt="Photo du vendeur" onerror="this.style.display=\'none\'">'
+            ? '<img class="mg-profil-photo" src="' + echapper(photo) + '" alt="Photo du vendeur" role="button" tabindex="0" aria-label="Agrandir la photo du vendeur" style="cursor:zoom-in" onclick="window.mgOuvrirPhotoProfil(this.src)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.mgOuvrirPhotoProfil(this.src)}" onerror="this.style.display=\'none\'">'
             : '<div class="mg-profil-photo">' + echapper(nom.trim().charAt(0).toUpperCase() || "V") + '</div>') +
           '<div class="mg-profil-entete-info">' +
             '<h1 class="mg-profil-nom">' + echapper(nom) + '</h1>' +
@@ -19475,10 +19496,13 @@ function afficherRetour() {
               '<div class="mg-profil-boutique-abonnes">' + Number(boutique.follower_count || 0).toLocaleString("fr-FR") + ' abonnés</div>' +
             '</div><span class="mg-profil-boutique-fleche">›</span>';
           carteBoutique.addEventListener("click", function () {
+            window.mgRetourProfilApresBoutique = true;
             modal.style.display = "none";
             if (typeof window.ouvrirFicheBoutiqueMG === "function") {
               window.ouvrirFicheBoutiqueMG(boutique.id);
             } else {
+              window.mgRetourProfilApresBoutique = false;
+              modal.style.display = "block";
               alert("La page de cette boutique n’est pas disponible pour le moment.");
             }
           });
