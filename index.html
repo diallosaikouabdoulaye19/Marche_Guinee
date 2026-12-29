@@ -11547,12 +11547,20 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
    var photo=document.createElement("div");photo.style.cssText="width:100%;height:170px;margin-bottom:10px;border-radius:10px;overflow:hidden;background:#f1f5f2;display:flex;align-items:center;justify-content:center;";
    if(imageUrl){var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="width:100%;height:100%;object-fit:cover;display:block;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);}else{photo.textContent="📦";photo.style.fontSize="42px";}
-   var title=document.createElement("strong");title.textContent=item.title||"Article";title.style.cssText="display:block;color:#183b28;font-size:13px;line-height:1.35;overflow-wrap:anywhere;";
-   var price=document.createElement("div");price.textContent=prix(item.price_gnf);price.style.cssText="margin-top:8px;color:#087f3f;font-size:15px;font-weight:900;";
-   var city=document.createElement("div");city.textContent=item.city||"Guinée";city.style.cssText="margin-top:5px;color:#68756d;font-size:11px;";
-   var open=document.createElement("button");open.type="button";open.textContent="Voir l’annonce";open.style.cssText="width:100%;margin-top:10px;padding:9px;border:0;border-radius:9px;background:#087f3f;color:#fff;font-weight:800;font-size:12px;";
-   open.addEventListener("click",function(){window.mgRetourProfilApresBoutique=false;window.fermerFicheBoutiqueMG();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);});
-   card.append(photo,title,price,city,open);list.appendChild(card);
+   var title=document.createElement("h3");title.textContent=item.title||"Article";title.style.cssText="margin:0;color:#183b28;font-size:19px;line-height:1.35;overflow-wrap:anywhere;";
+   var price=document.createElement("div");price.textContent=prix(item.price_gnf);price.style.cssText="margin-top:9px;color:#087f3f;font-size:21px;font-weight:900;";
+   var city=document.createElement("div");city.textContent="📍 "+(item.city||"Guinée")+(item.neighborhood?" · "+item.neighborhood:"");city.style.cssText="margin-top:7px;color:#68756d;font-size:13px;";
+   var badges=document.createElement("div");badges.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;";
+   if(item.condition){var condition=document.createElement("span");condition.textContent="État : "+item.condition;condition.style.cssText="padding:5px 9px;border-radius:20px;background:#eef5ef;color:#31533e;font-size:12px;font-weight:700;";badges.appendChild(condition);}
+   var description=document.createElement("p");description.textContent=item.description||"Aucune description renseignée.";description.style.cssText="margin:13px 0 0;color:#35483c;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;";
+   var meta=document.createElement("div");meta.textContent="👁️ "+(Number(item.views)||0)+" vue(s)"+(item.created_at?" · Publiée le "+new Date(item.created_at).toLocaleDateString("fr-FR"):"");meta.style.cssText="margin-top:12px;color:#78847c;font-size:11px;";
+   var actions=document.createElement("div");actions.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px;";
+   function action(label,background,handler){var b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="min-height:43px;padding:10px 7px;border:0;border-radius:9px;background:"+background+";color:#fff;font-size:13px;font-weight:800;";b.addEventListener("click",function(e){e.stopPropagation();handler();});actions.appendChild(b);}
+   action("🛒 Acheter","#087f3f",function(){ouvrirPaiement(item.id);});
+   action("💬 Contacter","#245b83",function(){ouvrirMessageVendeur(item.id);});
+   action("♡ Favoris","#a33b68",function(){if(typeof window.mgBasculerFavori==="function")window.mgBasculerFavori(item.id);});
+   action("↗ Partager","#4b5960",function(){if(typeof window.mgPartagerAnnonce==="function")window.mgPartagerAnnonce(item.id);});
+   card.append(photo,title,price,city,badges,description,meta,actions);list.appendChild(card);
   });
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
 };
