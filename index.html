@@ -29164,7 +29164,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
 <div id="mgPrivateShopModal" class="modal" style="display:none;z-index:14000;padding:0;align-items:stretch;justify-content:center;">
  <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;border-radius:0;padding:0;overflow-y:auto;background:#f6f8f6;">
   <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px 18px 18px;position:relative;">
-   <button type="button" onclick="fermerEspacePriveBoutiqueMG()" aria-label="Retour" style="position:absolute;left:12px;top:12px;border:0;background:#ffffff22;color:#fff;border-radius:11px;width:40px;height:40px;font-size:22px;">‹</button>
+   <button type="button" onclick="window.fermerEspacePriveBoutiqueMG()" aria-label="Retour" style="position:absolute;left:12px;top:12px;border:0;background:#ffffff22;color:#fff;border-radius:11px;width:40px;height:40px;font-size:22px;">‹</button>
    <div style="padding-left:46px;font-size:10px;font-weight:900;letter-spacing:1px;opacity:.85;">ESPACE PRIVÉ · VENDEUR</div>
    <h2 id="mgPrivateShopName" style="padding-left:46px;margin:6px 0;font-size:23px;">Ma boutique</h2>
    <p id="mgPrivateShopDescription" style="padding-left:46px;margin:0;font-size:12px;opacity:.9;"></p>
@@ -29172,15 +29172,15 @@ window.changerStatutBoutiqueMG=async function(id,status){
   <div style="padding:16px;">
    <div id="mgPrivateShopListingStats" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;"></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-    <button type="button" data-private-tab="listings" onclick="mgPrivateShopTab('listings')" style="padding:12px;border:0;border-radius:10px;background:#087f3f;color:#fff;font-weight:800;">📦 Annonces</button>
-    <button type="button" data-private-tab="sales" onclick="mgPrivateShopTab('sales')" style="padding:12px;border:1px solid #d8e5dc;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">🧾 Ventes</button>
+    <button type="button" data-private-tab="listings" onclick="window.mgPrivateShopTab('listings')" style="padding:12px;border:0;border-radius:10px;background:#087f3f;color:#fff;font-weight:800;">📦 Annonces</button>
+    <button type="button" data-private-tab="sales" onclick="window.mgPrivateShopTab('sales')" style="padding:12px;border:1px solid #d8e5dc;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">🧾 Ventes</button>
    </div>
    <section id="mgPrivateShopListingsPanel">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
      <h3 style="margin:0;color:#183b28;font-size:17px;">Annonces de cette boutique</h3>
-     <button type="button" onclick="mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
+     <button type="button" onclick="window.mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
     </div>
-    <button type="button" onclick="mgPrivateShopPublish()" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f3f;color:#fff;font-weight:900;margin-bottom:12px;">＋ Publier une annonce dans cette boutique</button>
+    <button type="button" onclick="window.mgPrivateShopPublish()" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f3f;color:#fff;font-weight:900;margin-bottom:12px;">＋ Publier une annonce dans cette boutique</button>
     <div id="mgPrivateShopListings" style="display:grid;gap:10px;"></div>
    </section>
    <section id="mgPrivateShopSalesPanel" style="display:none;">
@@ -29191,7 +29191,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
     </div>
     <div id="mgPrivateShopSales" style="display:grid;gap:10px;"></div>
    </section>
-   <button type="button" onclick="mgPrivateShopEditDetails()" style="width:100%;margin-top:18px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">⚙️ Modifier les informations de la boutique</button>
+   <button type="button" onclick="window.mgPrivateShopEditDetails()" style="width:100%;margin-top:18px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">⚙️ Modifier les informations de la boutique</button>
   </div>
  </div>
 </div>
@@ -29217,7 +29217,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
    current=rows[0];window.mgBoutiquePriveeCouranteId=String(current.id);
    el("mgPrivateShopName").textContent=current.commercial_name||"Ma boutique";
    el("mgPrivateShopDescription").textContent=current.description||"Gère ici uniquement les annonces et ventes de cette boutique.";
-   await loadListings();await loadSales();mgPrivateShopTab("listings");
+   await loadListings();await loadSales();window.mgPrivateShopTab("listings");
   }catch(e){console.error("Espace privé boutique :",e);el("mgPrivateShopListings").textContent=e.message||"Impossible de charger la boutique.";}
  };
  async function loadListings(){
@@ -29278,7 +29278,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
  window.mgPrivateShopTab=function(next){tab=next==="sales"?"sales":"listings";el("mgPrivateShopListingsPanel").style.display=tab==="listings"?"block":"none";el("mgPrivateShopSalesPanel").style.display=tab==="sales"?"block":"none";document.querySelectorAll("[data-private-tab]").forEach(function(b){var on=b.dataset.privateTab===tab;b.style.background=on?"#087f3f":"#fff";b.style.color=on?"#fff":"#087f3f";});};
  window.mgPrivateShopRefresh=async function(){try{await loadListings();await loadSales();}catch(e){alert(e.message||"Actualisation impossible.");}};
  window.mgPrivateShopPublish=function(){if(!current||!user())return;window.mgBoutiquePriveeCouranteId=String(current.id);var modal=el("publishModal");if(!modal){alert("Le formulaire de publication est indisponible.");return;}modal.style.display="block";};
- window.mgPrivateShopEditDetails=function(){if(!current)return;fermerEspacePriveBoutiqueMG();window.ouvrirGestionBoutiques();setTimeout(function(){var b=document.querySelector('#mgShopsList [data-edit="'+CSS.escape(String(current.id))+'"]');if(b)b.click();},150);};
+ window.mgPrivateShopEditDetails=function(){if(!current)return;window.fermerEspacePriveBoutiqueMG();window.ouvrirGestionBoutiques();setTimeout(function(){var b=document.querySelector('#mgShopsList [data-edit="'+CSS.escape(String(current.id))+'"]');if(b)b.click();},150);};
  window.fermerEspacePriveBoutiqueMG=function(){var modal=el("mgPrivateShopModal");if(modal)modal.style.display="none";window.mgBoutiquePriveeCouranteId=null;if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
 })();
 </script>
