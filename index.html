@@ -29163,32 +29163,28 @@ window.changerStatutBoutiqueMG=async function(id,status){
 <!-- ESPACE PRIVÉ DE GESTION PAR BOUTIQUE -->
 <div id="mgPrivateShopModal" class="modal" style="display:none;z-index:14000;padding:0;align-items:stretch;justify-content:center;">
  <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;border-radius:0;padding:0;overflow-y:auto;background:#f6f8f6;">
-  <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:20px 18px 18px;position:relative;">
-   <button type="button" onclick="window.fermerEspacePriveBoutiqueMG()" aria-label="Retour" style="position:absolute;left:12px;top:12px;border:0;background:#ffffff22;color:#fff;border-radius:11px;width:40px;height:40px;font-size:22px;">‹</button>
-   <div style="padding-left:46px;font-size:10px;font-weight:900;letter-spacing:1px;opacity:.85;">ESPACE PRIVÉ · VENDEUR</div>
-   <h2 id="mgPrivateShopName" style="padding-left:46px;margin:6px 0;font-size:23px;">Ma boutique</h2>
-   <p id="mgPrivateShopDescription" style="padding-left:46px;margin:0;font-size:12px;opacity:.9;"></p>
+  <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:24px 18px 25px;position:relative;text-align:center;">
+   <button type="button" onclick="window.fermerEspacePriveBoutiqueMG()" aria-label="Retour" style="position:absolute;left:14px;top:14px;border:0;background:#ffffff22;color:#fff;border-radius:13px;width:44px;height:44px;font-size:25px;">‹</button>
+   <div style="padding-top:10px;font-size:25px;font-weight:950;letter-spacing:1.5px;">MA BOUTIQUE</div>
+   <div style="width:92px;height:92px;margin:18px auto 10px;border:4px solid #ffffffd9;border-radius:50%;overflow:hidden;background:#ffffff24;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 18px #004d2633;">
+    <img id="mgPrivateShopAvatar" src="" alt="Photo de la boutique" style="display:none;width:100%;height:100%;object-fit:cover;">
+    <span id="mgPrivateShopAvatarFallback" style="font-size:35px;">🏪</span>
+   </div>
+   <h2 id="mgPrivateShopName" style="margin:0;font-size:22px;overflow-wrap:anywhere;">Ma boutique</h2>
+   <p id="mgPrivateShopDescription" style="margin:6px 0 0;font-size:12px;opacity:.9;"></p>
   </header>
   <div style="padding:16px;">
-   <div id="mgPrivateShopListingStats" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;"></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-    <button type="button" data-private-tab="listings" onclick="window.mgPrivateShopTab('listings')" style="padding:12px;border:0;border-radius:10px;background:#087f3f;color:#fff;font-weight:800;">📦 Annonces</button>
-    <button type="button" data-private-tab="sales" onclick="window.mgPrivateShopTab('sales')" style="padding:12px;border:1px solid #d8e5dc;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">🧾 Ventes</button>
-   </div>
+   <div id="mgPrivateShopListingStats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:18px;"></div>
+   <button type="button" onclick="window.mgPrivateShopPublish()" style="width:100%;padding:15px;border:0;border-radius:13px;background:#087f3f;color:#fff;font-weight:900;font-size:15px;margin-bottom:16px;box-shadow:0 4px 10px #087f3f22;">＋ Publier une annonce dans cette boutique</button>
    <section id="mgPrivateShopListingsPanel">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
      <h3 style="margin:0;color:#183b28;font-size:17px;">Annonces de cette boutique</h3>
      <button type="button" onclick="window.mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
     </div>
-    <button type="button" onclick="window.mgPrivateShopPublish()" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f3f;color:#fff;font-weight:900;margin-bottom:12px;">＋ Publier une annonce dans cette boutique</button>
     <div id="mgPrivateShopListings" style="display:grid;gap:10px;"></div>
    </section>
    <section id="mgPrivateShopSalesPanel" style="display:none;">
-    <div id="mgPrivateShopSalesStats" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-     <h3 style="margin:0;color:#183b28;font-size:17px;">Ventes de cette boutique</h3>
-     <button type="button" onclick="mgPrivateShopRefresh()" style="padding:8px 10px;border:1px solid #d4e3d8;border-radius:9px;background:#fff;color:#087f3f;font-weight:800;">↻ Actualiser</button>
-    </div>
+    <div id="mgPrivateShopSalesStats" style="display:none;"></div>
     <div id="mgPrivateShopSales" style="display:grid;gap:10px;"></div>
    </section>
    <button type="button" onclick="window.mgPrivateShopEditDetails()" style="width:100%;margin-top:18px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">⚙️ Modifier les informations de la boutique</button>
@@ -29216,7 +29212,11 @@ window.changerStatutBoutiqueMG=async function(id,status){
    if(!Array.isArray(rows)||!rows.length)throw new Error("Boutique introuvable ou accès non autorisé.");
    current=rows[0];window.mgBoutiquePriveeCouranteId=String(current.id);
    el("mgPrivateShopName").textContent=current.commercial_name||"Ma boutique";
-   el("mgPrivateShopDescription").textContent=current.description||"Gère ici uniquement les annonces et ventes de cette boutique.";
+   el("mgPrivateShopDescription").textContent=current.description||"";
+   var avatar=el("mgPrivateShopAvatar"),fallback=el("mgPrivateShopAvatarFallback"),photo=current.logo_url||current.cover_url||"";
+   if(photo){avatar.src=photo;avatar.style.display="block";fallback.style.display="none";avatar.onerror=function(){avatar.style.display="none";fallback.style.display="block";};}
+   else{avatar.removeAttribute("src");avatar.style.display="none";fallback.style.display="block";}
+   el("mgPrivateShopListingStats").innerHTML='<div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopActiveCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Actives</span></div><div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopTotalCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Annonces</span></div><div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopSaleCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Ventes</span></div>';
    await loadListings();await loadSales();window.mgPrivateShopTab("listings");
   }catch(e){console.error("Espace privé boutique :",e);el("mgPrivateShopListings").textContent=e.message||"Impossible de charger la boutique.";}
  };
@@ -29227,7 +29227,8 @@ window.changerStatutBoutiqueMG=async function(id,status){
   var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=id,title,price_gnf,status,city,created_at,is_deleted,shop_id,seller_id&shop_id=eq."+encodeURIComponent(current.id)+"&seller_id=eq."+encodeURIComponent(u.id)+"&is_deleted=eq.false&order=created_at.desc");
   rows=Array.isArray(rows)?rows:[];
   var active=rows.filter(function(x){return x.status==="active";}).length;
-  el("mgPrivateShopListingStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+rows.length+'</strong><span style="font-size:11px;color:#68756d;">Annonces</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+active+'</strong><span style="font-size:11px;color:#68756d;">Actives</span></div>';
+  el("mgPrivateShopTotalCount").textContent=rows.length;
+  el("mgPrivateShopActiveCount").textContent=active;
   if(!rows.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune annonce dans cette boutique pour le moment.</div>';return;}
   box.innerHTML=rows.map(function(a){return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="display:block;color:#1b3526;">'+esc(a.title||"Annonce")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(a.price_gnf)+'</div><div style="margin-top:4px;color:#69766e;font-size:12px;">'+esc(a.city||"Guinée")+' · '+esc(a.status==="active"?"Active":a.status==="paused"?"En pause":a.status==="sold"?"Vendue":a.status||"")+'</div><div style="display:flex;gap:8px;margin-top:10px;"><button type="button" data-mg-private-edit="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #cfe4d5;border-radius:9px;background:#f1f8f3;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-mg-private-delete="'+esc(a.id)+'" style="flex:1;padding:9px;border:1px solid #efcccc;border-radius:9px;background:#fff4f4;color:#ae2727;font-weight:800;">Supprimer</button></div></article>';}).join("");
   box.querySelectorAll("[data-mg-private-edit]").forEach(function(b){b.onclick=async function(){
@@ -29270,8 +29271,9 @@ window.changerStatutBoutiqueMG=async function(id,status){
    var amount=ownLines.length?ownLines.reduce(function(sum,line){return sum+Number(line.line_total_gnf||0);},0):Number(o.price_gnf||0);
    return Object.assign({},o,{mg_shop_amount:amount,mg_shop_items:ownLines});
   }).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""));});
-  var count=sales.length,total=sales.reduce(function(sum,o){return String(o.status||"").toLowerCase()==="cancelled"?sum:sum+Number(o.mg_shop_amount||0);},0);
-  el("mgPrivateShopSalesStats").innerHTML='<div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:21px;color:#087f3f;">'+count+'</strong><span style="font-size:11px;color:#68756d;">Commandes</span></div><div style="padding:12px;border:1px solid #e1eae4;border-radius:12px;background:#fff;"><strong style="display:block;font-size:16px;color:#087f3f;">'+money(total)+'</strong><span style="font-size:11px;color:#68756d;">Montant des commandes hors annulation</span></div>';
+  var count=sales.filter(function(o){return String(o.status||"").toLowerCase()!=="cancelled";}).length,total=sales.reduce(function(sum,o){return String(o.status||"").toLowerCase()==="cancelled"?sum:sum+Number(o.mg_shop_amount||0);},0);
+  el("mgPrivateShopSaleCount").textContent=count;
+  el("mgPrivateShopSalesStats").innerHTML='';
   if(!sales.length){box.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #d4e1d8;border-radius:12px;color:#657269;">Aucune vente enregistrée pour cette boutique.</div>';return;}
   box.innerHTML=sales.map(function(o){var itemNames=(o.mg_shop_items||[]).map(function(x){return esc(x.product_title||"Article")+" × "+Number(x.quantity||1);}).join("<br>");return '<article style="padding:13px;background:#fff;border:1px solid #e1eae4;border-radius:12px;"><strong style="color:#1b3526;">Commande '+esc(o.order_number||"")+'</strong><div style="margin-top:6px;color:#087f3f;font-weight:900;">'+money(o.mg_shop_amount)+'</div><div style="margin-top:4px;color:#68756d;font-size:12px;">'+esc(status(o.status))+'</div><div style="margin-top:4px;color:#879189;font-size:11px;">'+(itemNames||esc(o.product_title||"Commande mono-article"))+'</div></article>';}).join("");
  }
