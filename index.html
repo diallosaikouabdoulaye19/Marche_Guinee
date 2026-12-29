@@ -19241,7 +19241,7 @@ function afficherRetour() {
     var utilisateur = obtenirUtilisateurConnecte();
     profilVendeurEstSuivi = false;
     if (!utilisateur || !utilisateur.id || String(utilisateur.id) === String(sellerId)) { afficherSuiviVendeur(); return; }
-    var base = obtenirAdresseSupabase().replace(/\\/+$/, "");
+    var base = obtenirAdresseSupabase().replace(/\/+$/, "");
     var requete = obtenirFetch();
     var lignes = await requete(base + "/rest/v1/seller_follows?select=id&seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateur.id) + "&limit=1");
     if (token !== profilVendeurToken || String(profilVendeurCourant) !== String(sellerId)) return;
@@ -19263,7 +19263,7 @@ function afficherRetour() {
     profilVendeurSuiviEnCours = true;
     afficherSuiviVendeur();
     try {
-      var base = obtenirAdresseSupabase().replace(/\\/+$/, "");
+      var base = obtenirAdresseSupabase().replace(/\/+$/, "");
       var requete = obtenirFetch();
       var nouvelEtatSuivi = !profilVendeurEstSuivi;
       if (!nouvelEtatSuivi) {
