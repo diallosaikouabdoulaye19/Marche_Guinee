@@ -3440,7 +3440,7 @@ function formatHeure(date){
 }
 
 window.mgActualiserVerrouillageDefilement = function () {
-  var ids = ["accountModal", "messagesModal", "mgWelcomePage", "adminDashboardModal", "mgProfilVendeurModal", "mgPublicShopModal"];
+  var ids = ["accountModal", "messagesModal", "mgWelcomePage", "adminDashboardModal", "mgProfilVendeurModal", "mgPublicShopModal", "mgPrivateShopModal", "publishModal"];
   var verrouiller = ids.some(function (id) {
     var el = document.getElementById(id);
     return !!el && window.getComputedStyle(el).display !== "none";
@@ -4100,9 +4100,12 @@ function ouvrirVente(){
 
   }
 
-  document.getElementById(
-    "publishModal"
-  ).style.display = "block";
+  var modal = document.getElementById("publishModal");
+  if(!modal) return;
+  window.mgBoutiquePublicationContextId = null;
+  modal.style.display = "block";
+  modal.style.zIndex = "15001";
+  window.mgActualiserVerrouillageDefilement();
 
 }
 
@@ -4248,7 +4251,8 @@ async function compresserImageAnnonce(file){
 
 async function publierAnnonce(){
 
-  const shopIdPourPublication = window.mgBoutiquePriveeCouranteId || null;
+  if(window._mgPublicationEnCours) return;
+  const shopIdPourPublication = window.mgBoutiquePublicationContextId || window.mgBoutiquePriveeCouranteId || null;
 
   const messageBox =
     document.getElementById(
@@ -4327,6 +4331,10 @@ async function publierAnnonce(){
 
   }
 
+
+  window._mgPublicationEnCours = true;
+  var boutonPublication = document.querySelector('#publishModal button[onclick="publierAnnonce()"]');
+  if(boutonPublication){boutonPublication.disabled=true;boutonPublication.dataset.labelInitial=boutonPublication.textContent;boutonPublication.textContent="Publication en cours…";boutonPublication.style.opacity=".7";}
 
   messageBox.innerHTML =
     '<div class="success">' +
@@ -4523,64 +4531,50 @@ async function publierAnnonce(){
       'Annonce publiée avec succès !' +
       '</div>';
 
-    if (shopIdPourPublication) {
-      window.mgBoutiquePriveeCouranteId = null;
-      if (typeof window.mgPrivateShopRefresh === "function") {
-        await window.mgPrivateShopRefresh();
-      }
-    }
+    setTimeout(async function(){
 
+      fermerModal("publishModal");
 
-    setTimeout(
+      document.getElementById("listingTitle").value = "";
+      document.getElementById("listingDescription").value = "";
+      document.getElementById("listingPrice").value = "";
+      document.getElementById("listingNeighborhood").value = "";
+      document.getElementById("listingPhoto").value = "";
+      document.getElementById("photoPreview").classList.add("hidden");
+      document.getElementById("publishMessage").innerHTML = "";
 
-      ()=>{
-
-        fermerModal(
-          "publishModal"
-        );
-
-        document.getElementById(
-          "listingTitle"
-        ).value = "";
-
-        document.getElementById(
-          "listingDescription"
-        ).value = "";
-
-        document.getElementById(
-          "listingPrice"
-        ).value = "";
-
-        document.getElementById(
-          "listingNeighborhood"
-        ).value = "";
-
-        document.getElementById(
-          "listingPhoto"
-        ).value = "";
-
-        document.getElementById(
-          "photoPreview"
-        ).classList.add(
-          "hidden"
-        );
-
-        document.getElementById(
-          "publishMessage"
-        ).innerHTML = "";
-
+      if(shopIdPourPublication){
+        window.mgBoutiquePriveeCouranteId = String(shopIdPourPublication);
+        if(typeof window.mgPrivateShopRefresh === "function"){
+          await window.mgPrivateShopRefresh();
+        }
+      }else{
         chargerAnnonces();
+      }
 
-      },
+      window.mgBoutiquePublicationContextId = null;
+      window._mgPublicationEnCours = false;
+      if(boutonPublication){
+        boutonPublication.disabled=false;
+        boutonPublication.textContent=boutonPublication.dataset.labelInitial||"📢 Publier l'annonce";
+        boutonPublication.style.opacity="";
+        delete boutonPublication.dataset.labelInitial;
+      }
+      window.mgActualiserVerrouillageDefilement();
 
-      700
-
-    );
+    },700);
 
 
   }catch(error){
 
     console.error(error);
+    window._mgPublicationEnCours = false;
+    if(boutonPublication){
+      boutonPublication.disabled=false;
+      boutonPublication.textContent=boutonPublication.dataset.labelInitial||"📢 Publier l'annonce";
+      boutonPublication.style.opacity="";
+      delete boutonPublication.dataset.labelInitial;
+    }
 
     messageBox.innerHTML =
       '<div class="error">' +
@@ -29279,9 +29273,9 @@ window.changerStatutBoutiqueMG=async function(id,status){
  }
  window.mgPrivateShopTab=function(next){tab=next==="sales"?"sales":"listings";el("mgPrivateShopListingsPanel").style.display=tab==="listings"?"block":"none";el("mgPrivateShopSalesPanel").style.display=tab==="sales"?"block":"none";document.querySelectorAll("[data-private-tab]").forEach(function(b){var on=b.dataset.privateTab===tab;b.style.background=on?"#087f3f":"#fff";b.style.color=on?"#fff":"#087f3f";});};
  window.mgPrivateShopRefresh=async function(){try{await loadListings();await loadSales();}catch(e){alert(e.message||"Actualisation impossible.");}};
- window.mgPrivateShopPublish=function(){if(!current||!user())return;window.mgBoutiquePriveeCouranteId=String(current.id);var modal=el("publishModal");if(!modal){alert("Le formulaire de publication est indisponible.");return;}modal.style.display="block";};
+ window.mgPrivateShopPublish=function(){if(!current||!user()||window._mgPublicationEnCours)return;var modal=el("publishModal");if(!modal){alert("Le formulaire de publication est indisponible.");return;}window.mgBoutiquePriveeCouranteId=String(current.id);window.mgBoutiquePublicationContextId=String(current.id);modal.style.display="block";modal.style.zIndex="15001";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
  window.mgPrivateShopEditDetails=function(){if(!current)return;window.fermerEspacePriveBoutiqueMG();window.ouvrirGestionBoutiques();setTimeout(function(){var b=document.querySelector('#mgShopsList [data-edit="'+CSS.escape(String(current.id))+'"]');if(b)b.click();},150);};
- window.fermerEspacePriveBoutiqueMG=function(){var modal=el("mgPrivateShopModal");if(modal)modal.style.display="none";window.mgBoutiquePriveeCouranteId=null;if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
+ window.fermerEspacePriveBoutiqueMG=function(){var publication=el("publishModal");if(publication&&window.getComputedStyle(publication).display!=="none")return;var modal=el("mgPrivateShopModal");if(modal)modal.style.display="none";window.mgBoutiquePriveeCouranteId=null;window.mgBoutiquePublicationContextId=null;if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
 })();
 </script>
 
