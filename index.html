@@ -19487,6 +19487,8 @@ function afficherRetour() {
       }
 
     } catch (erreur) {
+  if (token !== profilVendeurToken || modal.style.display !== "block") return;
+
   console.error(
     "[Marché Guinée] Erreur détaillée du profil vendeur :",
     erreur
