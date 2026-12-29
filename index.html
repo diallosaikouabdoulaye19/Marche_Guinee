@@ -11498,12 +11498,12 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
  name.textContent="Chargement de la boutique...";desc.textContent="";stats.textContent="Chargement...";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
-  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&limit=1");
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
   boutiqueCourante=shops[0];
   name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
   try{await actualiserEtatSuivi();}catch(e){console.warn("État abonnement non disponible :",e);afficherSuivi();}
-  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.active&order=created_at.desc&limit=100");
+  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.active&is_deleted=eq.false&order=created_at.desc&limit=100");
   var active=Array.isArray(rows)?rows:[];
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
@@ -29082,7 +29082,7 @@ window.chargerBoutiquesMG=async function(){
  var u=user();if(!u){msg("Session utilisateur introuvable.",true);return;}
  el("mgShopsList").innerHTML='<div style="padding:18px;text-align:center;">Chargement...</div>';
  try{
-  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,status,created_at&owner_id=eq."+encodeURIComponent(u.id)+"&order=created_at.desc");
+  var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,commercial_name,description,status,created_at&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc");
   shops=Array.isArray(rows)?rows:[];render();
  }catch(e){console.error(e);el("mgShopsList").innerHTML='<div style="padding:15px;background:#fff;border-radius:12px;color:#a32626;">Chargement impossible : '+escapeHTML(e.message||"Erreur")+'</div>';}
 };
@@ -29091,10 +29091,11 @@ function render(){
  if(!shops.length){list.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #cbd9cf;border-radius:13px;color:#66736a;">Tu n’as pas encore créé de boutique.</div>';return;}
  list.innerHTML=shops.map(function(s){
   var st=s.status||"draft",label=st==="published"?"Publiée":st==="paused"?"En pause":"Brouillon",next=st==="published"?"paused":"published",action=next==="paused"?"Mettre en pause":"Publier";
-  return '<article style="background:#fff;border:1px solid #e2eae4;border-radius:14px;padding:14px;"><div style="display:flex;justify-content:space-between;gap:10px;"><div><strong style="color:#1e3326;font-size:15px;">'+escapeHTML(s.commercial_name)+'</strong><div style="margin-top:7px;font-size:11px;font-weight:800;color:#087f3f;">'+label+'</div></div><span>🏪</span></div>'+(s.description?'<p style="font-size:12px;color:#657269;white-space:pre-wrap;">'+escapeHTML(s.description)+'</p>':'')+'<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" data-edit="'+escapeHTML(s.id)+'" style="flex:1;padding:10px;border:1px solid #d6e8dc;border-radius:10px;background:#edf8f0;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-status="'+escapeHTML(s.id)+'" data-next="'+next+'" style="flex:1;padding:10px;border:0;border-radius:10px;background:'+(next==="published"?'#087f3f':'#fff3dc')+';color:'+(next==="published"?'#fff':'#805b12')+';font-weight:800;">'+action+'</button></div></article>';
+  return '<article style="background:#fff;border:1px solid #e2eae4;border-radius:14px;padding:14px;"><div style="display:flex;justify-content:space-between;gap:10px;"><div><strong style="color:#1e3326;font-size:15px;">'+escapeHTML(s.commercial_name)+'</strong><div style="margin-top:7px;font-size:11px;font-weight:800;color:#087f3f;">'+label+'</div></div><span>🏪</span></div>'+(s.description?'<p style="font-size:12px;color:#657269;white-space:pre-wrap;">'+escapeHTML(s.description)+'</p>':'')+'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button type="button" data-edit="'+escapeHTML(s.id)+'" style="flex:1;min-width:80px;padding:10px;border:1px solid #d6e8dc;border-radius:10px;background:#edf8f0;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-status="'+escapeHTML(s.id)+'" data-next="'+next+'" style="flex:1;min-width:80px;padding:10px;border:0;border-radius:10px;background:'+(next==="published"?'#087f3f':'#fff3dc')+';color:'+(next==="published"?'#fff':'#805b12')+';font-weight:800;">'+action+'</button><button type="button" data-delete-shop="'+escapeHTML(s.id)+'" style="width:100%;padding:10px;border:1px solid #f0caca;border-radius:10px;background:#fff3f3;color:#b42323;font-weight:800;">🗑️ Supprimer la boutique</button></div></article>';
  }).join("");
  list.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){var s=shops.find(function(x){return x.id===b.dataset.edit;});if(!s)return;el("mgShopEditId").value=s.id;el("mgShopName").value=s.commercial_name||"";el("mgShopDescription").value=s.description||"";el("mgShopFormTitle").textContent="Modifier la boutique";el("mgShopSave").textContent="Enregistrer les modifications";el("mgShopCancel").style.display="block";el("mgShopName").focus();};});
  list.querySelectorAll("[data-status]").forEach(function(b){b.onclick=function(){window.changerStatutBoutiqueMG(b.dataset.status,b.dataset.next);};});
+ list.querySelectorAll("[data-delete-shop]").forEach(function(b){b.onclick=function(){window.supprimerBoutiqueMG(b.dataset.deleteShop);};});
 }
 window.annulerEditionBoutiqueMG=function(){
  if(!el("mgShopEditId"))return;el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopSave").textContent="Créer la boutique";el("mgShopCancel").style.display="none";msg("");
@@ -29112,6 +29113,22 @@ window.enregistrerBoutiqueMG=async function(){
   await window.chargerBoutiquesMG();
  }catch(e){console.error(e);msg(e.message||"Impossible d’enregistrer cette boutique.",true);}
  finally{busy=false;el("mgShopSave").disabled=false;el("mgShopSave").textContent=el("mgShopEditId").value?"Enregistrer les modifications":"Créer la boutique";}
+};
+window.supprimerBoutiqueMG=async function(id){
+ if(busy)return;
+ var s=shops.find(function(x){return String(x.id)===String(id);}),u=user();
+ if(!s||!u)return;
+ if(!confirm("Supprimer définitivement la boutique « "+s.commercial_name+" » ? Si une annonce est liée à une commande ou transaction en cours, la suppression sera refusée. L’historique des ventes et paiements sera conservé."))return;
+ busy=true;
+ try{
+  var result=await supabaseFetch(SUPABASE_URL+"/rest/v1/rpc/supprimer_ma_boutique",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_shop_id:id})});
+  if(result&&result.success===false)throw new Error(result.message||"Suppression refusée.");
+  msg("Boutique retirée. Les historiques sont conservés.");
+  await window.chargerBoutiquesMG();
+  if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();
+  if(typeof window.chargerMesAnnonces==="function")await window.chargerMesAnnonces();
+ }catch(e){console.error("Suppression boutique :",e);msg(e.message||"Impossible de supprimer cette boutique.",true);}
+ finally{busy=false;}
 };
 window.changerStatutBoutiqueMG=async function(id,status){
  if(busy)return;var s=shops.find(function(x){return x.id===id;}),u=user();if(!s||!u)return;
@@ -29387,7 +29404,7 @@ async function loadShops(u){
  list.innerHTML='<div class="mg-account-shops-loading">Chargement de tes boutiques...</div>';
  try{
   var base=supabaseBase();
-  var rows=await window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&order=created_at.desc");
+  var rows=await window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc");
   if(!user()||String(user().id)!==String(u.id))return;
   rows=Array.isArray(rows)?rows:[];
   if(!rows.length){list.innerHTML='<div class="mg-account-shops-loading">Tu n’as pas encore de boutique. Crée ta première boutique ici.</div>';return;}
