@@ -29552,12 +29552,24 @@ async function loadShops(u){
  }catch(e){console.error("[Marché Guinée] Chargement des boutiques du compte:",e);list.innerHTML='<div class="mg-account-shops-loading">Impossible de charger tes boutiques pour le moment.</div>';}
 }
 async function shareProfile(){
- var u=user();if(!u){alert("Connecte-toi pour partager ton profil.");return;}
- var link=new URL(window.location.href);link.search="";link.hash="";link.searchParams.set("vendeur",u.id);
- var title=(u.fullName||u.full_name||"Mon profil")+" — Marché Guinée 🇬🇳",shareText="Découvre mon profil et mes boutiques sur Marché Guinée 🇬🇳";
- if(navigator.share){try{await navigator.share({title:title,text:shareText,url:link.toString()});return;}catch(e){if(e&&e.name==="AbortError")return;}}
- try{await navigator.clipboard.writeText(link.toString());alert("Lien de ton profil copié. Tu peux le partager.");}
- catch(e){window.prompt("Copie le lien de ton profil :",link.toString());}
+ var u=user();
+ if(!u||!u.id){alert("Connecte-toi pour partager ton profil.");return;}
+ var link=new URL("https://diallosaikouabdoulaye19.github.io/Marche_Guinee/");
+ link.searchParams.set("vendeur",String(u.id));
+ var url=link.toString();
+ var title=(u.fullName||u.full_name||"Mon profil")+" — Marché Guinée 🇬🇳";
+ var shareText="Découvre mon profil et mes boutiques sur Marché Guinée 🇬🇳";
+ if(navigator.share){
+  try{await navigator.share({title:title,text:shareText,url:url});return;}
+  catch(e){if(e&&e.name==="AbortError")return;}
+ }
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Presse-papiers indisponible");
+  await navigator.clipboard.writeText(url);
+  alert("Lien de ton profil copié. Tu peux le partager.");
+ }catch(e){
+  window.prompt("Copie le lien de ton profil :",url);
+ }
 }
 function init(){
  prepareMenu();
