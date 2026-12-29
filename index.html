@@ -1808,8 +1808,6 @@ footer{
     </div>
   </div>
 
-  <button type="button" class="mg-account-more-btn" id="mgAccountMoreBtn" aria-label="Ouvrir le menu du compte" aria-expanded="false">•••</button>
-
   <div class="mg-account-stats" aria-label="Statistiques du profil">
     <div><strong id="mgAccountPublishedCount">—</strong><span>Publiés</span></div>
     <div><strong id="mgAccountFollowersCount">—</strong><span>Abonnés</span></div>
@@ -1820,8 +1818,6 @@ footer{
     <button type="button" class="mg-profile-edit-btn" onclick="ouvrirModificationProfil()">✏️ Modifier profil</button>
     <button type="button" class="mg-profile-shops-btn" id="mgAccountShareProfileBtn">↗️ Partager profil</button>
   </div>
-
-    <div id="mgAccountMenuPanel" class="mg-account-menu-panel" hidden aria-label="Rubriques du compte"></div>
 
 <section class="mg-account-shops-section">
     <h3>Mes boutiques</h3>
@@ -29467,6 +29463,14 @@ window.changerStatutBoutiqueMG=async function(id,status){
 })();
 </script>
 
+
+<style id="mg-account-full-width-layout">
+#accountModal:has(#accountConnected:not(.hidden)){padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+#accountModal:has(#accountConnected:not(.hidden)) > .modal-box{width:100%!important;max-width:none!important;min-height:100vh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-x:hidden!important;overflow-y:auto!important}
+#accountModal #accountConnected{width:100%!important;max-width:none!important;min-width:0!important;padding:0 16px 24px!important;box-sizing:border-box!important}
+#accountModal #accountConnected .mg-profile-card{display:block!important;width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}
+#accountModal #accountConnected .form-actions{display:flex!important;flex-direction:column!important;width:100%!important;box-sizing:border-box!important}
+</style>
 <style id="mg-account-redesign-style">
 #accountModal .modal-box{width:100%!important;max-width:620px!important;box-sizing:border-box!important}
 #accountModal #accountConnected{width:100%;min-width:0;box-sizing:border-box}
@@ -29478,7 +29482,6 @@ window.changerStatutBoutiqueMG=async function(id,status){
 #accountModal .mg-profile-label,#accountModal .mg-profile-info #connectedPhone,#accountModal .mg-profile-status{display:none!important}
 #accountModal .mg-profile-avatar{width:70px;height:70px;min-width:70px}
 #accountModal .mg-profile-info strong{font-size:19px;font-weight:900}
-#accountModal .mg-account-more-btn{position:absolute;right:0;top:0;width:40px;height:40px;border:0;border-radius:50%;background:#f0f5f1;color:#183b28;font-size:23px;font-weight:900;letter-spacing:1px;line-height:1}
 #accountModal .mg-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:17px 0 14px;text-align:center}
 #accountModal .mg-account-stats>div{display:flex;flex-direction:column;gap:3px;min-width:0}
 #accountModal .mg-account-stats strong{font-size:19px;font-weight:900;color:#17221d}
@@ -29497,12 +29500,6 @@ window.changerStatutBoutiqueMG=async function(id,status){
 #accountModal .mg-account-shop-status{display:inline-block;margin-top:6px;font-size:10px;font-weight:800;color:#087f3f}
 #accountModal .mg-account-shops-loading{padding:18px;text-align:center;color:#78847c;font-size:13px}
 #accountModal .mg-account-add-shop-btn{width:100%;min-height:48px;margin-top:12px;border:1.5px dashed #159451;border-radius:13px;background:#f2faf4;color:#087f3f;font-weight:900;font-size:14px}
-#accountModal .mg-account-menu-panel{position:relative;margin-top:14px;padding:10px;background:#f7faf8;border:1px solid #e2ebe5;border-radius:15px}
-#accountModal .mg-account-menu-panel[hidden]{display:none!important}
-#accountModal .mg-account-menu-panel .form-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important}
-#accountModal .mg-account-menu-panel .mg-account-menu-row{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:48px!important;padding:10px 12px!important;border:1px solid #e6ede8!important;border-radius:11px!important;background:#fff!important;color:#20362a!important;text-align:left!important;grid-column:auto!important}
-#accountModal .mg-account-menu-panel .mg-account-menu-row .mg-menu-label{flex:1;text-align:left}
-#accountModal .mg-account-menu-panel .mg-account-logout{margin-top:6px;border-color:#f0d7d7!important;color:#b42318!important;background:#fff8f8!important}
 @media(max-width:380px){#accountModal .mg-profile-card{padding:15px!important}#accountModal .mg-account-shop-image{width:56px;height:56px;min-width:56px}}
 </style>
 <script id="mg-account-redesign">
@@ -29517,15 +29514,6 @@ function fmt(n){return Number(n||0).toLocaleString("fr-FR");}
 function supabaseBase(){
  try{if(typeof SUPABASE_URL!=="undefined"&&SUPABASE_URL)return String(SUPABASE_URL).replace(/\/+$/,"");}catch(e){}
  return String(window.SUPABASE_URL||"").replace(/\/+$/,"");
-}
-function prepareMenu(){
- var panel=el("mgAccountMenuPanel"),btn=el("mgAccountMoreBtn"),actions=document.querySelector("#accountConnected .form-actions");
- if(!panel||!btn||!actions)return;
- if(actions.parentNode!==panel)panel.appendChild(actions);
- if(btn.dataset.bound)return;btn.dataset.bound="1";
- btn.addEventListener("click",function(){
-  var open=panel.hidden;panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
- });
 }
 async function loadStats(u){
  var base=supabaseBase();
@@ -29583,7 +29571,6 @@ async function shareProfile(){
  }
 }
 function init(){
- prepareMenu();
  var share=el("mgAccountShareProfileBtn");if(share&&!share.dataset.bound){share.dataset.bound="1";share.addEventListener("click",shareProfile);}
  var modal=el("accountModal"),connected=el("accountConnected"),shopModal=el("mgShopsModal"),u=user();
  var visible=!!(modal&&modal.style.display!=="none"&&connected&&!connected.classList.contains("hidden")&&u);
