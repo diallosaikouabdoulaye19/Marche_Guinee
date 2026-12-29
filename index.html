@@ -1803,28 +1803,27 @@ footer{
         🇬🇳 Membre de Marché Guinée
       </span>
 
+      <button type="button" class="mg-account-more-btn" id="mgAccountMoreBtn" aria-label="Ouvrir le menu du compte" aria-expanded="false">•••</button>
     </div>
 
+  <div class="mg-account-stats" aria-label="Statistiques du profil">
+    <div><strong id="mgAccountPublishedCount">—</strong><span>Publiés</span></div>
+    <div><strong id="mgAccountFollowersCount">—</strong><span>Abonnés</span></div>
+    <div><strong id="mgAccountFollowingCount">—</strong><span>Suivi</span></div>
   </div>
 
   <div class="mg-profile-actions">
-    <button
-      type="button"
-      class="mg-profile-edit-btn"
-      onclick="ouvrirModificationProfil()"
-    >
-      ✏️ Modifier mon profil
-    </button>
-
-    <button
-      type="button"
-      class="mg-profile-shops-btn"
-      onclick="ouvrirGestionBoutiques()"
-    >
-      🏪 Mes boutiques
-    </button>
+    <button type="button" class="mg-profile-edit-btn" onclick="ouvrirModificationProfil()">✏️ Modifier profil</button>
+    <button type="button" class="mg-profile-shops-btn" id="mgAccountShareProfileBtn">↗️ Partager profil</button>
   </div>
 
+  <section class="mg-account-shops-section">
+    <h3>Mes boutiques</h3>
+    <div id="mgAccountShopsList" class="mg-account-shops-list"><div class="mg-account-shops-loading">Chargement de tes boutiques...</div></div>
+    <button type="button" class="mg-account-add-shop-btn" onclick="ouvrirGestionBoutiques()">＋ Ajouter une boutique</button>
+  </section>
+
+  <div id="mgAccountMenuPanel" class="mg-account-menu-panel" hidden aria-label="Rubriques du compte"></div>
 </div>
 
 <style>
@@ -12955,7 +12954,135 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   <!-- =========================================================
      🔔 NOTIFICATIONS — MARCHÉ GUINÉE
-     À COLLER JUSTE AVANT </body>
+     À COLLER JUSTE AVANT 
+<style id="mg-account-redesign-style">
+#accountModal .mg-profile-card{position:relative;padding:17px;margin-bottom:16px}
+#accountModal .mg-profile-top{align-items:center;position:relative;padding-right:44px}
+#accountModal .mg-profile-label,#accountModal .mg-profile-info #connectedPhone,#accountModal .mg-profile-status{display:none!important}
+#accountModal .mg-profile-avatar{width:70px;height:70px;min-width:70px}
+#accountModal .mg-profile-info strong{font-size:19px;font-weight:900}
+#accountModal .mg-account-more-btn{position:absolute;right:0;top:0;width:40px;height:40px;border:0;border-radius:50%;background:#f0f5f1;color:#183b28;font-size:23px;font-weight:900;letter-spacing:1px;line-height:1}
+#accountModal .mg-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:17px 0 14px;text-align:center}
+#accountModal .mg-account-stats>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#accountModal .mg-account-stats strong{font-size:19px;font-weight:900;color:#17221d}
+#accountModal .mg-account-stats span{font-size:12px;color:#69756e}
+#accountModal .mg-profile-actions{gap:9px;margin-top:0}
+#accountModal .mg-profile-edit-btn,#accountModal .mg-profile-shops-btn{min-height:46px;border-radius:12px;font-size:13px}
+#accountModal .mg-account-shops-section{margin-top:20px}
+#accountModal .mg-account-shops-section h3{font-size:17px;font-weight:900;color:#172d20;margin:0 0 12px}
+#accountModal .mg-account-shops-list{display:grid;gap:10px}
+#accountModal .mg-account-shop-card{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e4ebe6;border-radius:15px;text-align:left;width:100%;color:#17221d}
+#accountModal .mg-account-shop-image{width:62px;height:62px;min-width:62px;border-radius:12px;object-fit:cover;background:#edf5ef;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+#accountModal .mg-account-shop-image img{width:100%;height:100%;object-fit:cover}
+#accountModal .mg-account-shop-copy{min-width:0;flex:1}
+#accountModal .mg-account-shop-name{display:block;font-size:14px;font-weight:900;overflow-wrap:anywhere}
+#accountModal .mg-account-shop-meta{display:block;margin-top:5px;color:#718078;font-size:11px}
+#accountModal .mg-account-shop-status{display:inline-block;margin-top:6px;font-size:10px;font-weight:800;color:#087f3f}
+#accountModal .mg-account-shops-loading{padding:18px;text-align:center;color:#78847c;font-size:13px}
+#accountModal .mg-account-add-shop-btn{width:100%;min-height:48px;margin-top:12px;border:1.5px dashed #159451;border-radius:13px;background:#f2faf4;color:#087f3f;font-weight:900;font-size:14px}
+#accountModal .mg-account-menu-panel{position:relative;margin-top:14px;padding:10px;background:#f7faf8;border:1px solid #e2ebe5;border-radius:15px}
+#accountModal .mg-account-menu-panel[hidden]{display:none!important}
+#accountModal .mg-account-menu-panel .form-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important}
+#accountModal .mg-account-menu-panel .mg-account-menu-row{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:48px!important;padding:10px 12px!important;border:1px solid #e6ede8!important;border-radius:11px!important;background:#fff!important;color:#20362a!important;text-align:left!important;grid-column:auto!important}
+#accountModal .mg-account-menu-panel .mg-account-menu-row .mg-menu-label{flex:1;text-align:left}
+#accountModal .mg-account-menu-panel .mg-account-logout{margin-top:6px;border-color:#f0d7d7!important;color:#b42318!important;background:#fff8f8!important}
+@media(max-width:380px){#accountModal .mg-profile-card{padding:15px!important}#accountModal .mg-account-shop-image{width:56px;height:56px;min-width:56px}}
+</style>
+<script id="mg-account-redesign">
+(function(){
+"use strict";
+if(window.mgAccountRedesignInstalled)return;window.mgAccountRedesignInstalled=true;
+var refreshTimer=null;
+function el(id){return document.getElementById(id);}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function user(){return window.utilisateurConnecte&&window.utilisateurConnecte.id?window.utilisateurConnecte:null;}
+function fmt(n){return Number(n||0).toLocaleString("fr-FR");}
+function prepareMenu(){
+ var card=document.querySelector("#accountConnected .mg-profile-card");
+ var panel=el("mgAccountMenuPanel"),btn=el("mgAccountMoreBtn"),actions=document.querySelector("#accountConnected .form-actions");
+ if(!card||!panel||!btn||!actions)return;
+ if(actions.parentNode!==panel)panel.appendChild(actions);
+ btn.onclick=function(){
+  var open=panel.hidden;panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
+ };
+}
+async function loadStats(){
+ var u=user();if(!u)return;
+ var base=String(window.SUPABASE_URL||"").replace(/\/+$/,"");
+ if(!base||typeof window.supabaseFetch!=="function")return;
+ var requests=[
+  window.supabaseFetch(base+"/rest/v1/listings?select=id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active"),
+  window.supabaseFetch(base+"/rest/v1/seller_follows?select=id&seller_id=eq."+encodeURIComponent(u.id)),
+  window.supabaseFetch(base+"/rest/v1/seller_follows?select=id&follower_id=eq."+encodeURIComponent(u.id))
+ ];
+ try{
+  var results=await Promise.all(requests);
+  if(!user()||String(user().id)!==String(u.id))return;
+  el("mgAccountPublishedCount").textContent=fmt(Array.isArray(results[0])?results[0].length:0);
+  el("mgAccountFollowersCount").textContent=fmt(Array.isArray(results[1])?results[1].length:0);
+  el("mgAccountFollowingCount").textContent=fmt(Array.isArray(results[2])?results[2].length:0);
+ }catch(e){console.warn("[Marché Guinée] Statistiques Mon compte indisponibles:",e);}
+}
+async function loadShops(){
+ var u=user(),list=el("mgAccountShopsList");if(!u||!list)return;
+ list.innerHTML='<div class="mg-account-shops-loading">Chargement de tes boutiques...</div>';
+ try{
+  var base=String(window.SUPABASE_URL||"").replace(/\/+$/,"");
+  var rows=await window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&order=created_at.desc");
+  if(!user()||String(user().id)!==String(u.id))return;
+  rows=Array.isArray(rows)?rows:[];
+  if(!rows.length){list.innerHTML='<div class="mg-account-shops-loading">Tu n’as pas encore de boutique. Crée ta première boutique ici.</div>';return;}
+  list.innerHTML=rows.map(function(s){
+   var photo=s.logo_url||s.cover_url||"",status=s.status==="published"?"Publiée":s.status==="paused"?"En pause":"Brouillon";
+   return '<button type="button" class="mg-account-shop-card" data-account-shop="'+esc(s.id)+'"><span class="mg-account-shop-image">'+(photo?'<img src="'+esc(photo)+'" alt="">':"🏪")+'</span><span class="mg-account-shop-copy"><span class="mg-account-shop-name">'+esc(s.commercial_name||"Boutique")+'</span><span class="mg-account-shop-meta">'+fmt(s.follower_count)+' abonnés</span><span class="mg-account-shop-status">'+status+'</span></span><span aria-hidden="true">›</span></button>';
+  }).join("");
+  list.querySelectorAll("[data-account-shop]").forEach(function(b){b.addEventListener("click",function(){
+   var id=b.getAttribute("data-account-shop");
+   var shop=rows.find(function(x){return String(x.id)===String(id);});
+   if(shop&&shop.status==="published"&&typeof window.ouvrirFicheBoutiqueMG==="function"){window.ouvrirFicheBoutiqueMG(id);}
+   else if(typeof window.ouvrirGestionBoutiques==="function"){window.ouvrirGestionBoutiques();}
+  });});
+ }catch(e){console.error("[Marché Guinée] Chargement des boutiques du compte:",e);list.innerHTML='<div class="mg-account-shops-loading">Impossible de charger tes boutiques pour le moment.</div>';}
+}
+async function shareProfile(){
+ var u=user();if(!u){alert("Connecte-toi pour partager ton profil.");return;}
+ var link=new URL(window.location.href);link.search="";link.hash="";link.searchParams.set("vendeur",u.id);
+ var title=(u.fullName||"Mon profil")+" — Marché Guinée 🇬🇳";
+ var text="Découvre mon profil et mes boutiques sur Marché Guinée 🇬🇳";
+ if(navigator.share){try{await navigator.share({title:title,text:text,url:link.toString()});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+ try{await navigator.clipboard.writeText(link.toString());alert("Lien de ton profil copié. Tu peux le partager.");}
+ catch(e){window.prompt("Copie le lien de ton profil :",link.toString());}
+}
+function init(){
+ prepareMenu();
+ var share=el("mgAccountShareProfileBtn");if(share&&!share.dataset.bound){share.dataset.bound="1";share.addEventListener("click",shareProfile);}
+ var modal=el("accountModal");
+ if(modal&&modal.style.display==="block"){loadStats();loadShops();}
+}
+var observer=new MutationObserver(function(){
+ init();
+ var modal=el("accountModal");
+ if(modal&&modal.style.display==="block"){
+  if(!refreshTimer){loadStats();loadShops();refreshTimer=window.setTimeout(function(){refreshTimer=null;},800);}
+ }
+});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]});
+var deepLink=new URLSearchParams(window.location.search).get("vendeur");
+if(deepLink){
+ var tries=0,interval=window.setInterval(function(){
+  tries++;
+  if(typeof window.mgOuvrirProfilVendeur==="function"){
+   window.clearInterval(interval);
+   var welcome=el("mgWelcomePage");if(welcome)welcome.style.display="none";
+   window.mgOuvrirProfilVendeur(deepLink);
+  }else if(tries>=75)window.clearInterval(interval);
+ },400);
+}
+})();
+</script>
+
+</body>
 ========================================================= -->
 
 <style>
