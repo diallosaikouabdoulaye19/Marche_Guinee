@@ -11567,9 +11567,8 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
    var photo=document.createElement("div");photo.className="mg-public-listing-photo";
    if(imageUrl){
-    var bg=document.createElement("img");bg.className="mg-public-listing-photo-bg";bg.src=imageUrl;bg.alt="";bg.setAttribute("aria-hidden","true");
     var img=document.createElement("img");img.className="mg-public-listing-photo-main";img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.onerror=function(){photo.textContent="📦";};
-    photo.append(bg,img);
+    photo.appendChild(img);
     photo.setAttribute("role","button");photo.setAttribute("aria-label","Agrandir la photo");
     photo.addEventListener("click",function(event){event.stopPropagation();var overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;";var large=document.createElement("img");large.src=imageUrl;large.alt=img.alt;large.style.cssText="display:block;width:100%;max-width:900px;max-height:85vh;object-fit:contain;border-radius:12px;";var close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Fermer la photo");close.style.cssText="position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173b28;font-size:25px;font-weight:800;";function fermer(){overlay.remove();document.removeEventListener("keydown",escapePhoto);}function escapePhoto(e){if(e.key==="Escape")fermer();}close.addEventListener("click",fermer);overlay.addEventListener("click",function(e){if(e.target===overlay)fermer();});overlay.appendChild(large);overlay.appendChild(close);document.body.appendChild(overlay);document.addEventListener("keydown",escapePhoto);});
    }else{photo.textContent="📦";}
@@ -13298,6 +13297,14 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
  padding:0 1px!important;font-size:clamp(9px,3.1cqw,24px)!important;white-space:nowrap!important;
  border-radius:8px!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
+</style>
+<style id="mg-public-shop-full-width-clean-photo">
+#mgPublicShopListings{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;}
+#mgPublicShopListings>.mg-public-shop-post{display:flex!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;border-radius:20px!important;}
+#mgPublicShopListings .partie-2{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;aspect-ratio:752/360!important;height:auto!important;overflow:hidden!important;background:#fff!important;}
+#mgPublicShopListings .partie-2 .mg-public-listing-photo{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;}
+#mgPublicShopListings .mg-public-listing-photo-bg{display:none!important;filter:none!important;}
+#mgPublicShopListings .partie-2 .mg-public-listing-photo-main{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}
 </style>
 
 
@@ -29404,7 +29411,7 @@ try {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
         <h3 style="margin:0;color:#183b28;font-size:18px;">Les annonces de cette boutique</h3>
       </div>
-      <div id="mgPublicShopListings" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <div id="mgPublicShopListings" style="display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:100%;min-width:0;">
         <div class="empty">Chargement des annonces...</div>
       </div>
     </div>
