@@ -11549,7 +11549,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var photo=document.createElement("div");photo.className="mg-public-listing-photo";
    photo.style.cssText="width:100%;height:88px;margin-bottom:14px;border-radius:12px;overflow:hidden;background:#f1f5f2;display:flex;align-items:center;justify-content:center;cursor:pointer;";
    if(imageUrl){
-    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="width:100%;height:100%;object-fit:cover;object-position:center 35%;display:block;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
+    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:#f1f5f2;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
     photo.setAttribute("role","button");photo.setAttribute("aria-label","Agrandir la photo");
     photo.addEventListener("click",function(event){event.stopPropagation();var overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;";var large=document.createElement("img");large.src=imageUrl;large.alt=img.alt;large.style.cssText="display:block;width:100%;max-width:900px;max-height:50vh;object-fit:contain;border-radius:12px;";var close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Fermer la photo");close.style.cssText="position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173b28;font-size:25px;font-weight:800;";function fermer(){overlay.remove();document.removeEventListener("keydown",escapePhoto);}function escapePhoto(e){if(e.key==="Escape")fermer();}close.addEventListener("click",fermer);overlay.addEventListener("click",function(e){if(e.target===overlay)fermer();});overlay.appendChild(large);overlay.appendChild(close);document.body.appendChild(overlay);document.addEventListener("keydown",escapePhoto);});
    }else{photo.textContent="📦";photo.style.fontSize="48px";}
@@ -13053,8 +13053,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 #mgPublicShopListings .mg-public-listing-photo {
   flex:0 0 auto !important;
   width:100% !important;
-  height:110px !important;
-  min-height:110px !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:16 / 9 !important;
   margin:0 !important;
   border-radius:0 !important;
 }
@@ -13130,8 +13131,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 @media (max-width:380px) {
   #mgPublicShopListings { gap:10px !important; }
   #mgPublicShopListings .mg-public-listing-photo {
-    height:90px !important;
-    min-height:90px !important;
+    height:auto !important;
+    min-height:0 !important;
+    aspect-ratio:16 / 9 !important;
   }
   #mgPublicShopListings .mg-public-listing-title,
   #mgPublicShopListings .mg-public-listing-price,
