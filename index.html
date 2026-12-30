@@ -11582,7 +11582,13 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    var favorite=action("♡ Favori","#6d587e",async function(button){button.disabled=true;try{if(typeof window.mgBasculerFavori==="function"){await window.mgBasculerFavori(item.id);if(typeof window.mgVerifierFavori==="function"){var saved=await window.mgVerifierFavori(item.id);button.textContent=saved?"♥ Favori":"♡ Favori";button.setAttribute("aria-pressed",String(saved));}}}finally{button.disabled=false;}},"Ajouter aux favoris");
    if(typeof window.mgVerifierFavori==="function"){window.mgVerifierFavori(item.id).then(function(saved){favorite.textContent=saved?"♥ Favori":"♡ Favori";favorite.setAttribute("aria-pressed",String(saved));}).catch(function(){});}
    action("↗ Partager","#59645d",function(){if(typeof window.mgPartagerAnnonce==="function")window.mgPartagerAnnonce(item.id);},"Partager");
-   card.append(postHeader,info,photo,meta,actions);
+   var partie1=document.createElement("section");partie1.className="partie-1";
+   partie1.append(postHeader,info);
+   var partie2=document.createElement("section");partie2.className="partie-2";
+   partie2.append(photo);
+   var partie3=document.createElement("section");partie3.className="partie-3";
+   partie3.append(meta,actions);
+   card.append(partie1,partie2,partie3);
    list.appendChild(card);
 
   });
@@ -13213,6 +13219,84 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     gap:6px !important;
   }
   #mgPublicShopListings .mg-public-listing-actions > button { font-size:10px !important; }
+}
+</style>
+<style id="mg-public-shop-three-part-layout">
+#mgPublicShopListings > article.mg-public-shop-post{
+ width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important;gap:0!important;
+}
+#mgPublicShopListings .partie-1{
+ width:100%!important;aspect-ratio:752/222!important;height:auto!important;min-height:0!important;
+ box-sizing:border-box!important;padding:2.5% 4%!important;display:flex!important;flex-direction:column!important;
+ justify-content:center!important;overflow:hidden!important;gap:0!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-post-header{
+ width:100%!important;height:auto!important;min-height:0!important;flex:0 0 auto!important;
+ padding:0!important;margin:0 0 1.2%!important;display:flex!important;align-items:center!important;gap:2%!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-post-avatar{
+ width:8.5cqw!important;height:8.5cqw!important;flex:0 0 8.5cqw!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-post-shopname{font-size:4.1cqw!important;line-height:1.05!important;}
+#mgPublicShopListings .partie-1 .mg-public-post-date{font-size:2.7cqw!important;margin-top:.3cqw!important;}
+#mgPublicShopListings .partie-1 .mg-public-post-info{
+ width:100%!important;height:auto!important;min-height:0!important;flex:1 1 auto!important;
+ padding:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;overflow:hidden!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-listing-title{
+ margin:0!important;font-size:4.1cqw!important;line-height:1.05!important;white-space:nowrap!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-listing-price{
+ margin:.35cqw 0!important;font-size:4cqw!important;line-height:1.05!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-post-details{
+ display:flex!important;justify-content:space-between!important;align-items:center!important;gap:2%!important;min-width:0!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-listing-condition,
+#mgPublicShopListings .partie-1 .mg-public-listing-location{
+ margin:0!important;font-size:2.8cqw!important;line-height:1.1!important;white-space:nowrap!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#mgPublicShopListings .partie-1 .mg-public-listing-description{
+ margin:.4cqw 0 0!important;font-size:2.5cqw!important;line-height:1.1!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#mgPublicShopListings .partie-2{
+ position:relative!important;width:100%!important;aspect-ratio:752/360!important;height:auto!important;min-height:0!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;background:#777!important;isolation:isolate!important;
+}
+#mgPublicShopListings .partie-2 .mg-public-listing-photo{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;
+ aspect-ratio:auto!important;margin:0!important;padding:0!important;border-radius:0!important;overflow:hidden!important;
+}
+#mgPublicShopListings .partie-2 .mg-public-listing-photo-bg{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;
+ filter:blur(18px)!important;transform:scale(1.1)!important;opacity:1!important;z-index:0!important;
+}
+#mgPublicShopListings .partie-2 .mg-public-listing-photo-main{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;
+ object-position:center!important;z-index:1!important;background:transparent!important;
+}
+#mgPublicShopListings .partie-3{
+ width:100%!important;aspect-ratio:752/222!important;height:auto!important;min-height:0!important;
+ box-sizing:border-box!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;
+ justify-content:space-around!important;padding:1.5% 2%!important;gap:1%!important;
+}
+#mgPublicShopListings .partie-3 .mg-public-listing-meta{
+ width:100%!important;height:auto!important;min-height:0!important;flex:0 0 35%!important;
+ margin:0!important;padding:0 2%!important;display:flex!important;align-items:center!important;font-size:3.2cqw!important;
+}
+#mgPublicShopListings .partie-3 .mg-public-listing-actions{
+ width:100%!important;height:58%!important;min-height:0!important;flex:0 0 58%!important;
+ margin:0!important;padding:0 1%!important;display:flex!important;flex-direction:row!important;gap:1%!important;
+}
+#mgPublicShopListings .partie-3 .mg-public-listing-actions>button{
+ flex:1 1 0!important;width:auto!important;height:100%!important;min-width:0!important;min-height:0!important;
+ padding:0 1px!important;font-size:clamp(9px,3.1cqw,24px)!important;white-space:nowrap!important;
+ border-radius:8px!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
 </style>
 
