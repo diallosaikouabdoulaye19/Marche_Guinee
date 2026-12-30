@@ -11551,10 +11551,30 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
   boutiqueCourante=shops[0];
   name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
+  var logo=el("mgPublicShopLogo"),ownerName=el("mgPublicShopOwnerName");
+  if(logo){
+   logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";
+   if(boutiqueCourante.logo_url){
+    var logoImage=document.createElement("img");logoImage.src=boutiqueCourante.logo_url;
+    logoImage.alt="Logo de "+(boutiqueCourante.commercial_name||"la boutique");
+    logoImage.onerror=function(){logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";};
+    logo.textContent="";logo.appendChild(logoImage);
+   }
+  }
+  if(ownerName){
+   ownerName.textContent=boutiqueCourante.commercial_name||"ce vendeur";
+   if(boutiqueCourante.owner_id&&typeof window.mgChargerProfilPublicVendeur==="function"){
+    try{var profilAccueil=await window.mgChargerProfilPublicVendeur(boutiqueCourante.owner_id);ownerName.textContent=(profilAccueil&&profilAccueil.full_name)||"ce vendeur";}
+    catch(e){console.warn("Nom du propriétaire indisponible :",e);}
+   }
+  }
   try{await actualiserEtatSuivi();}catch(e){console.warn("État abonnement non disponible :",e);afficherSuivi();}
   var rows=await supabaseFetch(SUPABASE_URL+"/rest/v1/listings?select=*&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.active&is_deleted=eq.false&order=created_at.desc&limit=100");
   var active=Array.isArray(rows)?rows:[];
   var imageCache=await chargerImagesGroupe(active.map(function(item){return item.id;}));
+  var availableCount=el("mgPublicShopAvailableCount"),salesCount=el("mgPublicShopSalesCount");
+  if(availableCount)availableCount.textContent=String(active.length);
+  if(salesCount)salesCount.textContent=Number(boutiqueCourante.sales_count||0).toLocaleString("fr-FR");
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
@@ -13015,6 +13035,66 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 ========================================================= -->
 
 
+<style id="mg-public-shop-color-cards">
+#mgPublicShopModal>.modal-box{background:#edf4ef!important;}
+#mgPublicShopModal .mg-public-shop-profile-card{
+ position:relative;box-sizing:border-box;margin:0;padding:26px 18px 22px;
+ min-height:300px;text-align:center;color:#fff;
+ background:linear-gradient(145deg,#b7192b 0%,#d52d3d 55%,#9f1025 100%);
+ border-bottom:4px solid #087f3f;
+}
+#mgPublicShopModal .mg-public-shop-close{
+ position:absolute;right:14px;top:12px;border:0;border-radius:50%;
+ width:40px;height:40px;background:rgba(255,255,255,.2);color:#fff;
+ font-size:26px;font-weight:900;cursor:pointer;
+}
+#mgPublicShopModal .mg-public-shop-welcome{
+ margin:6px 36px 18px;font-size:clamp(17px,4.6vw,23px);
+ line-height:1.25;font-weight:950;letter-spacing:.25px;text-transform:uppercase;
+}
+#mgPublicShopModal .mg-public-shop-logo{
+ width:104px;height:104px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;
+ border:5px solid #fff;border-radius:50%;overflow:hidden;box-sizing:border-box;
+ background:#fff;color:#b7192b;font-size:38px;font-weight:950;box-shadow:0 4px 16px rgba(0,0,0,.2);
+}
+#mgPublicShopModal .mg-public-shop-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+#mgPublicShopModal .mg-public-shop-name{margin:0;color:#fff;font-size:24px;line-height:1.2;font-weight:950;overflow-wrap:anywhere;}
+#mgPublicShopModal .mg-public-shop-description{margin:6px auto 0;max-width:620px;color:#fff;font-size:13px;line-height:1.4;white-space:pre-wrap;}
+#mgPublicShopModal .mg-public-shop-follow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px auto 0;max-width:440px;}
+#mgPublicShopModal .mg-public-shop-follow button{
+ flex:1;border:0;border-radius:999px;padding:12px 14px;min-height:44px;
+ background:#fff;color:#a8172b;font-size:14px;font-weight:950;
+}
+#mgPublicShopModal .mg-public-shop-follow span{flex:0 0 auto;color:#fff;font-size:14px;font-weight:900;}
+#mgPublicShopModal .mg-public-shop-stats-card{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+ margin:14px;padding:14px;border-radius:17px;
+ background:linear-gradient(135deg,#f5c928,#ffe36a);border:1px solid #e6b914;
+ box-shadow:0 4px 13px rgba(120,90,0,.10);
+}
+#mgPublicShopModal .mg-public-shop-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;color:#493700;}
+#mgPublicShopModal .mg-public-shop-stat+ .mg-public-shop-stat{border-left:1px solid rgba(90,65,0,.22);}
+#mgPublicShopModal .mg-public-shop-stat strong{font-size:27px;line-height:1.1;font-weight:950;color:#382900;}
+#mgPublicShopModal .mg-public-shop-stat span{font-size:12px;font-weight:850;}
+#mgPublicShopModal .mg-public-shop-list-section{
+ margin:0;padding:18px 12px 24px;background:linear-gradient(145deg,#087f3f,#0b9a50);
+}
+#mgPublicShopModal .mg-public-shop-list-section h3{margin:0 2px 14px;color:#fff;font-size:19px;font-weight:900;}
+#mgPublicShopModal #mgPublicShopListings{
+ display:flex!important;flex-direction:column!important;gap:0!important;
+ width:100%;padding:0;margin:0;box-sizing:border-box;
+ background:#087f3f;border-radius:13px;overflow:hidden;
+}
+#mgPublicShopModal #mgPublicShopListings>.mg-shop-list-row{background:#fff!important;}
+@media(max-width:380px){
+ #mgPublicShopModal .mg-public-shop-profile-card{padding:24px 14px 20px;min-height:280px;}
+ #mgPublicShopModal .mg-public-shop-welcome{margin-left:28px;margin-right:28px;font-size:17px;}
+ #mgPublicShopModal .mg-public-shop-logo{width:92px;height:92px;}
+ #mgPublicShopModal .mg-public-shop-follow{gap:8px;}
+ #mgPublicShopModal .mg-public-shop-follow button{font-size:12px;padding:11px 10px;}
+ #mgPublicShopModal .mg-public-shop-follow span{font-size:12px;}
+}
+</style>
 <style id="mg-public-shop-square-post-layout">
 #mgPublicShopListings > article.mg-public-shop-post{
  width:100%!important;max-width:100%!important;padding:0!important;box-sizing:border-box!important;
@@ -29268,25 +29348,27 @@ try {
 
 <div id="mgPublicShopModal" class="modal" style="display:none;z-index:12500;padding:0;align-items:stretch;justify-content:center;">
   <div class="modal-box" style="width:100%;max-width:none;height:100%;max-height:100dvh;min-height:100dvh;margin:0;overflow-y:auto;border-radius:0;padding:0;background:#f7f9f8;box-sizing:border-box;">
-    <header style="background:linear-gradient(135deg,#087f3f,#10a653);color:#fff;padding:22px 18px 24px;position:relative;">
-      <button type="button" onclick="fermerFicheBoutiqueMG()" aria-label="Fermer" style="position:absolute;right:14px;top:12px;border:0;background:#ffffff22;color:white;border-radius:50%;width:38px;height:38px;font-size:24px;">×</button>
-      <div style="font-size:11px;font-weight:800;opacity:.85;">MARCHÉ GUINÉE · BOUTIQUE</div>
-      <h2 id="mgPublicShopName" style="margin:12px 42px 5px 0;font-size:25px;overflow-wrap:anywhere;">Boutique</h2>
-      <p id="mgPublicShopDescription" style="margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;"></p>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
-        <button id="mgPublicShopFollowButton" type="button" style="border:1px solid #fff;background:#fff;color:#087f3f;border-radius:999px;padding:10px 18px;font-weight:900;font-size:13px;" onclick="mgBasculerSuiviBoutique()">Suivre la boutique</button>
-        <span id="mgPublicShopFollowerCount" style="font-size:12px;font-weight:800;color:#fff;">0 abonné</span>
-      </div>
-    </header>
-    <div style="padding:18px;">
-      <div id="mgPublicShopStats" style="padding:13px 15px;background:#fff;border:1px solid #e2eae4;border-radius:14px;margin-bottom:18px;color:#31513d;font-size:13px;font-weight:800;">Chargement...</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-        <h3 style="margin:0;color:#183b28;font-size:18px;">Les annonces de cette boutique</h3>
-      </div>
-      <div id="mgPublicShopListings" style="display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:100%;min-width:0;">
-        <div class="empty">Chargement des annonces...</div>
+    <div class="mg-public-shop-profile-card">
+      <button type="button" onclick="fermerFicheBoutiqueMG()" aria-label="Fermer" class="mg-public-shop-close">×</button>
+      <div class="mg-public-shop-welcome">BIENVENUE DANS LA BOUTIQUE DE <span id="mgPublicShopOwnerName">...</span></div>
+      <div id="mgPublicShopLogo" class="mg-public-shop-logo">B</div>
+      <h2 id="mgPublicShopName" class="mg-public-shop-name">Boutique</h2>
+      <p id="mgPublicShopDescription" class="mg-public-shop-description"></p>
+      <div class="mg-public-shop-follow">
+        <button id="mgPublicShopFollowButton" type="button" onclick="mgBasculerSuiviBoutique()">Suivre la boutique</button>
+        <span id="mgPublicShopFollowerCount">0 abonné</span>
       </div>
     </div>
+    <div class="mg-public-shop-stats-card">
+      <div class="mg-public-shop-stat"><strong id="mgPublicShopAvailableCount">0</strong><span>Annonces disponibles</span></div>
+      <div class="mg-public-shop-stat"><strong id="mgPublicShopSalesCount">0</strong><span>Ventes</span></div>
+    </div>
+    <section class="mg-public-shop-list-section">
+      <h3>Les annonces de cette boutique</h3>
+      <div id="mgPublicShopListings">
+        <div class="empty">Chargement des annonces...</div>
+      </div>
+    </section>
   </div>
 </div>
 <div id="mgShopsModal" class="modal" style="display:none;z-index:12000;padding:0;align-items:stretch;justify-content:center;">
