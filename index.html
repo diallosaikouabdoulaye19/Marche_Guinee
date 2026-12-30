@@ -4204,8 +4204,12 @@ async function obtenirCategorieId(
 
 
 async function compresserImageAnnonce(file){
-  if(!file || !file.type || !file.type.startsWith("image/")) return file;
-  if(file.type === "image/gif" || file.size < 250 * 1024) return file;
+  if(!file || !file.type || !file.type.startsWith("image/")){
+    throw new Error("Le fichier sélectionné n'est pas une image valide.");
+  }
+  if(!file.size){
+    throw new Error("La photo sélectionnée est vide.");
+  }
 
   let url = "";
   try{
@@ -4213,28 +4217,40 @@ async function compresserImageAnnonce(file){
     const image = await new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Image illisible pour compression"));
+      img.onerror = () => reject(new Error("Ce format d'image n'est pas lisible par ce navigateur. Essaie une photo JPG ou PNG."));
       img.src = url;
     });
 
+    const largeurOriginale = image.naturalWidth;
+    const hauteurOriginale = image.naturalHeight;
+    if(!largeurOriginale || !hauteurOriginale){
+      throw new Error("Les dimensions de cette photo sont invalides.");
+    }
+
+    // Normalisation systématique en JPEG, sans recadrage ni déformation.
     const limite = 1440;
-    const ratio = Math.min(1, limite / Math.max(image.naturalWidth, image.naturalHeight));
-    const largeur = Math.max(1, Math.round(image.naturalWidth * ratio));
-    const hauteur = Math.max(1, Math.round(image.naturalHeight * ratio));
+    const ratio = Math.min(1, limite / Math.max(largeurOriginale, hauteurOriginale));
+    const largeur = Math.max(1, Math.round(largeurOriginale * ratio));
+    const hauteur = Math.max(1, Math.round(hauteurOriginale * ratio));
     const canvas = document.createElement("canvas");
     canvas.width = largeur;
     canvas.height = hauteur;
     const contexte = canvas.getContext("2d");
-    if(!contexte) return file;
+    if(!contexte){
+      throw new Error("La préparation de la photo a échoué. Réessaie.");
+    }
 
+    // Fond blanc pour les images transparentes converties en JPEG.
     contexte.fillStyle = "#ffffff";
     contexte.fillRect(0, 0, largeur, hauteur);
     contexte.drawImage(image, 0, 0, largeur, hauteur);
 
     const blob = await new Promise(resolve => {
-      canvas.toBlob(resolve, "image/jpeg", 0.78);
+      canvas.toBlob(resolve, "image/jpeg", 0.82);
     });
-    if(!blob || blob.size >= file.size) return file;
+    if(!blob || !blob.size){
+      throw new Error("La conversion JPEG a échoué. Réessaie avec une autre photo.");
+    }
 
     const nom = (file.name || "photo").replace(/\.[^.]+$/, "");
     return new File([blob], nom + ".jpg", {
@@ -4242,8 +4258,8 @@ async function compresserImageAnnonce(file){
       lastModified:Date.now()
     });
   }catch(error){
-    console.warn("Compression de la photo impossible, fichier original conservé :", error);
-    return file;
+    console.error("Normalisation JPEG impossible :", error);
+    throw error instanceof Error ? error : new Error("Impossible de préparer cette photo. Réessaie.");
   }finally{
     if(url) URL.revokeObjectURL(url);
   }
