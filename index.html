@@ -11547,7 +11547,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
  name.textContent="Chargement de la boutique...";desc.textContent="";var availableLoading=el("mgPublicShopAvailableCount"),salesLoading=el("mgPublicShopSalesCount");if(availableLoading)availableLoading.textContent="…";if(salesLoading)salesLoading.textContent="…";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
-  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count,sales_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
   boutiqueCourante=shops[0];
   name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
@@ -11574,7 +11574,13 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   var imageCache=await chargerImagesGroupe(active.map(function(item){return item.id;}));
   var availableCount=el("mgPublicShopAvailableCount"),salesCount=el("mgPublicShopSalesCount");
   if(availableCount)availableCount.textContent=String(active.length);
-  if(salesCount)salesCount.textContent=Number(boutiqueCourante.sales_count||0).toLocaleString("fr-FR");
+  if(salesCount){
+   salesCount.textContent="0";
+   try{
+    var ventesBoutique=await supabaseFetch(SUPABASE_URL+"/rest/v1/orders?select=id&shop_id=eq."+encodeURIComponent(shopId)+"&status=eq.completed&limit=1000");
+    salesCount.textContent=String(Array.isArray(ventesBoutique)?ventesBoutique.length:0);
+   }catch(erreurVentes){console.warn("Compteur des ventes indisponible :",erreurVentes);}
+  }
 
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
