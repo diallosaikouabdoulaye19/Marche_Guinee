@@ -29966,13 +29966,21 @@ if(deepLink){
     width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
   }
   #mgPublicShopModal #mgPublicShopListings .mg-public-listing-photo-bg{display:none!important;filter:none!important;}
-  /* Limiter uniquement la hauteur de la photo sur mobile, sans toucher à sa largeur */
+  /* Aperçu photo : pleine largeur, hauteur responsive et recadrage maîtrisé */
+  #mgPublicShopModal #mgPublicShopListings .partie-2{
+    position:relative!important;width:100%!important;max-width:none!important;
+    height:clamp(190px,58vw,260px)!important;min-height:190px!important;max-height:260px!important;
+    overflow:hidden!important;background:#fff!important;
+  }
   #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo{
-    height:300px!important;max-height:300px!important;overflow:hidden!important;
+    position:absolute!important;inset:0!important;display:block!important;
+    width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
   }
   #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo-main{
-    width:100%!important;max-width:100%!important;height:300px!important;max-height:300px!important;
-    object-fit:contain!important;object-position:center!important;
+    position:absolute!important;inset:0!important;display:block!important;
+    width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+    object-fit:cover!important;object-position:center!important;
   }
 }
 </style>
