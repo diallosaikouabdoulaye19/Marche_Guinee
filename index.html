@@ -11542,55 +11542,30 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
-  active.forEach(function(item){
-   var card=document.createElement("article");
-   card.style.cssText="background:#fff;border:1px solid #e3ebe5;border-radius:16px;padding:14px;min-width:0;margin-bottom:14px;box-shadow:0 2px 8px rgba(20,50,30,.05);";
-   var card=document.createElement("article");
-   card.className="mg-public-shop-post";
-   card.style.cssText="background:#fff;border:1px solid #e4ebe6;border-radius:18px;padding:0;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin-bottom:16px;box-shadow:0 5px 18px rgba(20,50,30,.07);overflow:hidden;container-type:inline-size;";
-   var postHeader=document.createElement("div");postHeader.className="mg-public-post-header";
-   var shopIdentity=document.createElement("div");shopIdentity.className="mg-public-post-identity";
-   var shopName=document.createElement("div");shopName.className="mg-public-post-shopname";shopName.textContent=boutiqueCourante.commercial_name||"Boutique";
-   var postDate=document.createElement("div");postDate.className="mg-public-post-date";postDate.textContent=item.created_at&&typeof formatDate==="function"?formatDate(item.created_at):"";
-   shopIdentity.append(shopName,postDate);
-   var shopAvatar=document.createElement("div");shopAvatar.className="mg-public-post-avatar";
-   if(boutiqueCourante.logo_url){var logo=document.createElement("img");logo.src=boutiqueCourante.logo_url;logo.alt="Logo "+(boutiqueCourante.commercial_name||"de la boutique");logo.onerror=function(){shopAvatar.textContent="🏪";};shopAvatar.appendChild(logo);}else{shopAvatar.textContent="🏪";}
-   postHeader.append(shopAvatar,shopIdentity);
-   var info=document.createElement("section");info.className="mg-public-post-info";
-   var title=document.createElement("h3");title.className="mg-public-listing-title";title.textContent=item.title||"Article";
-   var price=document.createElement("div");price.className="mg-public-listing-price";price.textContent=prix(item.price_gnf);
-   var description=document.createElement("div");description.className="mg-public-listing-description";description.textContent=item.description||"Aucune description renseignée.";
-   var details=document.createElement("div");details.className="mg-public-post-details";
-   var condition=document.createElement("span");condition.className="mg-public-listing-condition";condition.textContent=item.condition?"État : "+item.condition:"";
-   var location=document.createElement("span");location.className="mg-public-listing-location";location.textContent="📍 "+(item.city||"Guinée")+(item.neighborhood?" · "+item.neighborhood:"");
-   details.append(condition,location);info.append(title,price,details,description);
-   var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
-   var photo=document.createElement("div");photo.className="mg-public-listing-photo";
-   if(imageUrl){
-    var img=document.createElement("img");img.className="mg-public-listing-photo-main";img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.onerror=function(){photo.textContent="📦";};
-    photo.appendChild(img);
-    photo.setAttribute("role","button");photo.setAttribute("aria-label","Agrandir la photo");
-    photo.addEventListener("click",function(event){event.stopPropagation();var overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;";var large=document.createElement("img");large.src=imageUrl;large.alt=img.alt;large.style.cssText="display:block;width:100%;max-width:900px;max-height:85vh;object-fit:contain;border-radius:12px;";var close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Fermer la photo");close.style.cssText="position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173b28;font-size:25px;font-weight:800;";function fermer(){overlay.remove();document.removeEventListener("keydown",escapePhoto);}function escapePhoto(e){if(e.key==="Escape")fermer();}close.addEventListener("click",fermer);overlay.addEventListener("click",function(e){if(e.target===overlay)fermer();});overlay.appendChild(large);overlay.appendChild(close);document.body.appendChild(overlay);document.addEventListener("keydown",escapePhoto);});
-   }else{photo.textContent="📦";}
-   var meta=document.createElement("div");meta.className="mg-public-listing-meta";
-   var views=document.createElement("span");views.textContent="👁️ "+(Number(item.views)||0)+" vue(s)";meta.appendChild(views);
-   var actions=document.createElement("div");actions.className="mg-public-listing-actions";
-   function action(label,bg,handler,aria){var button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",aria||label);button.style.cssText="min-width:0;min-height:0;width:100%;height:100%;padding:0 2px;border:0;border-radius:10px;background:"+bg+";color:#fff;font-size:clamp(10px,3.2cqw,34px);font-weight:800;line-height:1.15;white-space:nowrap;cursor:pointer;";button.addEventListener("click",function(event){event.stopPropagation();handler(button);});actions.appendChild(button);return button;}
-   action("💬 Chat","#315f9b",function(){if(typeof window.ouvrirMessageVendeur==="function")window.ouvrirMessageVendeur(item.id);},"Contacter le vendeur");
-   action("🛒 Acheter","#087f3f",function(){if(typeof window.ouvrirPaiement==="function")window.ouvrirPaiement(item.id);},"Acheter");
-   var favorite=action("♡ Favori","#6d587e",async function(button){button.disabled=true;try{if(typeof window.mgBasculerFavori==="function"){await window.mgBasculerFavori(item.id);if(typeof window.mgVerifierFavori==="function"){var saved=await window.mgVerifierFavori(item.id);button.textContent=saved?"♥ Favori":"♡ Favori";button.setAttribute("aria-pressed",String(saved));}}}finally{button.disabled=false;}},"Ajouter aux favoris");
-   if(typeof window.mgVerifierFavori==="function"){window.mgVerifierFavori(item.id).then(function(saved){favorite.textContent=saved?"♥ Favori":"♡ Favori";favorite.setAttribute("aria-pressed",String(saved));}).catch(function(){});}
-   action("↗ Partager","#59645d",function(){if(typeof window.mgPartagerAnnonce==="function")window.mgPartagerAnnonce(item.id);},"Partager");
-   var partie1=document.createElement("section");partie1.className="partie-1";
-   partie1.append(postHeader,info);
-   var partie2=document.createElement("section");partie2.className="partie-2";
-   partie2.append(photo);
-   var partie3=document.createElement("section");partie3.className="partie-3";
-   partie3.append(meta,actions);
-   card.append(partie1,partie2,partie3);
-   list.appendChild(card);
-
-  });
+     var vendeurBoutique=null;
+   if(boutiqueCourante.owner_id&&typeof window.mgChargerProfilPublicVendeur==="function"){
+    try{vendeurBoutique=await window.mgChargerProfilPublicVendeur(boutiqueCourante.owner_id);}catch(e){console.warn("Nom du vendeur indisponible :",e);}
+   }
+   var nomVendeurBoutique=(vendeurBoutique&&vendeurBoutique.full_name)||boutiqueCourante.commercial_name||"Vendeur";
+   active.forEach(function(item){
+    var card=document.createElement("article");
+    card.className="mg-shop-list-row";
+    card.setAttribute("role","button");card.setAttribute("tabindex","0");
+    card.setAttribute("aria-label","Voir l'annonce : "+(item.title||"Article"));
+    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
+    var photo=document.createElement("div");photo.className="mg-shop-list-photo";
+    if(imageUrl){var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo du produit";img.loading="lazy";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);}else{photo.textContent="📦";}
+    var info=document.createElement("div");info.className="mg-shop-list-info";
+    var title=document.createElement("h3");title.className="mg-shop-list-title";title.textContent=item.title||"Article";
+    var price=document.createElement("div");price.className="mg-shop-list-price";price.textContent=prix(item.price_gnf);
+    var location=document.createElement("div");location.className="mg-shop-list-location";location.textContent="⌖ "+(item.city||"Guinée")+(item.neighborhood?" · "+item.neighborhood:"");
+    var seller=document.createElement("div");seller.className="mg-shop-list-seller";seller.textContent="♟ "+nomVendeurBoutique;
+    info.append(title,price,location,seller);card.append(photo,info);
+    var ouvrir=function(event){if(event)event.preventDefault();if(typeof window.ouvrirDetailAnnonce==="function")window.ouvrirDetailAnnonce(item.id);else console.error("La fiche détaillée est indisponible.");};
+    card.addEventListener("click",ouvrir);
+    card.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){ouvrir(event);}});
+    list.appendChild(card);
+   }););
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
 };
 })();
@@ -13019,6 +12994,20 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
      À COLLER JUSTE AVANT 
 
 
+<style id="mg-shop-compact-list-layout">
+#mgPublicShopModal #mgPublicShopListings{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;max-width:none!important;padding:0 12px!important;box-sizing:border-box!important;}
+#mgPublicShopModal #mgPublicShopListings > .mg-shop-list-row{display:flex!important;flex-direction:row!important;align-items:center!important;gap:13px!important;width:100%!important;height:132px!important;min-height:132px!important;max-height:132px!important;padding:12px 4px!important;margin:0!important;box-sizing:border-box!important;border:0!important;border-bottom:1px solid #e8eee9!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;overflow:hidden!important;cursor:pointer!important;text-align:left!important;}
+#mgPublicShopModal .mg-shop-list-photo{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 112px!important;width:112px!important;height:108px!important;min-width:112px!important;overflow:hidden!important;border-radius:11px!important;background:#f0f4f1!important;color:#087f3f!important;font-size:30px!important;}
+#mgPublicShopModal .mg-shop-list-photo img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;}
+#mgPublicShopModal .mg-shop-list-info{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:5px!important;min-width:0!important;overflow:hidden!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;}
+#mgPublicShopModal .mg-shop-list-title{display:block!important;width:100%!important;margin:0!important;padding:0!important;color:#202124!important;font-size:16px!important;font-weight:750!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+#mgPublicShopModal .mg-shop-list-price{color:#087f3f!important;font-size:18px!important;font-weight:850!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+#mgPublicShopModal .mg-shop-list-location,#mgPublicShopModal .mg-shop-list-seller{width:100%!important;color:#747d77!important;font-size:13px!important;font-weight:500!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+#mgPublicShopModal .mg-shop-list-seller{color:#087f3f!important;}
+#detailModal .mg-detail-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;}
+#detailModal .mg-detail-share{background:#edf3ef!important;color:#315f43!important;border:1px solid #dce8df!important;}
+@media(max-width:380px){#mgPublicShopModal .mg-shop-list-row{height:120px!important;min-height:120px!important;max-height:120px!important;gap:10px!important;}#mgPublicShopModal .mg-shop-list-photo{flex-basis:100px!important;width:100px!important;height:96px!important;min-width:100px!important;}#mgPublicShopModal .mg-shop-list-title{font-size:15px!important;}#mgPublicShopModal .mg-shop-list-price{font-size:16px!important;}#mgPublicShopModal .mg-shop-list-location,#mgPublicShopModal .mg-shop-list-seller{font-size:12px!important;}#detailModal .mg-detail-action{font-size:10px!important;padding-left:2px!important;padding-right:2px!important;}}
+</style>
 </body>
 ========================================================= -->
 
@@ -18482,6 +18471,11 @@ function afficherRetour() {
                     aria-pressed="false"
                     onclick="mgBasculerFavori('${echapper(annonce.id)}')">
               ♡<br>Favoris
+            </button>
+
+            <button class="mg-detail-action mg-detail-share"
+                    onclick="mgPartagerAnnonce('${echapper(annonce.id)}')">
+              ↗<br>Partager
             </button>
 
           </div>
