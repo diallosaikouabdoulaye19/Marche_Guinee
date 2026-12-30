@@ -11547,7 +11547,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    card.style.cssText="background:#fff;border:1px solid #e3ebe5;border-radius:16px;padding:14px;min-width:0;margin-bottom:14px;box-shadow:0 2px 8px rgba(20,50,30,.05);";
    var card=document.createElement("article");
    card.className="mg-public-shop-post";
-   card.style.cssText="background:#fff;border:1px solid #e4ebe6;border-radius:18px;padding:12px;min-width:0;margin-bottom:16px;box-shadow:0 5px 18px rgba(20,50,30,.07);overflow:hidden;";
+   card.style.cssText="background:#fff;border:1px solid #e4ebe6;border-radius:18px;padding:12px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin-bottom:16px;box-shadow:0 5px 18px rgba(20,50,30,.07);overflow:hidden;";
    var postHeader=document.createElement("div");postHeader.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:12px;min-width:0;";
    var shopIdentity=document.createElement("div");shopIdentity.style.cssText="flex:1;min-width:0;";
    var shopName=document.createElement("div");shopName.textContent=boutiqueCourante.commercial_name||"Boutique";shopName.style.cssText="font-size:15px;font-weight:800;color:#183b28;line-height:1.25;overflow-wrap:anywhere;";
@@ -11565,9 +11565,9 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    details.append(condition,location);
    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
    var photo=document.createElement("div");photo.className="mg-public-listing-photo";
-   photo.style.cssText="width:100%;height:130px;margin:0 0 12px;border-radius:12px;overflow:hidden;background:#f1f5f2;display:block;line-height:0;cursor:pointer;";
+   photo.style.cssText="display:block;box-sizing:border-box;width:100%;max-width:100%;height:180px;min-height:180px;margin:0 0 12px;border-radius:12px;overflow:hidden;background:#f1f5f2;line-height:0;cursor:pointer;";
    if(imageUrl){
-    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center;background:#f1f5f2;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
+    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;object-fit:cover;object-position:center;background:#f1f5f2;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
     photo.setAttribute("role","button");photo.setAttribute("aria-label","Agrandir la photo");
     photo.addEventListener("click",function(event){event.stopPropagation();var overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;";var large=document.createElement("img");large.src=imageUrl;large.alt=img.alt;large.style.cssText="display:block;width:100%;max-width:900px;max-height:50vh;object-fit:contain;border-radius:12px;";var close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Fermer la photo");close.style.cssText="position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173b28;font-size:25px;font-weight:800;";function fermer(){overlay.remove();document.removeEventListener("keydown",escapePhoto);}function escapePhoto(e){if(e.key==="Escape")fermer();}close.addEventListener("click",fermer);overlay.addEventListener("click",function(e){if(e.target===overlay)fermer();});overlay.appendChild(large);overlay.appendChild(close);document.body.appendChild(overlay);document.addEventListener("keydown",escapePhoto);});
    }else{photo.textContent="📦";photo.style.fontSize="42px";photo.style.display="flex";photo.style.alignItems="center";photo.style.justifyContent="center";}
@@ -13037,7 +13037,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 #mgPublicShopListings .mg-public-listing-photo {
   flex:0 0 auto !important;
   width:100% !important;
-  height:130px !important;
+  height:180px !important;
   min-height:0 !important;
   aspect-ratio:auto !important;
   margin:0 !important;
@@ -13046,7 +13046,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 #mgPublicShopListings .mg-public-listing-photo img {
   width:100% !important;
   height:100% !important;
-  object-fit:contain !important;
+  object-fit:cover !important;
   object-position:center !important;
 }
 #mgPublicShopListings .mg-public-shop-post {
@@ -13127,7 +13127,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 @media (max-width:380px) {
   #mgPublicShopListings { gap:10px !important; }
   #mgPublicShopListings .mg-public-listing-photo {
-    height:130px !important;
+    height:180px !important;
     min-height:0 !important;
     aspect-ratio:auto !important;
   }
