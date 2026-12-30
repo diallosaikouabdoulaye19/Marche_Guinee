@@ -11540,11 +11540,11 @@ window.fermerFicheBoutiqueMG=function(){
  if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
 };
 window.ouvrirFicheBoutiqueMG=async function(shopId){
- var modal=el("mgPublicShopModal"),name=el("mgPublicShopName"),desc=el("mgPublicShopDescription"),stats=el("mgPublicShopStats"),list=el("mgPublicShopListings");
+ var modal=el("mgPublicShopModal"),name=el("mgPublicShopName"),desc=el("mgPublicShopDescription"),list=el("mgPublicShopListings");
  if(!modal||!shopId)return;
  boutiqueCourante=null;
  modal.style.display="block";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
- name.textContent="Chargement de la boutique...";desc.textContent="";stats.textContent="Chargement...";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
+ name.textContent="Chargement de la boutique...";desc.textContent="";var availableLoading=el("mgPublicShopAvailableCount"),salesLoading=el("mgPublicShopSalesCount");if(availableLoading)availableLoading.textContent="…";if(salesLoading)salesLoading.textContent="…";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
   var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
@@ -11575,7 +11575,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
   var availableCount=el("mgPublicShopAvailableCount"),salesCount=el("mgPublicShopSalesCount");
   if(availableCount)availableCount.textContent=String(active.length);
   if(salesCount)salesCount.textContent=Number(boutiqueCourante.sales_count||0).toLocaleString("fr-FR");
-  stats.textContent=active.length+(active.length>1?" annonces disponibles":" annonce disponible");
+
   if(!active.length){list.innerHTML='<div class="empty" style="grid-column:1/-1;">Cette boutique ne propose pas encore d’annonce disponible.</div>';return;}
   list.innerHTML="";
      var vendeurBoutique=null;
@@ -11602,7 +11602,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
     card.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){ouvrir(event);}});
     list.appendChild(card);
    });
- }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
+ }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";var availableError=el("mgPublicShopAvailableCount"),salesError=el("mgPublicShopSalesCount");if(availableError)availableError.textContent="—";if(salesError)salesError.textContent="—";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
 };
 })();
 </script>
