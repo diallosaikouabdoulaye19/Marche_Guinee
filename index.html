@@ -11581,6 +11581,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    if(typeof window.mgVerifierFavori==="function"){window.mgVerifierFavori(item.id).then(function(saved){favorite.textContent=saved?"♥ Favori":"♡ Favori";favorite.setAttribute("aria-pressed",String(saved));}).catch(function(){});}
    action("↗ Partager","#59645d",function(){if(typeof window.mgPartagerAnnonce==="function")window.mgPartagerAnnonce(item.id);},"Partager");
    card.append(postHeader,title,price,description,details,photo,meta,actions);
+   list.appendChild(card);
 
   });
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
