@@ -13016,7 +13016,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   <!-- =========================================================
      🔔 NOTIFICATIONS — MARCHÉ GUINÉE
-     À COLLER JUSTE AVANT </body>
+     À COLLER JUSTE AVANT 
+
+
+</body>
 ========================================================= -->
 
 
@@ -30074,6 +30077,61 @@ if(deepLink){
   color:#087f3f!important;
   background:#eaf7ef!important;
   box-shadow:0 2px 10px rgba(0,0,0,.12)!important;
+}
+</style>
+
+<style id="mg-public-shop-listings-full-bleed-v2">
+/* Alignement mobile des annonces sur les cartes de boutiques de l'accueil */
+@media (max-width:600px){
+  #mgPublicShopModal > .modal-box{
+    width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+    overflow-x:hidden!important;box-sizing:border-box!important;
+  }
+  #mgPublicShopModal > .modal-box > div:has(#mgPublicShopListings){
+    width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;padding:18px 0 0!important;box-sizing:border-box!important;
+  }
+  #mgPublicShopModal #mgPublicShopStats{
+    margin-left:14px!important;margin-right:14px!important;
+  }
+  #mgPublicShopModal > .modal-box > div:has(#mgPublicShopListings) > div:nth-child(2){
+    margin-left:14px!important;margin-right:14px!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;padding:0!important;box-sizing:border-box!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings > article.mg-public-shop-post{
+    display:flex!important;flex-direction:column!important;width:100%!important;
+    max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;
+    border-left:0!important;border-right:0!important;border-radius:0!important;
+    box-sizing:border-box!important;overflow:hidden!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings > div:has(+ #mgPublicShopListings){
+    margin-left:14px!important;margin-right:14px!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .partie-1,
+  #mgPublicShopModal #mgPublicShopListings .partie-2,
+  #mgPublicShopModal #mgPublicShopListings .partie-3{
+    width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .partie-2{
+    display:block!important;position:relative!important;width:100%!important;max-width:none!important;
+    height:clamp(290px,82vw,340px)!important;aspect-ratio:auto!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo{
+    position:absolute!important;inset:0!important;display:block!important;width:100%!important;
+    max-width:none!important;height:100%!important;margin:0!important;padding:0!important;
+    border-radius:0!important;box-sizing:border-box!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .mg-public-listing-photo-bg{display:none!important;filter:none!important;}
+  #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo-main{
+    position:absolute!important;inset:0!important;display:block!important;width:100%!important;
+    max-width:none!important;height:100%!important;object-fit:contain!important;
+    object-position:center!important;background:#fff!important;
+  }
 }
 </style>
 
