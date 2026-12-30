@@ -11547,7 +11547,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
  name.textContent="Chargement de la boutique...";desc.textContent="";var availableLoading=el("mgPublicShopAvailableCount"),salesLoading=el("mgPublicShopSalesCount");if(availableLoading)availableLoading.textContent="…";if(salesLoading)salesLoading.textContent="…";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
-  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count,sales_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
   boutiqueCourante=shops[0];
   name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
