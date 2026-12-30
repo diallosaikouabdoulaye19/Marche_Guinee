@@ -11565,7 +11565,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
     card.addEventListener("click",ouvrir);
     card.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){ouvrir(event);}});
     list.appendChild(card);
-   }););
+   });
  }catch(error){console.error("Fiche boutique :",error);name.textContent="Boutique indisponible";stats.textContent=error.message||"Impossible de charger cette boutique.";list.innerHTML='<div class="empty" style="grid-column:1/-1;">Réessaie dans quelques instants.</div>';}
 };
 })();
