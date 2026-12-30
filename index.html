@@ -17783,6 +17783,28 @@ function afficherRetour() {
   if (window.mgDetailPleinEcranInstalle) return;
   window.mgDetailPleinEcranInstalle = true;
 
+  /* Visionneuse de la photo produit : image affichée à 90 % de l'écran. */
+  window.mgOuvrirPhotoAnnonce = function (src) {
+    if (!src) return;
+    var viewer = document.getElementById("mgDetailPhotoViewer");
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.id = "mgDetailPhotoViewer";
+      viewer.style.cssText = "display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.96);align-items:center;justify-content:center;box-sizing:border-box;padding:5vh 5vw;";
+      viewer.innerHTML = '<button type="button" aria-label="Fermer la photo" style="position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#17221d;font-size:30px;line-height:1;z-index:2;">×</button><img alt="Photo agrandie de l’annonce" style="display:block;width:90vw;height:90vh;max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px;">';
+      viewer.querySelector("button").onclick = function (event) {
+        event.stopPropagation();
+        viewer.style.display = "none";
+      };
+      viewer.addEventListener("click", function (event) {
+        if (event.target === viewer) viewer.style.display = "none";
+      });
+      document.body.appendChild(viewer);
+    }
+    viewer.querySelector("img").src = src;
+    viewer.style.display = "flex";
+  };
+
   /* ---------- STYLE DE LA PAGE ---------- */
 
   var style = document.createElement("style");
@@ -18520,6 +18542,27 @@ function afficherRetour() {
         });
       } else {
         console.error("[Marché Guinée] La carte vendeur n'a pas été créée dans le détail.");
+      }
+
+      /* Agrandir la photo du produit dans une visionneuse dédiée. */
+      var photoDetailAnnonce = content.querySelector(".mg-detail-image img");
+      if (photoDetailAnnonce && image) {
+        photoDetailAnnonce.style.cursor = "zoom-in";
+        photoDetailAnnonce.setAttribute("role", "button");
+        photoDetailAnnonce.setAttribute("tabindex", "0");
+        var ouvrirPhotoDetail = function (event) {
+          if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          if (typeof window.mgOuvrirPhotoAnnonce === "function") {
+            window.mgOuvrirPhotoAnnonce(photoDetailAnnonce.currentSrc || photoDetailAnnonce.src);
+          }
+        };
+        photoDetailAnnonce.addEventListener("click", ouvrirPhotoDetail);
+        photoDetailAnnonce.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") ouvrirPhotoDetail(event);
+        });
       }
 
       actualiserBoutonFavori(annonce.id);
