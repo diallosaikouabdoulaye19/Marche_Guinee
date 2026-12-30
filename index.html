@@ -11555,7 +11555,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    shopIdentity.append(shopName,postDate);
    var shopAvatar=document.createElement("div");shopAvatar.style.cssText="width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#e8f3eb;display:flex;align-items:center;justify-content:center;color:#087f3f;font-size:20px;font-weight:800;border:1px solid #dce9df;";
    if(boutiqueCourante.logo_url){var logo=document.createElement("img");logo.src=boutiqueCourante.logo_url;logo.alt="Logo "+(boutiqueCourante.commercial_name||"de la boutique");logo.style.cssText="width:100%;height:100%;object-fit:cover;display:block;";logo.onerror=function(){shopAvatar.textContent="🏪";};shopAvatar.appendChild(logo);}else{shopAvatar.textContent="🏪";}
-   postHeader.append(shopIdentity,shopAvatar);
+   postHeader.append(shopAvatar,shopIdentity);
    var title=document.createElement("h3");title.className="mg-public-listing-title";title.textContent=item.title||"Article";title.style.cssText="margin:0 0 5px;color:#183b28;font-size:18px;line-height:1.3;overflow-wrap:anywhere;";
    var price=document.createElement("div");price.className="mg-public-listing-price";price.textContent=prix(item.price_gnf);price.style.cssText="margin:0 0 8px;color:#087f3f;font-size:19px;font-weight:900;";
    var description=document.createElement("div");description.className="mg-public-listing-description";description.textContent=item.description||"Aucune description renseignée.";description.style.cssText="margin:0 0 10px;color:#46564b;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;";
@@ -11565,9 +11565,9 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    details.append(condition,location);
    var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
    var photo=document.createElement("div");photo.className="mg-public-listing-photo";
-   photo.style.cssText="width:100%;height:160px;margin:0 0 12px;border-radius:12px;overflow:hidden;background:#f1f5f2;display:block;line-height:0;cursor:pointer;";
+   photo.style.cssText="width:100%;height:130px;margin:0 0 12px;border-radius:12px;overflow:hidden;background:#f1f5f2;display:block;line-height:0;cursor:pointer;";
    if(imageUrl){
-    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;object-fit:cover;object-position:center;background:#f1f5f2;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
+    var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Photo de l'annonce";img.loading="lazy";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center;background:#f1f5f2;";img.onerror=function(){photo.textContent="📦";};photo.appendChild(img);
     photo.setAttribute("role","button");photo.setAttribute("aria-label","Agrandir la photo");
     photo.addEventListener("click",function(event){event.stopPropagation();var overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;";var large=document.createElement("img");large.src=imageUrl;large.alt=img.alt;large.style.cssText="display:block;width:100%;max-width:900px;max-height:50vh;object-fit:contain;border-radius:12px;";var close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Fermer la photo");close.style.cssText="position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173b28;font-size:25px;font-weight:800;";function fermer(){overlay.remove();document.removeEventListener("keydown",escapePhoto);}function escapePhoto(e){if(e.key==="Escape")fermer();}close.addEventListener("click",fermer);overlay.addEventListener("click",function(e){if(e.target===overlay)fermer();});overlay.appendChild(large);overlay.appendChild(close);document.body.appendChild(overlay);document.addEventListener("keydown",escapePhoto);});
    }else{photo.textContent="📦";photo.style.fontSize="42px";photo.style.display="flex";photo.style.alignItems="center";photo.style.justifyContent="center";}
@@ -13037,11 +13037,23 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 #mgPublicShopListings .mg-public-listing-photo {
   flex:0 0 auto !important;
   width:100% !important;
-  height:auto !important;
+  height:130px !important;
   min-height:0 !important;
   aspect-ratio:auto !important;
   margin:0 !important;
   border-radius:0 !important;
+}
+#mgPublicShopListings .mg-public-listing-photo img {
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+  object-position:center !important;
+}
+#mgPublicShopListings .mg-public-shop-post {
+  width:100% !important;
+  max-width:none !important;
+  padding:12px !important;
+  box-sizing:border-box !important;
 }
 #mgPublicShopListings .mg-public-listing-title,
 #mgPublicShopListings .mg-public-listing-price,
@@ -13115,7 +13127,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 @media (max-width:380px) {
   #mgPublicShopListings { gap:10px !important; }
   #mgPublicShopListings .mg-public-listing-photo {
-    height:auto !important;
+    height:130px !important;
     min-height:0 !important;
     aspect-ratio:auto !important;
   }
