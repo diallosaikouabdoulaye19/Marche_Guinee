@@ -29966,6 +29966,14 @@ if(deepLink){
     width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
   }
   #mgPublicShopModal #mgPublicShopListings .mg-public-listing-photo-bg{display:none!important;filter:none!important;}
+  /* Limiter uniquement la hauteur de la photo sur mobile, sans toucher à sa largeur */
+  #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo{
+    height:300px!important;max-height:300px!important;overflow:hidden!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .partie-2 .mg-public-listing-photo-main{
+    width:100%!important;max-width:100%!important;height:300px!important;max-height:300px!important;
+    object-fit:contain!important;object-position:center!important;
+  }
 }
 </style>
 
