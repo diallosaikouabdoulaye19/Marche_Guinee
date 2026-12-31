@@ -22216,7 +22216,51 @@ window.mgOuvrirParametres = function () {
   function utilisateurActuel() {
     try {
       if (
-        typeof utilisateurConnect_URL !== "undefined"
+        typeof utilisateurConnecte !== "undefined" &&
+        utilisateurConnecte
+      ) {
+        return utilisateurConnecte;
+      }
+    } catch (e) {}
+    return window.utilisateurConnecte || null;
+  }
+  function definirUtilisateur(user) {
+    try {
+      utilisateurConnecte = user;
+    } catch (e) {}
+    try {
+      window.utilisateurConnecte = user;
+    } catch (e) {}
+  }
+  function enregistrerSession(user) {
+    try {
+      localStorage.setItem(
+        "marche_guinee_session",
+        JSON.stringify(user)
+      );
+    } catch (erreur) {
+      console.error(
+        "Marché Guinée : impossible d'enregistrer la session.",
+        erreur
+      );
+    }
+  }
+  function expirationJeton(token) {
+    try {
+      if (!token || token.split(".").length < 2) return 0;
+      var partie = token.split(".")[1]
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+      while (partie.length % 4) partie += "=";
+      var contenu = JSON.parse(atob(partie));
+      return Number(contenu.exp || 0);
+    } catch (e) {
+      return 0;
+    }
+  }
+  function obtenirConfiguration() {
+    var url =
+      typeof SUPABASE_URL !== "undefined"
         ? SUPABASE_URL
         : window.SUPABASE_URL;
     var cle =
@@ -22350,7 +22394,8 @@ window.mgOuvrirParametres = function () {
       "Marché Guinée : supabaseFetch est introuvable."
     );
   }
-  // La validation initiale est centralisée dans mg-auth-global-lock.
+  // Restaurer la session sauvegardée et vérifier son jeton.
+  // Validation initiale centralisée dans mg-auth-global-lock.
   // Vérifier périodiquement sans interrompre l'utilisateur.
   window.setInterval(function () {
     renouvelerSession(false).catch(function (erreur) {
