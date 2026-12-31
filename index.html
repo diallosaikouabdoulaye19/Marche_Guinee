@@ -1446,66 +1446,6 @@ footer{
 
     </section>
 
-    <!-- CATÉGORIES -->
-
-    <div class="mg-section-heading">
-
-      <h2>
-        Catégories
-      </h2>
-
-    </div>
-
-
-    <div class="mg-categories" aria-label="Filtrer les boutiques par catégorie">
-      <button type="button" class="mg-category active" data-category-id="all" aria-pressed="true" onclick="mgFiltrerBoutiquesCategorieMG('all',this)">
-        <span class="mg-category-icon">🛍️</span>
-        <span class="mg-category-name">Toutes</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="00768a29-6908-494b-b8b0-0eaf28e4ed71" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('00768a29-6908-494b-b8b0-0eaf28e4ed71',this)">
-        <span class="mg-category-icon">📱</span>
-        <span class="mg-category-name">Téléphones</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="209b72ad-6e56-42f0-9960-76fc3807abe0" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('209b72ad-6e56-42f0-9960-76fc3807abe0',this)">
-        <span class="mg-category-icon">💄</span>
-        <span class="mg-category-name">Beauté</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="2101ac47-a87d-4172-9448-fd101a9e124b" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('2101ac47-a87d-4172-9448-fd101a9e124b',this)">
-        <span class="mg-category-icon">🏠</span>
-        <span class="mg-category-name">Maison</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="2e458196-69e0-45a4-8578-be007168d864" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('2e458196-69e0-45a4-8578-be007168d864',this)">
-        <span class="mg-category-icon">📦</span>
-        <span class="mg-category-name">Autres</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="555a734d-541e-43ad-977a-82c4b905f121" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('555a734d-541e-43ad-977a-82c4b905f121',this)">
-        <span class="mg-category-icon">👕</span>
-        <span class="mg-category-name">Mode</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="5dbbbc83-8b21-4588-bff0-c306bf7ec4aa" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('5dbbbc83-8b21-4588-bff0-c306bf7ec4aa',this)">
-        <span class="mg-category-icon">💻</span>
-        <span class="mg-category-name">Informatique</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a',this)">
-        <span class="mg-category-icon">🛒</span>
-        <span class="mg-category-name">Alimentation</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="73c5e2ad-68c6-45c2-b705-966dd16f51f9" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('73c5e2ad-68c6-45c2-b705-966dd16f51f9',this)">
-        <span class="mg-category-icon">📺</span>
-        <span class="mg-category-name">Électronique</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="939fa0f0-3fa8-4e34-839f-5184007c1320" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('939fa0f0-3fa8-4e34-839f-5184007c1320',this)">
-        <span class="mg-category-icon">⚽</span>
-        <span class="mg-category-name">Sport</span>
-      </button>
-      <button type="button" class="mg-category" data-category-id="b65d1328-91b3-41cb-a2e1-07f95c2302af" aria-pressed="false" onclick="mgFiltrerBoutiquesCategorieMG('b65d1328-91b3-41cb-a2e1-07f95c2302af',this)">
-        <span class="mg-category-icon">🚗</span>
-        <span class="mg-category-name">Véhicules</span>
-      </button>
-    </div>
-
-
-
     <!-- BOUTIQUES PUBLIÉES -->
     <section id="mgHomeShopsSection" class="mg-home-shops">
       <div class="mg-listings-header">
@@ -11560,6 +11500,32 @@ function el(id){return document.getElementById(id);}
 function prix(value){try{return new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" GNF";}catch(e){return (value||0)+" GNF";}}
 var boutiqueCourante=null;
 var suiviEnCours=false;
+var categorieBoutiqueActive="all";
+window.mgFiltrerAnnoncesBoutiqueMG=function(categoryId,button){
+ categorieBoutiqueActive=String(categoryId||"all");
+ var modal=el("mgPublicShopModal"),list=el("mgPublicShopListings");
+ if(!modal||!list)return;
+ modal.querySelectorAll(".mg-public-shop-categories .mg-category").forEach(function(item){
+  var active=item===button;
+  item.classList.toggle("active",active);
+  item.setAttribute("aria-pressed",active?"true":"false");
+ });
+ var visibles=0;
+ list.querySelectorAll(".mg-shop-list-row").forEach(function(card){
+  var match=categorieBoutiqueActive==="all"||card.getAttribute("data-category-id")===categorieBoutiqueActive;
+  card.hidden=!match;
+  if(match)visibles++;
+ });
+ var empty=el("mgPublicShopCategoryEmpty");
+ if(!empty){
+  empty=document.createElement("div");
+  empty.id="mgPublicShopCategoryEmpty";
+  empty.className="empty";
+  empty.textContent="Aucune annonce dans cette catégorie.";
+  list.appendChild(empty);
+ }
+ empty.style.display=visibles?"none":"block";
+};
 function utilisateur(){try{return typeof utilisateurConnecte!=="undefined"&&utilisateurConnecte?utilisateurConnecte:(window.utilisateurConnecte||null);}catch(e){return window.utilisateurConnecte||null;}}
 function afficherSuivi(){
  var button=el("mgPublicShopFollowButton"),count=el("mgPublicShopFollowerCount");
@@ -11614,6 +11580,13 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
  var modal=el("mgPublicShopModal"),name=el("mgPublicShopName"),desc=el("mgPublicShopDescription"),list=el("mgPublicShopListings");
  if(!modal||!shopId)return;
  boutiqueCourante=null;
+ categorieBoutiqueActive="all";
+ var categoryModal=el("mgPublicShopModal");
+ if(categoryModal)categoryModal.querySelectorAll(".mg-public-shop-categories .mg-category").forEach(function(item){
+  var active=item.getAttribute("data-category-id")==="all";
+  item.classList.toggle("active",active);
+  item.setAttribute("aria-pressed",active?"true":"false");
+ });
  modal.style.display="block";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();
  name.textContent="Chargement de la boutique...";desc.textContent="";var availableLoading=el("mgPublicShopAvailableCount"),salesLoading=el("mgPublicShopSalesCount");if(availableLoading)availableLoading.textContent="…";if(salesLoading)salesLoading.textContent="…";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
@@ -11681,6 +11654,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
    active.forEach(function(item){
     var card=document.createElement("article");
     card.className="mg-shop-list-row";
+    card.setAttribute("data-category-id",String(item.category_id||""));
     card.setAttribute("role","button");card.setAttribute("tabindex","0");
     card.setAttribute("aria-label","Voir l'annonce : "+(item.title||"Article"));
     var imageUrl=imageCache.get(String(item.id))||imageCache.get(item.id)||"";
@@ -13206,6 +13180,13 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   #mgHomeShops .mg-home-shop-description{font-size:11px!important;}
   #mgHomeShops .mg-home-shop-card-chevron{right:5px!important;}
 }
+.mg-public-shop-categories{padding:14px 16px 2px;background:#fff;}
+.mg-public-shop-categories h3{margin:0 0 10px;font-size:17px;font-weight:900;color:#202124;}
+.mg-public-shop-categories .mg-categories{padding:2px 0 8px;}
+.mg-public-shop-categories .mg-category{min-width:76px;padding:9px 9px;border-radius:13px;}
+.mg-public-shop-categories .mg-category-icon{font-size:21px;margin-bottom:4px;}
+.mg-public-shop-categories .mg-category-name{font-size:11px;}
+#mgPublicShopListings .mg-shop-list-row[hidden]{display:none!important;}
 </style>
 <style id="mg-public-shop-consolidated-layout">
 /* Mise en page unique de la boutique publique : profil compact et annonces horizontales. */
@@ -29222,6 +29203,55 @@ try {
     <div class="mg-public-shop-stats-card">
       <div class="mg-public-shop-stat"><strong id="mgPublicShopAvailableCount">0</strong><span>Annonces disponibles</span></div>
       <div class="mg-public-shop-stat"><strong id="mgPublicShopSalesCount">0</strong><span>Ventes</span></div>
+    </div>
+    <div class="mg-public-shop-categories">
+      <h3>Catégories</h3>
+      <div class="mg-categories" aria-label="Filtrer les boutiques par catégorie">
+      <button type="button" class="mg-category active" data-category-id="all" aria-pressed="true" onclick="mgFiltrerAnnoncesBoutiqueMG('all',this)">
+        <span class="mg-category-icon">🛍️</span>
+        <span class="mg-category-name">Toutes</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="00768a29-6908-494b-b8b0-0eaf28e4ed71" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('00768a29-6908-494b-b8b0-0eaf28e4ed71',this)">
+        <span class="mg-category-icon">📱</span>
+        <span class="mg-category-name">Téléphones</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="209b72ad-6e56-42f0-9960-76fc3807abe0" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('209b72ad-6e56-42f0-9960-76fc3807abe0',this)">
+        <span class="mg-category-icon">💄</span>
+        <span class="mg-category-name">Beauté</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="2101ac47-a87d-4172-9448-fd101a9e124b" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('2101ac47-a87d-4172-9448-fd101a9e124b',this)">
+        <span class="mg-category-icon">🏠</span>
+        <span class="mg-category-name">Maison</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="2e458196-69e0-45a4-8578-be007168d864" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('2e458196-69e0-45a4-8578-be007168d864',this)">
+        <span class="mg-category-icon">📦</span>
+        <span class="mg-category-name">Autres</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="555a734d-541e-43ad-977a-82c4b905f121" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('555a734d-541e-43ad-977a-82c4b905f121',this)">
+        <span class="mg-category-icon">👕</span>
+        <span class="mg-category-name">Mode</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="5dbbbc83-8b21-4588-bff0-c306bf7ec4aa" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('5dbbbc83-8b21-4588-bff0-c306bf7ec4aa',this)">
+        <span class="mg-category-icon">💻</span>
+        <span class="mg-category-name">Informatique</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('6a84f8c6-5ca1-4ea9-9a15-9cde14286d0a',this)">
+        <span class="mg-category-icon">🛒</span>
+        <span class="mg-category-name">Alimentation</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="73c5e2ad-68c6-45c2-b705-966dd16f51f9" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('73c5e2ad-68c6-45c2-b705-966dd16f51f9',this)">
+        <span class="mg-category-icon">📺</span>
+        <span class="mg-category-name">Électronique</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="939fa0f0-3fa8-4e34-839f-5184007c1320" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('939fa0f0-3fa8-4e34-839f-5184007c1320',this)">
+        <span class="mg-category-icon">⚽</span>
+        <span class="mg-category-name">Sport</span>
+      </button>
+      <button type="button" class="mg-category" data-category-id="b65d1328-91b3-41cb-a2e1-07f95c2302af" aria-pressed="false" onclick="mgFiltrerAnnoncesBoutiqueMG('b65d1328-91b3-41cb-a2e1-07f95c2302af',this)">
+        <span class="mg-category-icon">🚗</span>
+        <span class="mg-category-name">Véhicules</span>
+      </button>
+    </div>
     </div>
     <section class="mg-public-shop-list-section">
       <h3>Les annonces de cette boutique</h3>
