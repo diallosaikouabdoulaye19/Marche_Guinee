@@ -13298,6 +13298,394 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 }
 @media(prefers-reduced-motion:reduce){#mgPublicShopPhotoViewer *{transition:none!important;}}
 </style>
+<script id="mg-auth-global-lock">
+(function () {
+  "use strict";
+
+  if (window.mgAuthGlobalLockInstalled) return;
+  window.mgAuthGlobalLockInstalled = true;
+
+  var WELCOME_ID = "mgWelcomePage";
+  var ACCOUNT_ID = "accountModal";
+  var SESSION_KEY = "marche_guinee_session";
+  var verificationEnCours = null;
+  var utilisateurValide = false;
+  var observer = null;
+
+  function element(id) {
+    return document.getElementById(id);
+  }
+
+  function utilisateurActuel() {
+    try {
+      if (typeof utilisateurConnecte !== "undefined" &&
+          utilisateurConnecte && utilisateurConnecte.id) {
+        return utilisateurConnecte;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function definirUtilisateur(user) {
+    try { utilisateurConnecte = user || null; } catch (e) {}
+  }
+
+  function lireSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      var user = JSON.parse(raw);
+      return user && user.id ? user : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sauvegarderSession(user) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    } catch (e) {
+      console.error("[Marché Guinée] Enregistrement de session impossible.", e);
+    }
+  }
+
+  function marquerInert(el) {
+    if (!el || el.hasAttribute("data-mg-auth-inert")) return;
+    if (el.inert) return;
+    el.setAttribute("data-mg-auth-inert", "1");
+    el.inert = true;
+  }
+
+  function retirerInert(el) {
+    if (!el || !el.hasAttribute("data-mg-auth-inert")) return;
+    el.inert = false;
+    el.removeAttribute("data-mg-auth-inert");
+  }
+
+  function appliquerVerrouillage() {
+    if (utilisateurValide) return;
+    Array.prototype.forEach.call(document.body.children, function (child) {
+      if (child.id === WELCOME_ID || child.id === ACCOUNT_ID) return;
+      if (child.tagName === "SCRIPT" || child.tagName === "STYLE") return;
+      marquerInert(child);
+    });
+
+    var connected = element("accountConnected");
+    marquerInert(connected);
+
+    var welcome = element(WELCOME_ID);
+    if (welcome && welcome.style.display !== "flex") {
+      welcome.style.display = "flex";
+    }
+    document.body.setAttribute("data-mg-auth-locked", "true");
+  }
+
+  function deverrouiller() {
+    utilisateurValide = true;
+    Array.prototype.forEach.call(document.body.children, retirerInert);
+    retirerInert(element("accountConnected"));
+    document.body.removeAttribute("data-mg-auth-locked");
+    var welcome = element(WELCOME_ID);
+    if (welcome) welcome.style.display = "none";
+    if (typeof window.mgActualiserVerrouillageDefilement === "function") {
+      window.mgActualiserVerrouillageDefilement();
+    }
+  }
+
+  function verrouiller() {
+    utilisateurValide = false;
+    appliquerVerrouillage();
+    if (typeof window.mgActualiserVerrouillageDefilement === "function") {
+      window.mgActualiserVerrouillageDefilement();
+    }
+  }
+
+  function cibleAutorisee(target) {
+    if (!target || !target.closest) return false;
+    if (target.closest("#accountConnected")) return false;
+    return !!target.closest("#mgWelcomePage, #accountModal");
+  }
+
+  function bloquerInteraction(event) {
+    if (utilisateurValide || cibleAutorisee(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+  }
+
+  ["click", "pointerdown", "pointerup", "touchstart", "touchend", "keydown"].forEach(function (type) {
+    document.addEventListener(type, bloquerInteraction, true);
+  });
+
+  document.addEventListener("submit", function (event) {
+    if (utilisateurValide) return;
+    if (event.target && event.target.closest &&
+        event.target.closest("#accountForms")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  function obtenirConfiguration() {
+    var url = typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : window.SUPABASE_URL;
+    var key = typeof SUPABASE_KEY !== "undefined" ? SUPABASE_KEY : window.SUPABASE_KEY;
+    if (!url || !key) throw new Error("Configuration Supabase indisponible.");
+    return { url: String(url).replace(/\/+$/, ""), key: key };
+  }
+
+  async function verifierAccessToken(user, configuration) {
+    var token = user.accessToken || user.access_token;
+    if (!token) return false;
+    var response = await fetch(configuration.url + "/auth/v1/user", {
+      method: "GET",
+      headers: {
+        apikey: configuration.key,
+        Authorization: "Bearer " + token
+      },
+      cache: "no-store"
+    });
+    if (!response.ok) return false;
+    var authUser = await response.json();
+    return !!(authUser && authUser.id &&
+      String(authUser.id) === String(user.id));
+  }
+
+  async function renouvelerEtVerifier(user, configuration) {
+    var refreshToken = user.refreshToken || user.refresh_token;
+    if (!refreshToken) return false;
+
+    var response = await fetch(configuration.url + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: {
+        apikey: configuration.key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      cache: "no-store"
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok || !data.access_token || !data.refresh_token ||
+        !data.user || String(data.user.id) !== String(user.id)) {
+      return false;
+    }
+
+    user.accessToken = data.access_token;
+    user.refreshToken = data.refresh_token;
+    if (data.expires_in) {
+      user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+    }
+    definirUtilisateur(user);
+    sauvegarderSession(user);
+    return await verifierAccessToken(user, configuration);
+  }
+
+  async function validerSession(user) {
+    if (!user || !user.id) return false;
+    var configuration = obtenirConfiguration();
+    var authValide = await verifierAccessToken(user, configuration);
+    if (!authValide) {
+      authValide = await renouvelerEtVerifier(user, configuration);
+    }
+    if (!authValide) return false;
+
+    // Vérifier le statut métier AVANT d'ouvrir l'application.
+    var token = user.accessToken || user.access_token;
+    var statusResponse = await fetch(
+      configuration.url + "/rest/v1/users?id=eq." +
+        encodeURIComponent(user.id) + "&select=id,status&limit=1",
+      {
+        method: "GET",
+        headers: {
+          apikey: configuration.key,
+          Authorization: "Bearer " + token
+        },
+        cache: "no-store"
+      }
+    );
+    if (!statusResponse.ok) {
+      throw new Error("Impossible de vérifier le statut du compte.");
+    }
+    var rows = await statusResponse.json();
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error("Le statut du compte n'a pas pu être confirmé.");
+    }
+    var status = String(rows[0].status || "").toLowerCase();
+    if (status === "blocked") {
+      throw new Error("BLOCKED_ACCOUNT");
+    }
+    if (status !== "active") {
+      throw new Error("Le compte n'est pas confirmé comme actif.");
+    }
+    return true;
+  }
+
+  async function verifierEtAppliquer(sessionCandidate) {
+    if (verificationEnCours) return verificationEnCours;
+    verrouiller();
+    verificationEnCours = (async function () {
+      var user = sessionCandidate || utilisateurActuel() || lireSession();
+      if (!user || !user.id) {
+        definirUtilisateur(null);
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        return false;
+      }
+      try {
+        var valide = await validerSession(user);
+        if (!valide) {
+          definirUtilisateur(null);
+          try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+          return false;
+        }
+        definirUtilisateur(user);
+        sauvegarderSession(user);
+        deverrouiller();
+        return true;
+      } catch (error) {
+        if (error && error.message === "BLOCKED_ACCOUNT") {
+          console.warn("[Marché Guinée] Accès refusé : compte bloqué par l'administrateur.");
+          definirUtilisateur(null);
+          try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+          var welcomeMessage = element("mgWelcomeMessage");
+          if (welcomeMessage) {
+            welcomeMessage.textContent = "Ton compte Marché Guinée est bloqué par l'administrateur. Contacte le support pour obtenir de l'aide.";
+            welcomeMessage.style.display = "block";
+          }
+          return false;
+        }
+        // Une panne réseau ne signifie pas que la session est invalide.
+        // On conserve la session locale pour permettre une nouvelle vérification.
+        console.warn("[Marché Guinée] Validation de session impossible; accès maintenu verrouillé.", error);
+        definirUtilisateur(null);
+        return false;
+      }
+    })();
+    try {
+      return await verificationEnCours;
+    } finally {
+      verificationEnCours = null;
+      if (!utilisateurValide) verrouiller();
+    }
+  }
+
+  function ouvrirFormulaire(type) {
+    var modal = element(ACCOUNT_ID);
+    var forms = element("accountForms");
+    var connected = element("accountConnected");
+    if (!modal || !forms) return;
+    forms.classList.remove("hidden");
+    if (connected) connected.classList.add("hidden");
+    modal.style.display = "block";
+    modal.style.zIndex = "1000001";
+    if (type === "inscription" && typeof window.afficherInscription === "function") {
+      window.afficherInscription();
+    } else if (typeof window.afficherConnexion === "function") {
+      window.afficherConnexion();
+    }
+    var message = element("accountMessage");
+    if (message) message.innerHTML = "";
+    if (typeof window.mgActualiserVerrouillageDefilement === "function") {
+      window.mgActualiserVerrouillageDefilement();
+    }
+  }
+
+  window.mgWelcomeInscription = function () { ouvrirFormulaire("inscription"); };
+  window.mgWelcomeConnexion = function () { ouvrirFormulaire("connexion"); };
+
+  var ancienneConnexion = window.connecterCompte;
+  if (typeof ancienneConnexion === "function") {
+    window.connecterCompte = async function () {
+      var result = await ancienneConnexion.apply(this, arguments);
+      var user = utilisateurActuel() || lireSession();
+      if (user && user.id) {
+        var ok = await verifierEtAppliquer(user);
+        if (!ok) {
+          var forms = element("accountForms");
+          var connected = element("accountConnected");
+          var modal = element(ACCOUNT_ID);
+          if (forms) forms.classList.remove("hidden");
+          if (connected) connected.classList.add("hidden");
+          if (modal) modal.style.display = "block";
+          if (typeof window.afficherConnexion === "function") {
+            window.afficherConnexion();
+          }
+          var msg = element("accountMessage");
+          if (msg) {
+            msg.innerHTML = '<div class="error">La session n’a pas pu être vérifiée. Vérifie ta connexion puis réessaie.</div>';
+          }
+        }
+      }
+      return result;
+    };
+  }
+
+  var ancienneDeconnexion = window.deconnecter;
+  if (typeof ancienneDeconnexion === "function") {
+    window.deconnecter = function () {
+      var result = ancienneDeconnexion.apply(this, arguments);
+      definirUtilisateur(null);
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      verrouiller();
+      return result;
+    };
+  }
+
+  var ancienneFermerModal = window.fermerModal;
+  if (typeof ancienneFermerModal === "function") {
+    window.fermerModal = function (id) {
+      var result = ancienneFermerModal.apply(this, arguments);
+      if (id === ACCOUNT_ID && !utilisateurValide) {
+        var modal = element(ACCOUNT_ID);
+        if (modal) modal.style.display = "none";
+        verrouiller();
+      }
+      return result;
+    };
+  }
+
+  function observerVerrouillage() {
+    if (observer || !document.body) return;
+    observer = new MutationObserver(function (mutations) {
+      if (utilisateurValide) return;
+      mutations.forEach(function (mutation) {
+        if (mutation.type === "childList") {
+          appliquerVerrouillage();
+        } else if (mutation.target && mutation.target.id === WELCOME_ID) {
+          var welcome = element(WELCOME_ID);
+          if (welcome && welcome.style.display !== "flex") {
+            welcome.style.display = "flex";
+          }
+        }
+      });
+    });
+    observer.observe(document.body, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ["style"],
+      subtree: false
+    });
+  }
+
+  function initialiser() {
+    observerVerrouillage();
+    verrouiller();
+    verifierEtAppliquer(lireSession());
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialiser, { once: true });
+  } else {
+    initialiser();
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) verifierEtAppliquer(lireSession() || utilisateurActuel());
+  });
+  window.addEventListener("pageshow", function () {
+    verifierEtAppliquer(lireSession() || utilisateurActuel());
+  });
+
+})();
+</script>
+
 </body>
 ========================================================= -->
 
@@ -21602,226 +21990,7 @@ window.mgOuvrirParametres = function () {
   </div>
 </div>
  
-<script id="mg-welcome-script">
-(function () {
-  "use strict";
-
-  if (window.mgWelcomeInitialise) return;
-  window.mgWelcomeInitialise = true;
-
-  var welcome = document.getElementById("mgWelcomePage");
-  var message = document.getElementById("mgWelcomeMessage");
-  var compte = document.getElementById("accountModal");
-
-  if (!welcome || !compte) {
-    console.error("Page de bienvenue : éléments introuvables.");
-    return;
-  }
-
-  function utilisateurActuel() {
-    try {
-      if (
-        typeof utilisateurConnecte !== "undefined" &&
-        utilisateurConnecte &&
-        utilisateurConnecte.id
-      ) {
-        return utilisateurConnecte;
-      }
-    } catch (e) {}
-
-    return null;
-  }
-
-  function afficherBienvenue() {
-    welcome.style.display = "flex";
-    window.mgActualiserVerrouillageDefilement();
-  }
-
-  function masquerBienvenue() {
-    welcome.style.display = "none";
-    window.mgActualiserVerrouillageDefilement();
-  }
-
-  function afficherMessage(texte) {
-    if (message) {
-      message.textContent = texte;
-      message.style.display = "block";
-    }
-  }
-
-  function effacerMessage() {
-    if (message) {
-      message.textContent = "";
-      message.style.display = "none";
-    }
-  }
-
-  function ouvrirFormulaire(type) {
-    effacerMessage();
-
-    /*
-      Un utilisateur déjà présent dans la session
-      peut accéder à l'accueil.
-    */
-    if (utilisateurActuel() && type === "connexion") {
-      masquerBienvenue();
-      compte.style.display = "none";
-      return;
-    }
-
-    /*
-      Sans utilisateur connecté, afficher le véritable
-      formulaire de connexion ou d'inscription.
-    */
-    if (typeof ouvrirCompte !== "function") {
-      afficherBienvenue();
-      afficherMessage("Impossible d'ouvrir le compte. Réessaie.");
-      return;
-    }
-
-    ouvrirCompte();
-
-    var forms = document.getElementById("accountForms");
-    var connected = document.getElementById("accountConnected");
-
-    if (forms) forms.classList.remove("hidden");
-    if (connected) connected.classList.add("hidden");
-
-    if (type === "inscription") {
-      if (typeof afficherInscription === "function") {
-        afficherInscription();
-      }
-    } else {
-      if (typeof afficherConnexion === "function") {
-        afficherConnexion();
-      }
-    }
-
-    var accountMessage = document.getElementById("accountMessage");
-    if (accountMessage) accountMessage.innerHTML = "";
-
-    masquerBienvenue();
-  }
-
-  window.mgWelcomeInscription = function () {
-    ouvrirFormulaire("inscription");
-  };
-
-  window.mgWelcomeConnexion = function () {
-    ouvrirFormulaire("connexion");
-  };
-
-  /*
-    IMPORTANT :
-    restaurerSession() est déjà appelée au démarrage
-    dans le code principal de Marché Guinée.
-
-    On attend DOMContentLoaded pour laisser le gestionnaire
-    existant restaurer d'abord l'utilisateur.
-  */
-  function initialiserBienvenue() {
-    if (utilisateurActuel()) {
-      masquerBienvenue();
-    } else {
-      afficherBienvenue();
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      initialiserBienvenue,
-      { once: true }
-    );
-  } else {
-    initialiserBienvenue();
-  }
-
-    /*
-    Synchroniser l'écran au retour dans l'application.
-    Une session sauvegardée signifie que l'utilisateur
-    reste connecté ; sans session, afficher la bienvenue.
-  */
-  function synchroniserBienvenueAuRetour() {
-    try {
-      var sauvegarde = localStorage.getItem(
-        "marche_guinee_session"
-      );
-
-      if (sauvegarde) {
-        var session = JSON.parse(sauvegarde);
-
-        if (session && session.id) {
-          utilisateurConnecte = session;
-          masquerBienvenue();
-          return;
-        }
-      }
-
-      utilisateurConnecte = null;
-      afficherBienvenue();
-
-    } catch (e) {
-      console.warn(
-        "Vérification de la bienvenue impossible :",
-        e
-      );
-    }
-  }
-
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) {
-      synchroniserBienvenueAuRetour();
-    }
-  });
-
-  window.addEventListener("pageshow", function () {
-    synchroniserBienvenueAuRetour();
-  });
-  
-  /*
-    Après une connexion réussie, la fonction existante
-    doit avoir renseigné utilisateurConnecte.
-    Une connexion échouée ne doit pas masquer la bienvenue
-    comme si elle avait réussi.
-  */
-  var ancienneConnexion = window.connecterCompte;
-
-  if (typeof ancienneConnexion === "function") {
-    window.connecterCompte = async function () {
-      var resultat = await ancienneConnexion.apply(this, arguments);
-
-      if (utilisateurActuel()) {
-        masquerBienvenue();
-      }
-
-      return resultat;
-    };
-  }
-
-  /*
-    À la fermeture du formulaire :
-    - connecté : accueil ;
-    - non connecté : bienvenue.
-  */
-  var ancienneFermerModal = window.fermerModal;
-
-  if (typeof ancienneFermerModal === "function") {
-    window.fermerModal = function (id) {
-      ancienneFermerModal.apply(this, arguments);
-
-      if (id === "accountModal") {
-        if (utilisateurActuel()) {
-          masquerBienvenue();
-        } else {
-          afficherBienvenue();
-        }
-      }
-    };
-  }
-
-})();
-</script>
+<!-- Gestion centralisée par mg-auth-global-lock -->
 
     <!-- FIN PAGE DE BIENVENUE MARCHÉ GUINÉE -->.
 
@@ -23495,78 +23664,7 @@ function preparerZoneConversation() {
 </script>
 
 <!-- MARCHÉ GUINÉE — CORRECTION DES BOUTONS DE BIENVENUE -->
-<script id="mg-correction-boutons-bienvenue">
-(function () {
-  "use strict";
-
-  function ouvrirFormulaireBienvenue(type) {
-    var bienvenue = document.getElementById("mgWelcomePage");
-    var compte = document.getElementById("accountModal");
-    var formulaires = document.getElementById("accountForms");
-    var connecte = document.getElementById("accountConnected");
-    var message = document.getElementById("accountMessage");
-
-    if (!compte || !formulaires) {
-      alert("Le formulaire du compte est indisponible. Réessaie.");
-      return;
-    }
-
-    if (
-      typeof utilisateurConnecte !== "undefined" &&
-      utilisateurConnecte &&
-      utilisateurConnecte.id
-    ) {
-      if (bienvenue) bienvenue.style.display = "none";
-      compte.style.display = "none";
-      window.mgActualiserVerrouillageDefilement();
-      return;
-    }
-
-    formulaires.classList.remove("hidden");
-
-    if (connecte) {
-      connecte.classList.add("hidden");
-    }
-
-    compte.style.display = "block";
-    compte.style.zIndex = "1000001";
-
-    if (type === "inscription") {
-      if (typeof afficherInscription === "function") {
-        afficherInscription();
-      } else {
-        alert("Le formulaire d'inscription est indisponible.");
-        return;
-      }
-    } else {
-      if (typeof afficherConnexion === "function") {
-        afficherConnexion();
-      } else {
-        alert("Le formulaire de connexion est indisponible.");
-        return;
-      }
-    }
-
-    if (message) {
-      message.innerHTML = "";
-    }
-
-    if (bienvenue) {
-      bienvenue.style.display = "none";
-    }
-
-    window.mgActualiserVerrouillageDefilement();
-  }
-
-  window.mgWelcomeInscription = function () {
-    ouvrirFormulaireBienvenue("inscription");
-  };
-
-  window.mgWelcomeConnexion = function () {
-    ouvrirFormulaireBienvenue("connexion");
-  };
-})();
-</script>
+<!-- Gestion centralisée par mg-auth-global-lock -->
 
 <!-- MARCHÉ GUINÉE — TABLEAU DE BORD ADMINISTRATEUR PLEIN ÉCRAN -->
 <style id="mg-admin-navigation-styles">
