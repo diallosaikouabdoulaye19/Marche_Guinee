@@ -30026,6 +30026,12 @@ if(deepLink){
 }
 </style>
 
+<style id="mg-public-shop-category-hidden-fix">
+/* Le style horizontal des annonces force display:flex : respecter hidden en dernier. */
+#mgPublicShopModal #mgPublicShopListings > article.mg-shop-list-row[hidden]{
+  display:none!important;
+}
+</style>
 </body>
 </html>
 
