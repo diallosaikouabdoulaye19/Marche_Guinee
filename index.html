@@ -19931,6 +19931,11 @@ function afficherRetour() {
       if (typeof window.mgActualiserVerrouillageDefilement === "function") {
         window.mgActualiserVerrouillageDefilement();
       }
+      if (typeof window.mgDiscoverReturnToList === "function") {
+        var returnToDiscover = window.mgDiscoverReturnToList;
+        window.mgDiscoverReturnToList = null;
+        returnToDiscover();
+      }
     };
 
     return modal;
@@ -30178,10 +30183,19 @@ if(deepLink){
 <script id="mg-discover-accounts-script">
 (function(){
 "use strict";
-var accounts=[],pageSize=100,hasMore=false,loadingMore=false,modalOpen=false;
+var accounts=[],pageSize=100,hasMore=false,loadingMore=false,modalOpen=false,returnToList=false;
 function byId(id){return document.getElementById(id);}
 function openProfile(id){
  if(!id||typeof window.mgOuvrirProfilVendeur!=="function")return;
+ var modal=byId("mgDiscoverAllModal");
+ returnToList=!!modalOpen;
+ if(modal)modal.style.display="none";
+ modalOpen=false;
+ window.mgDiscoverReturnToList=returnToList?function(){
+  var list=byId("mgDiscoverAllModal");
+  if(list){list.style.display="block";modalOpen=true;}
+  returnToList=false;
+ }:null;
  window.mgOuvrirProfilVendeur(id);
 }
 function avatar(account){
@@ -30195,11 +30209,25 @@ function avatar(account){
  button.addEventListener("click",function(){openProfile(account.id);});
  return button;
 }
+function accountRow(account){
+ var button=document.createElement("button");
+ button.type="button";button.className="mg-discover-account-row";
+ button.setAttribute("aria-label","Ouvrir le profil de "+(account.full_name||"cet utilisateur"));
+ var img=document.createElement("img");
+ img.src=account.photo_url;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";
+ img.addEventListener("error",function(){img.style.visibility="hidden";});
+ var name=document.createElement("span");
+ name.className="mg-discover-account-name";
+ name.textContent=String(account.full_name||"Utilisateur Marché Guinée").trim()||"Utilisateur Marché Guinée";
+ button.append(img,name);
+ button.addEventListener("click",function(){openProfile(account.id);});
+ return button;
+}
 function ensureModal(){
  var modal=byId("mgDiscoverAllModal");if(modal)return modal;
  modal=document.createElement("div");modal.id="mgDiscoverAllModal";
  modal.innerHTML='<div class="mg-discover-dialog" role="dialog" aria-modal="true" aria-labelledby="mgDiscoverAllTitle"><div class="mg-discover-dialog-head"><h2 id="mgDiscoverAllTitle">Tous les comptes</h2><button type="button" class="mg-discover-close" aria-label="Fermer">×</button></div><div class="mg-discover-all-grid" id="mgDiscoverAllGrid"></div><div class="mg-discover-more-wrap"><button type="button" id="mgDiscoverLoadMore">Charger plus de comptes</button><span id="mgDiscoverMoreStatus" aria-live="polite"></span></div></div>';
- modal.addEventListener("click",function(event){if(event.target===modal||(event.target.closest&&event.target.closest(".mg-discover-close")))closeModal();});
+ modal.addEventListener("click",function(event){if(event.target.closest&&event.target.closest(".mg-discover-close"))closeModal();});
  document.body.appendChild(modal);
  var more=byId("mgDiscoverLoadMore");
  if(more)more.addEventListener("click",loadMore);
@@ -30218,7 +30246,7 @@ function renderAll(){
  var grid=byId("mgDiscoverAllGrid"),more=byId("mgDiscoverLoadMore");
  if(!grid||!more)return;
  grid.replaceChildren();
- accounts.forEach(function(account){grid.appendChild(avatar(account));});
+ accounts.forEach(function(account){grid.appendChild(accountRow(account));});
  more.style.display=hasMore?"inline-flex":"none";
 }
 async function fetchPage(offset){
