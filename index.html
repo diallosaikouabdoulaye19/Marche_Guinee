@@ -30002,7 +30002,11 @@ if(deepLink){
   padding:0!important;
   box-sizing:border-box!important;
 }
-#accountModal #accountConnected{
+/* Ne jamais afficher le profil connecté lorsque la classe hidden est présente. */
+#accountModal #accountConnected.hidden{
+  display:none!important;
+}
+#accountModal #accountConnected:not(.hidden){
   display:block!important;
   width:100%!important;
   max-width:none!important;
