@@ -13130,6 +13130,85 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 }
 </style>
 
+
+
+<style id="mg-home-shop-horizontal-list-v1">
+/* Boutiques de l'accueil : lignes horizontales, plus hautes que les annonces de boutique. */
+#mgHomeShops.mg-home-shops-grid{
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  width:100%!important;min-width:0!important;
+}
+#mgHomeShops .mg-home-shop-card{
+  position:relative!important;display:flex!important;flex-direction:row!important;
+  align-items:center!important;gap:14px!important;
+  width:100%!important;min-width:0!important;height:150px!important;
+  min-height:150px!important;max-height:150px!important;
+  margin:0!important;padding:12px 16px!important;box-sizing:border-box!important;
+  border:0!important;border-bottom:1px solid #e5e7eb!important;border-radius:0!important;
+  background:#fff!important;box-shadow:none!important;overflow:hidden!important;
+}
+#mgHomeShops .mg-home-shop-card:active{transform:none!important;background:#f8faf9!important;}
+#mgHomeShops .mg-home-shop-cover{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 126px!important;width:126px!important;height:126px!important;min-width:126px!important;
+  margin:0!important;overflow:hidden!important;border-radius:12px!important;
+  background:#eef4ef!important;
+}
+#mgHomeShops .mg-home-shop-cover>img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#mgHomeShops .mg-home-shop-cover-empty{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;font-size:42px!important;font-weight:900!important;
+}
+#mgHomeShops .mg-home-shop-content{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  align-items:flex-start!important;justify-content:center!important;gap:5px!important;
+  min-width:0!important;height:100%!important;margin:0!important;padding:0 16px 0 0!important;
+  overflow:hidden!important;
+}
+#mgHomeShops .mg-home-shop-name{
+  display:block!important;width:100%!important;margin:0!important;padding:0!important;
+  color:#202124!important;font-size:18px!important;font-weight:850!important;line-height:1.2!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#mgHomeShops .mg-home-shop-description{
+  display:-webkit-box!important;width:100%!important;margin:0!important;
+  color:#68736c!important;font-size:12px!important;line-height:1.3!important;
+  white-space:normal!important;overflow:hidden!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+}
+#mgHomeShops .mg-home-shop-stats{
+  display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;
+  width:100%!important;margin:0!important;padding:0!important;border:0!important;
+}
+#mgHomeShops .mg-home-shop-stat{display:inline-flex!important;align-items:baseline!important;gap:3px!important;font-size:11px!important;color:#68736c!important;}
+#mgHomeShops .mg-home-shop-stat strong{font-size:12px!important;color:#202124!important;}
+#mgHomeShops .mg-home-shop-owner-button{
+  display:flex!important;align-items:center!important;gap:7px!important;
+  width:auto!important;max-width:100%!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;
+}
+#mgHomeShops .mg-home-shop-owner-avatar{
+  flex:0 0 25px!important;width:25px!important;height:25px!important;
+  font-size:11px!important;
+}
+#mgHomeShops .mg-home-shop-owner-meta{min-width:0!important;gap:1px!important;}
+#mgHomeShops .mg-home-shop-owner-name{font-size:11px!important;color:#34443a!important;}
+#mgHomeShops .mg-home-shop-owner-caption{font-size:10px!important;}
+#mgHomeShops .mg-home-shop-card-chevron{
+  position:absolute!important;right:10px!important;top:50%!important;transform:translateY(-50%)!important;
+  color:#9aa39d!important;font-size:25px!important;line-height:1!important;
+}
+#mgHomeShops .mg-home-shop-card:focus-visible{outline:2px solid #087f3f!important;outline-offset:-3px!important;}
+@media(max-width:380px){
+  #mgHomeShops .mg-home-shop-card{height:140px!important;min-height:140px!important;max-height:140px!important;gap:10px!important;padding:10px 12px!important;}
+  #mgHomeShops .mg-home-shop-cover{flex-basis:116px!important;width:116px!important;height:116px!important;min-width:116px!important;}
+  #mgHomeShops .mg-home-shop-content{padding-right:13px!important;gap:4px!important;}
+  #mgHomeShops .mg-home-shop-name{font-size:16px!important;}
+  #mgHomeShops .mg-home-shop-description{font-size:11px!important;}
+  #mgHomeShops .mg-home-shop-card-chevron{right:5px!important;}
+}
+</style>
 </body>
 ========================================================= -->
 
@@ -29602,20 +29681,20 @@ window.changerStatutBoutiqueMG=async function(id,status){
         ? '<img src="'+escapeHTML(shop.owner_photo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
         : initialeVendeur;
       var visuel=shop.cover_url
-        ? '<img src="'+escapeHTML(shop.cover_url)+'" alt="Présentation de '+escapeHTML(nomBoutique)+'" loading="lazy" onerror="this.style.display=\'none\'">'
-        : '<div class="mg-home-shop-cover-empty">'+initialeBoutique+'</div>';
+        ? '<img src="'+escapeHTML(shop.cover_url)+'" alt="Photo de '+escapeHTML(nomBoutique)+'" loading="lazy" onerror="this.parentNode.textContent=\''+initialeBoutique+'\'">'
+        : '<span class="mg-home-shop-cover-empty">'+initialeBoutique+'</span>';
       var description=shop.description
-        ? '<div class="mg-home-shop-description">'+escapeHTML(shop.description)+'</div>'
+        ? '<span class="mg-home-shop-description">'+escapeHTML(shop.description)+'</span>'
         : '';
       return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(nomBoutique)+'">'
-        +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-shop-owner-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
-        +'<span class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Voir le profil public</span></span></button>'
         +'<div class="mg-home-shop-cover">'+visuel+'</div>'
-        +'<div class="mg-home-shop-content"><div class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</div>'
+        +'<div class="mg-home-shop-content"><span class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</span>'
         +description
-        +'<div class="mg-home-shop-stats"><span class="mg-home-shop-stat"><strong>'+Number(shop.follower_count||0).toLocaleString("fr-FR")+'</strong> abonnés</span>'
-        +'<span class="mg-home-shop-stat"><strong>'+Number(shop.sales_count||0).toLocaleString("fr-FR")+'</strong> ventes</span></div>'
-        +'<span class="mg-home-shop-label">Boutique à découvrir</span></div></article>';
+        +'<span class="mg-home-shop-stats"><span class="mg-home-shop-stat"><strong>'+Number(shop.follower_count||0).toLocaleString("fr-FR")+'</strong> abonnés</span>'
+        +'<span class="mg-home-shop-stat"><strong>'+Number(shop.sales_count||0).toLocaleString("fr-FR")+'</strong> ventes</span></span>'
+        +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-shop-owner-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
+        +'<span class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Voir le profil public</span></span></button></div>'
+        +'<span class="mg-home-shop-card-chevron" aria-hidden="true">›</span></article>';
     }).join("");
     container.querySelectorAll(".mg-home-shop-owner-button").forEach(function(ownerButton){
       ownerButton.addEventListener("click",function(event){
@@ -29643,6 +29722,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
       });
       card.addEventListener("keydown",function(event){
         if(event.key==="Enter"||event.key===" "){
+          if(event.target.closest(".mg-home-shop-owner-button"))return;
           event.preventDefault();
           window.ouvrirFicheBoutiqueMG(card.getAttribute("data-shop-id"));
         }
@@ -29650,7 +29730,6 @@ window.changerStatutBoutiqueMG=async function(id,status){
     });
     section.style.display="block";
   }
-
   window.mgFiltrerBoutiquesCategorieMG=function(categoryId,button){
     categorieAccueilActive=String(categoryId||"all");
     document.querySelectorAll(".mg-categories .mg-category").forEach(function(item){
