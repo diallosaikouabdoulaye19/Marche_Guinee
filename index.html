@@ -4100,12 +4100,9 @@ function ouvrirVente(){
 
   }
 
-  // Toute annonce doit être créée depuis l'espace privé d'une boutique.
-  if(typeof window.ouvrirGestionBoutiques === "function"){
-    window.ouvrirGestionBoutiques();
-  }else{
-    alert("La gestion des boutiques est momentanément indisponible.");
-  }
+  // Le vendeur choisit d'abord une boutique depuis « Mon compte ».
+  alert("Pour publier une annonce, ouvre d'abord la boutique concernée depuis « Mon compte », puis utilise « Publier une annonce » dans son espace privé.");
+  ouvrirCompte();
 
 }
 
