@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
 <title id="title">Marché Guinée — Achetez et vendez simplement en Guinée</title>
-<desc id="desc">Bannière aux couleurs du drapeau guinéen avec une icône de sac de marché et le texte de présentation de Marché Guinée.</desc>
+<desc id="desc">Fond abstrait flouté aux couleurs du drapeau guinéen.</desc>
 <defs>
  <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
  <linearGradient id="shade" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#080b09" stop-opacity=".42"/><stop offset=".55" stop-color="#080b09" stop-opacity=".24"/><stop offset="1" stop-color="#080b09" stop-opacity=".35"/></linearGradient>
@@ -13,14 +13,6 @@
  <path d="M0 470Q180 370 400 490T800 470T1200 430V620Q980 700 800 600T400 630T0 620Z" fill="#000" opacity=".13"/>
 </g>
 <rect width="1200" height="700" fill="url(#shade)"/><rect width="1200" height="700" fill="url(#shine)"/>
-<g filter="url(#shadow)" transform="translate(600 72)">
- <path d="M-36 42c0-48 72-48 72 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
- <path d="M-78 45h156l22 118q3 18-17 18H-83q-20 0-17-18Z" fill="#fff"/>
- <path d="M-48 75h96l-12 56h-72Z" fill="#078a50"/>
- <path d="M-22 92h44M-16 108h32M-8 88l-5 34M8 88l5 34" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
- <circle cx="-35" cy="170" r="8" fill="#078a50"/><circle cx="35" cy="170" r="8" fill="#078a50"/>
- <path d="M-145 84h52M-165 108h70M-150 132h55" stroke="#f5d000" stroke-width="10" stroke-linecap="round"/>
- <path d="M-174 145h78" stroke="#e31b32" stroke-width="10" stroke-linecap="round"/>
-</g>
+
 
 </svg>
