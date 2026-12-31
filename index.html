@@ -473,6 +473,25 @@ footer{
   display: none !important;
 }
   
+
+/* DÉCOUVRIR LES COMPTES */
+.mg-discover-accounts{margin:0 0 25px;min-width:0}
+.mg-discover-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
+.mg-discover-heading h2{margin:0;color:#20392a;font-size:19px;font-weight:850}
+.mg-discover-heading button{flex:0 0 auto;border:0;background:transparent;color:#087f3f;font-size:13px;font-weight:800;padding:7px 0;cursor:pointer}
+.mg-discover-avatars{display:flex;align-items:center;gap:13px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mg-discover-avatars::-webkit-scrollbar{display:none}
+.mg-discover-avatar{flex:0 0 58px;width:58px;height:58px;padding:0;border:2px solid #dcefe2;border-radius:50%;overflow:hidden;background:#edf6ef;cursor:pointer}
+.mg-discover-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.mg-discover-avatar:focus-visible,.mg-discover-heading button:focus-visible{outline:2px solid #087f3f;outline-offset:3px}
+.mg-discover-loading{color:#87938a;font-size:12px}
+#mgDiscoverAllModal{display:none;position:fixed;inset:0;z-index:100100;background:rgba(12,24,16,.55);padding:18px;overflow-y:auto}
+#mgDiscoverAllModal .mg-discover-dialog{max-width:560px;min-height:180px;margin:5vh auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.2)}
+#mgDiscoverAllModal .mg-discover-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#mgDiscoverAllModal h2{margin:0;font-size:19px;color:#20392a}
+#mgDiscoverAllModal .mg-discover-close{width:36px;height:36px;border:0;border-radius:50%;background:#eef5ef;color:#17452a;font-size:22px}
+#mgDiscoverAllModal .mg-discover-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:16px;justify-items:center}
+#mgDiscoverAllModal .mg-discover-avatar{width:66px;height:66px}
 </style>
 
 <!-- MARCHÉ GUINÉE — STYLE MODERNE INSCRIPTION ET CONNEXION -->
@@ -1444,6 +1463,17 @@ footer{
 
       </div>
 
+    </section>
+
+    <!-- COMPTES À DÉCOUVRIR -->
+    <section id="mgDiscoverAccounts" class="mg-discover-accounts" aria-label="Découvrir les comptes">
+      <div class="mg-discover-heading">
+        <h2>Découvrir les comptes</h2>
+        <button type="button" id="mgDiscoverSeeAll">Voir plus</button>
+      </div>
+      <div id="mgDiscoverAvatars" class="mg-discover-avatars" aria-live="polite">
+        <span class="mg-discover-loading">Chargement...</span>
+      </div>
     </section>
 
     <!-- BOUTIQUES PUBLIÉES -->
@@ -30032,6 +30062,66 @@ if(deepLink){
   display:none!important;
 }
 </style>
+
+<script id="mg-discover-accounts-script">
+(function(){
+"use strict";
+var accounts=[];
+function byId(id){return document.getElementById(id);}
+function openProfile(id){
+ if(!id||typeof window.mgOuvrirProfilVendeur!=="function")return;
+ window.mgOuvrirProfilVendeur(id);
+}
+function avatar(account,extraClass){
+ var button=document.createElement("button");
+ button.type="button";button.className="mg-discover-avatar"+(extraClass?" "+extraClass:"");
+ button.setAttribute("aria-label","Ouvrir le profil public");
+ var img=document.createElement("img");
+ img.src=account.photo_url;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";
+ img.addEventListener("error",function(){button.remove();});
+ button.appendChild(img);
+ button.addEventListener("click",function(){openProfile(account.id);});
+ return button;
+}
+function ensureModal(){
+ var modal=byId("mgDiscoverAllModal");if(modal)return modal;
+ modal=document.createElement("div");modal.id="mgDiscoverAllModal";
+ modal.innerHTML='<div class="mg-discover-dialog" role="dialog" aria-modal="true" aria-labelledby="mgDiscoverAllTitle"><div class="mg-discover-dialog-head"><h2 id="mgDiscoverAllTitle">Tous les comptes</h2><button type="button" class="mg-discover-close" aria-label="Fermer">×</button></div><div class="mg-discover-all-grid" id="mgDiscoverAllGrid"></div></div>';
+ modal.addEventListener("click",function(event){if(event.target===modal||event.target.closest(".mg-discover-close"))modal.style.display="none";});
+ document.body.appendChild(modal);return modal;
+}
+function render(){
+ var strip=byId("mgDiscoverAvatars"),see=byId("mgDiscoverSeeAll");
+ if(!strip||!see)return;
+ strip.replaceChildren();
+ if(!accounts.length){strip.innerHTML='<span class="mg-discover-loading">Aucun compte avec photo pour le moment.</span>';see.style.display="none";return;}
+ accounts.slice(0,12).forEach(function(account){strip.appendChild(avatar(account));});
+ see.style.display=accounts.length>0?"inline-flex":"none";
+}
+async function load(){
+ var strip=byId("mgDiscoverAvatars");if(!strip)return;
+ try{
+  if(typeof supabaseFetch!=="function"||typeof SUPABASE_URL==="undefined")throw new Error("Supabase indisponible");
+  var rows=await supabaseFetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/rpc/get_discoverable_accounts",{method:"POST",body:"{}"});
+  accounts=(Array.isArray(rows)?rows:[]).filter(function(row){return row&&row.id&&typeof row.photo_url==="string"&&row.photo_url.trim();});
+  render();
+ }catch(error){
+  console.error("[Marché Guinée] Découverte des comptes :",error);
+  strip.innerHTML='<span class="mg-discover-loading">Comptes indisponibles pour le moment.</span>';
+  byId("mgDiscoverSeeAll").style.display="none";
+ }
+}
+document.addEventListener("DOMContentLoaded",function(){
+ var see=byId("mgDiscoverSeeAll");
+ if(see)see.addEventListener("click",function(){
+  var modal=ensureModal(),grid=byId("mgDiscoverAllGrid");grid.replaceChildren();
+  accounts.forEach(function(account){grid.appendChild(avatar(account));});
+  modal.style.display="block";
+ });
+ load();
+});
+})();
+</script>
 </body>
 </html>
 
