@@ -1023,6 +1023,38 @@ function block(event){if(!document.documentElement.hasAttribute("data-mg-auth-lo
 ["click","pointerdown","pointerup","touchstart","touchend","keydown"].forEach(function(type){document.addEventListener(type,block,true);});
 document.addEventListener("submit",function(event){if(!document.documentElement.hasAttribute("data-mg-auth-locked"))return;if(event.target&&event.target.closest&&event.target.closest("#accountModal #accountForms"))return;event.preventDefault();event.stopImmediatePropagation();},true);
 })();
+
+/* Pont précoce : les boutons restent utilisables même avant
+   l'initialisation du script central d'authentification. */
+window.__mgWelcomePendingType = null;
+function mgWelcomeLaunchEarly(type) {
+  var modal = document.getElementById("accountModal");
+  var forms = document.getElementById("accountForms");
+  var action = type === "inscription" ? window.afficherInscription : window.afficherConnexion;
+  if (modal && forms && typeof action === "function") {
+    forms.classList.remove("hidden");
+    var connected = document.getElementById("accountConnected");
+    if (connected) connected.classList.add("hidden");
+    modal.style.display = "block";
+    modal.style.zIndex = "1000001";
+    action();
+    return;
+  }
+  window.__mgWelcomePendingType = type;
+}
+if (typeof window.mgWelcomeInscription !== "function") {
+  window.mgWelcomeInscription = function () { mgWelcomeLaunchEarly("inscription"); };
+}
+if (typeof window.mgWelcomeConnexion !== "function") {
+  window.mgWelcomeConnexion = function () { mgWelcomeLaunchEarly("connexion"); };
+}
+document.addEventListener("DOMContentLoaded", function () {
+  var pending = window.__mgWelcomePendingType;
+  window.__mgWelcomePendingType = null;
+  if (!pending) return;
+  var fn = pending === "inscription" ? window.mgWelcomeInscription : window.mgWelcomeConnexion;
+  if (typeof fn === "function") fn();
+});
 </script>
 </head>
 
@@ -22011,54 +22043,6 @@ window.mgOuvrirParametres = function () {
 
 <!-- Welcome styles moved to head -->
 
-<div id="mgWelcomePage" role="main" aria-label="Bienvenue sur Marché Guinée">
-  <div class="mgw-container">
-
-    <section class="mgw-welcome-card">
-
-      <div class="mgw-badge">
-        🇬🇳 Marketplace guinéenne
-      </div>
-
-      <h1 class="mgw-title">
-        Bienvenue sur<br>
-        Marché <span class="mgw-yellow">Guinée</span>
-      </h1>
-
-      <p class="mgw-description">
-        L’application qui connecte les acheteurs et les vendeurs en Guinée.
-        Trouve facilement ce qu’il te faut, près de chez toi.
-      </p>
-
-      <p class="mgw-tagline">
-        SIMPLE&nbsp; • &nbsp;RAPIDE&nbsp; • &nbsp;SÉCURISÉ
-      </p>
-
-      <div id="mgWelcomeMessage" class="mgw-message"></div>
-
-    </section>
-
-    <div class="mgw-actions">
-
-      <button
-        type="button"
-        class="mgw-button mgw-register"
-        onclick="mgWelcomeInscription()">
-        Inscription gratuite
-      </button>
-
-      <button
-        type="button"
-        class="mgw-button mgw-login"
-        onclick="mgWelcomeConnexion()">
-        Connecte-toi
-      </button>
-
-    </div>
-
-  </div>
-</div>
- 
 <!-- Gestion centralisée par mg-auth-global-lock -->
 
     <!-- FIN PAGE DE BIENVENUE MARCHÉ GUINÉE -->.
