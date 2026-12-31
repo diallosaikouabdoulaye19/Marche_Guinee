@@ -29946,3 +29946,58 @@ if(deepLink){
 
 </body>
 </html>
+
+
+<!-- MARCHÉ GUINÉE — BANNIÈRES AU DRAPEAU GUINÉEN -->
+<style id="mg-guinea-flag-banners">
+  /*
+   * Remplace uniquement les fonds verts des en-têtes par le visuel
+   * du drapeau déjà utilisé sur l'accueil. Les dimensions, rayons,
+   * bordures et espacements des éléments restent inchangés.
+   */
+  #accountModal > .modal-box > div:first-child,
+  #publishModal > .modal-box > div:first-child,
+  #mgMessagesHeader,
+  #mgPublicShopModal .mg-public-shop-profile-card,
+  #mgMesAnnoncesModal .mg-ma-header,
+  #mgShopsModal .modal-box > header,
+  #mgPrivateShopModal .modal-box > header,
+  #adminDashboardModal header,
+  div[style*="background:linear-gradient(135deg,#07883f,#12a85a)"]:has(> h1, > h2),
+  div[style*="background:linear-gradient(135deg,#087f3f,#10a653)"]:has(> h1, > h2),
+  div[style*="background:linear-gradient(135deg, #087f3f, #10a653)"]:has(> h1, > h2),
+  div[style*="background:linear-gradient(135deg,#087f3f,#12a85a)"]:has(> h1, > h2),
+  div[style*="background:linear-gradient(145deg,#056b35"]:has(> h1, > h2),
+  div[style*="background:linear-gradient(135deg,#075f32"]:has(> h1, > h2) {
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+  }
+
+  #accountModal > .modal-box > div:first-child::before,
+  #publishModal > .modal-box > div:first-child::before,
+  #mgMessagesHeader::before,
+  #mgPublicShopModal .mg-public-shop-profile-card::before,
+  #mgMesAnnoncesModal .mg-ma-header::before,
+  #mgShopsModal .modal-box > header::before,
+  #mgPrivateShopModal .modal-box > header::before,
+  #adminDashboardModal header::before,
+  div[style*="background:linear-gradient(135deg,#07883f,#12a85a)"]:has(> h1, > h2)::before,
+  div[style*="background:linear-gradient(135deg,#087f3f,#10a653)"]:has(> h1, > h2)::before,
+  div[style*="background:linear-gradient(135deg, #087f3f, #10a653)"]:has(> h1, > h2)::before,
+  div[style*="background:linear-gradient(135deg,#087f3f,#12a85a)"]:has(> h1, > h2)::before,
+  div[style*="background:linear-gradient(145deg,#056b35"]:has(> h1, > h2)::before,
+  div[style*="background:linear-gradient(135deg,#075f32"]:has(> h1, > h2)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("mg-home-banner.svg");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: .55;
+    filter: blur(1px);
+  }
+</style>
