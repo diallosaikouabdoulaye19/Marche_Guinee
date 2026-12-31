@@ -11562,18 +11562,18 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
  name.textContent="Chargement de la boutique...";desc.textContent="";var availableLoading=el("mgPublicShopAvailableCount"),salesLoading=el("mgPublicShopSalesCount");if(availableLoading)availableLoading.textContent="…";if(salesLoading)salesLoading.textContent="…";list.innerHTML='<div class="empty">Chargement des annonces...</div>';
  var follow=el("mgPublicShopFollowButton");if(follow){follow.disabled=true;follow.textContent="Chargement...";}
  try{
-  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,logo_url,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
+  var shops=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,cover_url,status,follower_count&id=eq."+encodeURIComponent(shopId)+"&status=eq.published&deleted_at=is.null&limit=1");
   if(!Array.isArray(shops)||!shops.length)throw new Error("Cette boutique n’est plus disponible.");
   boutiqueCourante=shops[0];
   name.textContent=boutiqueCourante.commercial_name||"Boutique";desc.textContent=boutiqueCourante.description||"";
   var logo=el("mgPublicShopLogo"),ownerName=el("mgPublicShopOwnerName");
   if(logo){
    logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";
-   if(boutiqueCourante.logo_url){
-    var logoImage=document.createElement("img");logoImage.src=boutiqueCourante.logo_url;
-    logoImage.alt="Logo de "+(boutiqueCourante.commercial_name||"la boutique");
-    logoImage.onerror=function(){logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";};
-    logo.textContent="";logo.appendChild(logoImage);
+   if(boutiqueCourante.cover_url){
+    var shopPhoto=document.createElement("img");shopPhoto.src=boutiqueCourante.cover_url;
+    shopPhoto.alt="Photo de "+(boutiqueCourante.commercial_name||"la boutique");
+    shopPhoto.onerror=function(){logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";};
+    logo.textContent="";logo.appendChild(shopPhoto);
    }
   }
   if(ownerName){
@@ -19842,7 +19842,7 @@ function afficherRetour() {
       var boutiques = [];
       try {
         var resultatBoutiques = await requete(
-          base + "/rest/v1/shops?select=id,commercial_name,description,logo_url,cover_url,follower_count&owner_id=eq." +
+          base + "/rest/v1/shops?select=id,commercial_name,description,cover_url,follower_count&owner_id=eq." +
           encodeURIComponent(sellerId) + "&status=eq.published&order=created_at.desc"
         );
         boutiques = Array.isArray(resultatBoutiques) ? resultatBoutiques : [];
@@ -29464,12 +29464,12 @@ window.changerStatutBoutiqueMG=async function(id,status){
   el("mgPrivateShopDescription").textContent="";
   current=null;window.mgBoutiquePriveeCouranteId=null;
   try{
-   var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,status,logo_url,cover_url&id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&limit=1");
+   var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?select=id,owner_id,commercial_name,description,status,cover_url&id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&limit=1");
    if(!Array.isArray(rows)||!rows.length)throw new Error("Boutique introuvable ou accès non autorisé.");
    current=rows[0];window.mgBoutiquePriveeCouranteId=String(current.id);
    el("mgPrivateShopName").textContent=current.commercial_name||"Ma boutique";
    el("mgPrivateShopDescription").textContent=current.description||"";
-   var avatar=el("mgPrivateShopAvatar"),fallback=el("mgPrivateShopAvatarFallback"),photo=current.logo_url||current.cover_url||"";
+   var avatar=el("mgPrivateShopAvatar"),fallback=el("mgPrivateShopAvatarFallback"),photo=current.cover_url||"";
    if(photo){avatar.src=photo;avatar.style.display="block";fallback.style.display="none";avatar.onerror=function(){avatar.style.display="none";fallback.style.display="block";};}
    else{avatar.removeAttribute("src");avatar.style.display="none";fallback.style.display="block";}
    el("mgPrivateShopListingStats").innerHTML='<div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopActiveCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Actives</span></div><div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopTotalCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Annonces</span></div><div style="padding:13px 8px;border:1px solid #e1eae4;border-radius:13px;background:#fff;text-align:center;"><strong id="mgPrivateShopSaleCount" style="display:block;font-size:25px;color:#087f3f;">0</strong><span style="font-size:12px;color:#68756d;">Ventes</span></div>';
@@ -29616,7 +29616,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
       return '<article class="mg-home-shop-card" role="button" tabindex="0" data-shop-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir la boutique '+escapeHTML(nomBoutique)+'">'
         +'<button type="button" class="mg-home-shop-owner mg-home-shop-owner-button" data-shop-owner-id="'+escapeHTML(shop.id)+'" aria-label="Ouvrir le profil de '+escapeHTML(nomVendeur)+'"><span class="mg-home-shop-owner-avatar">'+avatar+'</span>'
         +'<span class="mg-home-shop-owner-meta"><span class="mg-home-shop-owner-name">'+escapeHTML(nomVendeur)+'</span><span class="mg-home-shop-owner-caption">Voir le profil public</span></span></button>'
-        +'<div class="mg-home-shop-cover">'+visuel+'<div class="mg-home-shop-logo">'+logo+'</div></div>'
+        +'<div class="mg-home-shop-cover">'+visuel+'</div>'
         +'<div class="mg-home-shop-content"><div class="mg-home-shop-name">'+escapeHTML(nomBoutique)+'</div>'
         +description
         +'<div class="mg-home-shop-stats"><span class="mg-home-shop-stat"><strong>'+Number(shop.follower_count||0).toLocaleString("fr-FR")+'</strong> abonnés</span>'
@@ -29806,7 +29806,7 @@ async function loadShops(u){
  try{
   var base=supabaseBase();
   var results=await Promise.all([
-   window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,logo_url,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc"),
+   window.supabaseFetch(base+"/rest/v1/shops?select=id,commercial_name,description,status,cover_url,follower_count&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null&order=created_at.desc"),
    window.supabaseFetch(base+"/rest/v1/listings?select=shop_id&seller_id=eq."+encodeURIComponent(u.id)+"&status=eq.active&is_deleted=eq.false&shop_id=not.is.null")
   ]);
   if(!user()||String(user().id)!==String(u.id))return;
@@ -29817,7 +29817,7 @@ async function loadShops(u){
   });
   if(!rows.length){list.innerHTML='<div class="mg-account-shops-loading">Tu n’as pas encore de boutique. Crée ta première boutique ici.</div>';return;}
   list.innerHTML=rows.map(function(s){
-   var photo=s.logo_url||s.cover_url||"",status=s.status==="published"?"Publiée":s.status==="paused"?"En pause":"Brouillon";
+   var photo=s.cover_url||"",status=s.status==="published"?"Publiée":s.status==="paused"?"En pause":"Brouillon";
    return '<button type="button" class="mg-account-shop-card" data-account-shop="'+esc(s.id)+'"><span class="mg-account-shop-image">'+(photo?'<img src="'+esc(photo)+'" alt="">':"🏪")+'</span><span class="mg-account-shop-copy"><span class="mg-account-shop-name">'+esc(s.commercial_name||"Boutique")+'</span><span class="mg-account-shop-meta">'+fmt(counts[String(s.id)]||0)+' annonces · '+fmt(s.follower_count)+' abonnés</span><span class="mg-account-shop-status">'+status+'</span></span><span aria-hidden="true">›</span></button>';
   }).join("");
   list.querySelectorAll("[data-account-shop]").forEach(function(b){b.addEventListener("click",function(){
