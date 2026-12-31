@@ -13481,8 +13481,41 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   async function validerSession(user) {
     if (!user || !user.id) return false;
     var configuration = obtenirConfiguration();
-    if (await verifierAccessToken(user, configuration)) return true;
-    return await renouvelerEtVerifier(user, configuration);
+    var authValide = await verifierAccessToken(user, configuration);
+    if (!authValide) {
+      authValide = await renouvelerEtVerifier(user, configuration);
+    }
+    if (!authValide) return false;
+
+    // Vérifier le statut métier AVANT d'ouvrir l'application.
+    var token = user.accessToken || user.access_token;
+    var statusResponse = await fetch(
+      configuration.url + "/rest/v1/users?id=eq." +
+        encodeURIComponent(user.id) + "&select=id,status&limit=1",
+      {
+        method: "GET",
+        headers: {
+          apikey: configuration.key,
+          Authorization: "Bearer " + token
+        },
+        cache: "no-store"
+      }
+    );
+    if (!statusResponse.ok) {
+      throw new Error("Impossible de vérifier le statut du compte.");
+    }
+    var rows = await statusResponse.json();
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error("Le statut du compte n'a pas pu être confirmé.");
+    }
+    var status = String(rows[0].status || "").toLowerCase();
+    if (status === "blocked") {
+      throw new Error("BLOCKED_ACCOUNT");
+    }
+    if (status !== "active") {
+      throw new Error("Le compte n'est pas confirmé comme actif.");
+    }
+    return true;
   }
 
   async function verifierEtAppliquer(sessionCandidate) {
@@ -13507,6 +13540,17 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         deverrouiller();
         return true;
       } catch (error) {
+        if (error && error.message === "BLOCKED_ACCOUNT") {
+          console.warn("[Marché Guinée] Accès refusé : compte bloqué par l'administrateur.");
+          definirUtilisateur(null);
+          try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+          var welcomeMessage = element("mgWelcomeMessage");
+          if (welcomeMessage) {
+            welcomeMessage.textContent = "Ton compte Marché Guinée est bloqué par l'administrateur. Contacte le support pour obtenir de l'aide.";
+            welcomeMessage.style.display = "block";
+          }
+          return false;
+        }
         // Une panne réseau ne signifie pas que la session est invalide.
         // On conserve la session locale pour permettre une nouvelle vérification.
         console.warn("[Marché Guinée] Validation de session impossible; accès maintenu verrouillé.", error);
