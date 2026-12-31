@@ -485,17 +485,19 @@ footer{
 .mg-discover-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .mg-discover-avatar:focus-visible,.mg-discover-heading button:focus-visible{outline:2px solid #087f3f;outline-offset:3px}
 .mg-discover-loading{color:#87938a;font-size:12px}
-#mgDiscoverAllModal{display:none;position:fixed;inset:0;z-index:100100;background:rgba(12,24,16,.55);padding:18px;overflow-y:auto}
-#mgDiscoverAllModal .mg-discover-dialog{max-width:560px;min-height:180px;margin:5vh auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.2)}
-#mgDiscoverAllModal .mg-discover-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-#mgDiscoverAllModal h2{margin:0;font-size:19px;color:#20392a}
-#mgDiscoverAllModal .mg-discover-close{width:36px;height:36px;border:0;border-radius:50%;background:#eef5ef;color:#17452a;font-size:22px}
-#mgDiscoverAllModal .mg-discover-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:16px;justify-items:center}
-#mgDiscoverAllModal .mg-discover-more-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:20px}
+#mgDiscoverAllModal{display:none;position:fixed;inset:0;z-index:100100;background:#fff;padding:0;overflow:hidden;overscroll-behavior:contain}
+#mgDiscoverAllModal .mg-discover-dialog{width:100%;max-width:none;height:100%;height:100dvh;min-height:100%;margin:0;background:#fff;border-radius:0;padding:0;box-shadow:none;display:flex;flex-direction:column}
+#mgDiscoverAllModal .mg-discover-dialog-head{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid #edf0ed;background:#fff}
+#mgDiscoverAllModal h2{margin:0;font-size:19px;color:#20392a;flex:1}
+#mgDiscoverAllModal .mg-discover-close{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:#eef5ef;color:#17452a;font-size:22px}
+#mgDiscoverAllModal .mg-discover-all-grid{display:flex;flex-direction:column;gap:0;flex:1;min-height:0;overflow-y:auto;padding:4px 16px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#mgDiscoverAllModal .mg-discover-account-row{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:10px 2px;border:0;border-bottom:1px solid #edf0ed;background:#fff;text-align:left;color:#20392a;cursor:pointer}
+#mgDiscoverAllModal .mg-discover-account-row img{width:52px;height:52px;flex:0 0 52px;border-radius:50%;object-fit:cover;background:#edf6ef}
+#mgDiscoverAllModal .mg-discover-account-name{font-size:15px;font-weight:750;overflow-wrap:anywhere}
+#mgDiscoverAllModal .mg-discover-more-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #edf0ed}
 #mgDiscoverAllModal #mgDiscoverLoadMore{min-height:42px;padding:10px 18px;border:0;border-radius:12px;background:#087f3f;color:#fff;font-weight:800}
 #mgDiscoverAllModal #mgDiscoverLoadMore:disabled{opacity:.65;cursor:wait}
 #mgDiscoverAllModal #mgDiscoverMoreStatus{color:#9b3b2d;font-size:12px;text-align:center}
-#mgDiscoverAllModal .mg-discover-avatar{width:66px;height:66px}
 </style>
 
 <!-- MARCHÉ GUINÉE — STYLE MODERNE INSCRIPTION ET CONNEXION -->
