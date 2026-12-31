@@ -1011,6 +1011,7 @@ footer{
 <style id="mg-auth-first-paint-lock">
 html[data-mg-auth-locked="true"] body > :not(#mgWelcomePage):not(#accountModal):not(script):not(style){visibility:hidden!important;pointer-events:none!important;}
 html[data-mg-auth-locked="true"] #mgWelcomePage{display:flex!important;visibility:visible!important;pointer-events:auto!important;z-index:2147483000!important;}
+html[data-mg-auth-locked="true"].mg-auth-form-open #mgWelcomePage{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 html[data-mg-auth-locked="true"] #accountModal #accountConnected{display:none!important;pointer-events:none!important;}
 html[data-mg-auth-locked="true"] #accountModal #accountForms{visibility:visible!important;pointer-events:auto!important;}
 </style>
@@ -3858,6 +3859,10 @@ function fermerModal(id){
 
   if(element){
     element.style.display = "none";
+  }
+
+  if(id === "accountModal"){
+    document.documentElement.classList.remove("mg-auth-form-open");
   }
 
   window.mgActualiserVerrouillageDefilement();
@@ -13930,6 +13935,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   function ouvrirFormulaire(type) {
     var modal = element(ACCOUNT_ID);
     var forms = element("accountForms");
+    document.documentElement.classList.add("mg-auth-form-open");
     var connected = element("accountConnected");
     if (!modal || !forms) return;
     forms.classList.remove("hidden");
@@ -21030,6 +21036,7 @@ function afficherRetour() {
   function fermerCompte() {
     var compte = element("accountModal");
     if (compte) compte.style.display = "none";
+    document.documentElement.classList.remove("mg-auth-form-open");
   }
 
   function ouvrirPage(titre, sousTitre, html) {
