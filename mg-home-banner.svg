@@ -9,7 +9,6 @@
 </defs>
 <g filter="url(#soft)">
  <path fill="#e31b32" d="M0 0h400v700H0z"/><path fill="#f5d000" d="M400 0h400v700H400z"/><path fill="#078a50" d="M800 0h400v700H800z"/>
- <path d="M0 110Q180 40 400 150T800 130T1200 100V300Q980 380 800 290T400 330T0 300Z" fill="#fff" opacity=".12"/>
  <path d="M0 470Q180 370 400 490T800 470T1200 430V620Q980 700 800 600T400 630T0 620Z" fill="#000" opacity=".13"/>
 </g>
 
