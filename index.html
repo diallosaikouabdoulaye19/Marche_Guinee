@@ -29190,7 +29190,11 @@ try {
 
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
-      await ancienneConnexion.apply(this, arguments);
+      var resultat = await ancienneConnexion.apply(this, arguments);
+
+      // Ne pas transformer un formulaire vide ou un mot de passe refusé
+      // en succès simplement parce qu'une ancienne session existe encore.
+      if (resultat !== true) return resultat;
 
       var utilisateur = obtenirUtilisateur();
 
@@ -29198,7 +29202,7 @@ try {
         return await controlerSessionActuelle();
       }
 
-      return true;
+      return false;
     };
   }
 
