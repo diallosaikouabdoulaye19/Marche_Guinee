@@ -11574,6 +11574,24 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
     shopPhoto.alt="Photo de "+(boutiqueCourante.commercial_name||"la boutique");
     shopPhoto.onerror=function(){logo.textContent=(boutiqueCourante.commercial_name||"B").trim().charAt(0).toUpperCase()||"B";};
     logo.textContent="";logo.appendChild(shopPhoto);
+    shopPhoto.style.cursor="zoom-in";
+    shopPhoto.addEventListener("click",function(event){
+     event.stopPropagation();
+     var viewer=document.getElementById("mgPublicShopPhotoViewer");
+     if(!viewer){
+      viewer=document.createElement("div");viewer.id="mgPublicShopPhotoViewer";viewer.className="mg-public-shop-photo-viewer";
+      viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Photo de la boutique en grand");
+      var enlarged=document.createElement("img");enlarged.alt=shopPhoto.alt;
+      var close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Fermer la photo");
+      viewer.append(enlarged,close);document.body.appendChild(viewer);
+      var closeViewer=function(){viewer.classList.remove("is-open");enlarged.removeAttribute("src");if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
+      close.addEventListener("click",closeViewer);
+      viewer.addEventListener("click",function(e){if(e.target===viewer)closeViewer();});
+      document.addEventListener("keydown",function(e){if(e.key==="Escape"&&viewer.classList.contains("is-open"))closeViewer();});
+      viewer._mgOpen=function(src,alt){enlarged.src=src;enlarged.alt=alt||"Photo de la boutique";viewer.classList.add("is-open");if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();close.focus();};
+     }
+     if(viewer._mgOpen)viewer._mgOpen(shopPhoto.currentSrc||shopPhoto.src,shopPhoto.alt);
+    });
    }
   }
   if(ownerName){
