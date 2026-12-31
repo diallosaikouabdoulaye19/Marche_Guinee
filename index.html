@@ -1017,6 +1017,9 @@ html[data-mg-auth-locked="true"] #accountModal #accountForms{visibility:visible!
 <script id="mg-auth-first-paint-guard">
 (function(){
 "use strict";
+window.__mgWelcomePendingAction=null;
+window.mgWelcomeInscription=function(){window.__mgWelcomePendingAction="inscription";};
+window.mgWelcomeConnexion=function(){window.__mgWelcomePendingAction="connexion";};
 var allowed="#mgWelcomePage, #accountModal #accountForms, #accountModal .close";
 function permitted(target){return !!(target&&target.closest&&target.closest(allowed));}
 function block(event){if(!document.documentElement.hasAttribute("data-mg-auth-locked")||permitted(event.target))return;event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
@@ -13918,6 +13921,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   window.mgWelcomeInscription = function () { ouvrirFormulaire("inscription"); };
   window.mgWelcomeConnexion = function () { ouvrirFormulaire("connexion"); };
+  var actionEnAttente=window.__mgWelcomePendingAction;
+  window.__mgWelcomePendingAction=null;
+  if(actionEnAttente==="inscription"||actionEnAttente==="connexion")ouvrirFormulaire(actionEnAttente);
 
   var ancienneConnexion = window.connecterCompte;
   if (typeof ancienneConnexion === "function") {
