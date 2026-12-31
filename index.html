@@ -13507,9 +13507,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         deverrouiller();
         return true;
       } catch (error) {
-        console.warn("[Marché Guinée] Validation de session impossible; accès verrouillé.", error);
+        // Une panne réseau ne signifie pas que la session est invalide.
+        // On conserve la session locale pour permettre une nouvelle vérification.
+        console.warn("[Marché Guinée] Validation de session impossible; accès maintenu verrouillé.", error);
         definirUtilisateur(null);
-        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         return false;
       }
     })();
