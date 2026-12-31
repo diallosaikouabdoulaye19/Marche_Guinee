@@ -4100,12 +4100,9 @@ function ouvrirVente(){
 
   }
 
-  var modal = document.getElementById("publishModal");
-  if(!modal) return;
-  window.mgBoutiquePublicationContextId = null;
-  modal.style.display = "block";
-  modal.style.zIndex = "15001";
-  window.mgActualiserVerrouillageDefilement();
+  // Le vendeur choisit d'abord une boutique depuis « Mon compte ».
+  alert("Pour publier une annonce, ouvre d'abord la boutique concernée depuis « Mon compte », puis utilise « Publier une annonce » dans son espace privé.");
+  ouvrirCompte();
 
 }
 
@@ -4287,6 +4284,12 @@ async function publierAnnonce(){
 
   }
 
+  if(!shopIdPourPublication){
+    messageBox.innerHTML =
+      '<div class="error">Choisis d’abord une boutique pour publier ton annonce.</div>';
+    return;
+  }
+
 
   const title =
     document.getElementById(
@@ -4359,6 +4362,18 @@ async function publierAnnonce(){
 
 
   try{
+
+    // Revalider la boutique côté serveur avant toute création d'annonce.
+    const boutiquesValides = await supabaseFetch(
+      SUPABASE_URL +
+      "/rest/v1/shops?select=id&id=eq." + encodeURIComponent(shopIdPourPublication) +
+      "&owner_id=eq." + encodeURIComponent(utilisateurConnecte.id) +
+      "&status=eq.published&deleted_at=is.null&limit=1"
+    );
+
+    if(!Array.isArray(boutiquesValides) || boutiquesValides.length !== 1){
+      throw new Error("Cette boutique n'est pas publiée, a été supprimée ou ne t'appartient pas. Choisis une boutique publiée.");
+    }
 
     const categoryId =
       await obtenirCategorieId(
