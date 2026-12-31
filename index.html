@@ -27265,7 +27265,7 @@ async function chargerNotifications() {
       "/rest/v1/notifications" +
       "?user_id=eq." +
       encodeURIComponent(utilisateurConnecte.id) +
-      "&select=id,user_id,title,message,type,is_read,created_at,order_id" +
+      "&select=id,user_id,title,message,type,is_read,created_at,order_id,actor_id,shop_id" +
       "&order=created_at.desc";
 
     const response = await supabaseFetch(url);
@@ -27331,24 +27331,17 @@ function afficherNotifications(notifications) {
     const id = escapeHTML(String(notification.id || ""));
     const orderId = escapeHTML(String(notification.order_id || ""));
     const type = escapeHTML(String(notification.type || ""));
+    const actorId = escapeHTML(String(notification.actor_id || ""));
+    const followBackButton = notification.type === "seller_followed" && notification.actor_id
+      ? '<button type="button" class="mg-notification-followback" data-followback-id="' + actorId + '" style="margin-top:10px;border:0;border-radius:9px;padding:9px 14px;background:#07883f;color:#fff;font-weight:700;cursor:pointer;">Suivre en retour</button>'
+      : "";
 
     return `
-      <div
-        class="${classe}"
-        data-notification-id="${id}"
-        data-order-id="${orderId}"
-        data-notification-type="${type}"
-        role="button"
-        tabindex="0"
-        style="cursor:pointer;"
-      >
+      <div class="${classe}" data-notification-id="${id}" data-order-id="${orderId}" data-notification-type="${type}" data-actor-id="${actorId}" role="button" tabindex="0" style="cursor:pointer;">
         <h3>${escapeHTML(notification.title || "Notification")}</h3>
-
         <p>${escapeHTML(notification.message || "")}</p>
-
-        <div class="notification-date">
-          ${formatDate(notification.created_at)}
-        </div>
+        ${followBackButton}
+        <div class="notification-date">${formatDate(notification.created_at)}</div>
       </div>
     `;
   }).join("");
@@ -27369,6 +27362,14 @@ function afficherNotifications(notifications) {
         evenement.preventDefault();
         ouvrir();
       }
+    });
+  });
+
+  liste.querySelectorAll("[data-followback-id]").forEach(button => {
+    button.addEventListener("click", evenement => {
+      evenement.preventDefault();
+      evenement.stopPropagation();
+      mgSuivreDepuisNotification(button.dataset.followbackId, button);
     });
   });
 }
@@ -27409,6 +27410,31 @@ async function marquerNotificationLue(notificationId) {
   } catch (erreur) {
     console.error("Erreur marquage notification lue :", erreur);
     return false;
+  }
+}
+
+async function mgSuivreDepuisNotification(sellerId, button) {
+  if (!utilisateurConnecte || !utilisateurConnecte.id || !sellerId) {
+    alert("Connecte-toi pour suivre ce compte.");
+    return;
+  }
+  if (String(utilisateurConnecte.id) === String(sellerId)) return;
+  if (button) { button.disabled = true; button.textContent = "En cours…"; }
+  try {
+    const base = SUPABASE_URL.replace(/\\/+$/, "");
+    const existing = await supabaseFetch(base + "/rest/v1/seller_follows?select=id&seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateurConnecte.id) + "&limit=1");
+    if (!Array.isArray(existing) || existing.length === 0) {
+      await supabaseFetch(base + "/rest/v1/seller_follows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Prefer": "return=minimal" },
+        body: JSON.stringify({ seller_id: sellerId, follower_id: utilisateurConnecte.id })
+      });
+    }
+    if (button) { button.textContent = "✓ Abonné"; button.disabled = true; button.style.background = "#68756d"; }
+  } catch (error) {
+    console.error("[Marché Guinée] Suivre en retour :", error);
+    if (button) { button.disabled = false; button.textContent = "Suivre en retour"; }
+    alert(error.message || "Impossible de suivre ce compte pour le moment.");
   }
 }
 
@@ -27470,6 +27496,13 @@ async function gererClicNotification(
 
     const typeNotification =
       String(notification.type || type || "").toLowerCase();
+
+    if ((typeNotification === "seller_followed" || typeNotification === "shop_followed") && notification.actor_id) {
+      fermerNotifications();
+      if (typeof window.mgOuvrirProfilVendeur === "function") window.mgOuvrirProfilVendeur(notification.actor_id);
+      else alert("Le profil de cet abonné est momentanément indisponible.");
+      return;
+    }
 
     const messageNotification =
       String(notification.message || "");
