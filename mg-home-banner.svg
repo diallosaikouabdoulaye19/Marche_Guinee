@@ -12,7 +12,7 @@
  <path d="M0 110Q180 40 400 150T800 130T1200 100V300Q980 380 800 290T400 330T0 300Z" fill="#fff" opacity=".12"/>
  <path d="M0 470Q180 370 400 490T800 470T1200 430V620Q980 700 800 600T400 630T0 620Z" fill="#000" opacity=".13"/>
 </g>
-<rect width="1200" height="700" fill="url(#shine)"/>
+
 
 
 </svg>
