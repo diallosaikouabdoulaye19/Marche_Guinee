@@ -4415,9 +4415,7 @@ async function connecterCompte(){
 
         ouvrirCompte();
 
-    setTimeout(function () {
-      fermerModal("accountModal");
-    }, 0);
+    // La fermeture sera effectuée après validation de la session Supabase.
  
   }catch(error){
 
@@ -13975,6 +13973,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
           var forms = element("accountForms");
           var connected = element("accountConnected");
           var modal = element(ACCOUNT_ID);
+          document.documentElement.classList.add("mg-auth-form-open");
           if (forms) forms.classList.remove("hidden");
           if (connected) connected.classList.add("hidden");
           if (modal) modal.style.display = "block";
@@ -13985,6 +13984,8 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
           if (msg) {
             msg.innerHTML = '<div class="error">La session n’a pas pu être vérifiée. Vérifie ta connexion puis réessaie.</div>';
           }
+        } else {
+          fermerModal(ACCOUNT_ID);
         }
       }
       return result;
