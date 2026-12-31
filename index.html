@@ -29249,12 +29249,9 @@ function render(){
  var list=el("mgShopsList");
  if(!shops.length){list.innerHTML='<div style="padding:20px;text-align:center;background:#fff;border:1px dashed #cbd9cf;border-radius:13px;color:#66736a;">Tu n’as pas encore créé de boutique.</div>';return;}
  list.innerHTML=shops.map(function(s){
-  var st=s.status||"draft",label=st==="published"?"Publiée":st==="paused"?"En pause":"Brouillon",next=st==="published"?"paused":"published",action=next==="paused"?"Mettre en pause":"Publier";
-  return '<article style="background:#fff;border:1px solid #e2eae4;border-radius:14px;padding:14px;"><div style="display:flex;align-items:center;gap:12px;">'+(s.cover_url?'<img src="'+escapeHTML(s.cover_url)+'" alt="" style="width:62px;height:62px;object-fit:cover;border-radius:11px;">':'<span style="width:62px;height:62px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#eaf5ed;color:#087f3f;font-size:25px;font-weight:900;">'+escapeHTML((s.commercial_name||"B").trim().charAt(0).toUpperCase()||"B")+'</span>')+'<div style="min-width:0;flex:1;"><strong style="color:#1e3326;font-size:15px;">'+escapeHTML(s.commercial_name)+'</strong><div style="margin-top:7px;font-size:11px;font-weight:800;color:#087f3f;">'+label+'</div></div></div>'+(s.description?'<p style="font-size:12px;color:#657269;white-space:pre-wrap;">'+escapeHTML(s.description)+'</p>':'')+'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button type="button" data-edit="'+escapeHTML(s.id)+'" style="flex:1;min-width:80px;padding:10px;border:1px solid #d6e8dc;border-radius:10px;background:#edf8f0;color:#087f3f;font-weight:800;">Modifier</button><button type="button" data-status="'+escapeHTML(s.id)+'" data-next="'+next+'" style="flex:1;min-width:80px;padding:10px;border:0;border-radius:10px;background:'+(next==="published"?'#087f3f':'#fff3dc')+';color:'+(next==="published"?'#fff':'#805b12')+';font-weight:800;">'+action+'</button><button type="button" data-delete-shop="'+escapeHTML(s.id)+'" style="width:100%;padding:10px;border:1px solid #f0caca;border-radius:10px;background:#fff3f3;color:#b42323;font-weight:800;">🗑️ Supprimer la boutique</button></div></article>';
+  return '<button type="button" data-open-shop="'+escapeHTML(s.id)+'" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px;text-align:left;background:#fff;border:1px solid #e2eae4;border-radius:14px;cursor:pointer;">'+(s.cover_url?'<img src="'+escapeHTML(s.cover_url)+'" alt="" style="width:62px;height:62px;object-fit:cover;border-radius:11px;">':'<span style="width:62px;height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#eaf5ed;color:#087f3f;font-size:25px;font-weight:900;">'+escapeHTML((s.commercial_name||"B").trim().charAt(0).toUpperCase()||"B")+'</span>')+'<span style="min-width:0;flex:1;"><strong style="display:block;color:#1e3326;font-size:15px;">'+escapeHTML(s.commercial_name)+'</strong><span style="display:block;margin-top:7px;font-size:11px;font-weight:800;color:'+(s.status==="published"?"#087f3f":"#805b12")+';">'+(s.status==="published"?"Publiée":"En pause")+'</span></span><span aria-hidden="true" style="color:#087f3f;font-size:22px;">›</span></button>';
  }).join("");
- list.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){var s=shops.find(function(x){return x.id===b.dataset.edit;});if(!s)return;el("mgShopEditId").value=s.id;el("mgShopName").value=s.commercial_name||"";el("mgShopDescription").value=s.description||"";nettoyerPhotoSelectionnee();el("mgShopFormTitle").textContent="Modifier la boutique";el("mgShopSave").textContent="Enregistrer les modifications";el("mgShopCancel").style.display="block";el("mgShopName").focus();};});
- list.querySelectorAll("[data-status]").forEach(function(b){b.onclick=function(){window.changerStatutBoutiqueMG(b.dataset.status,b.dataset.next);};});
- list.querySelectorAll("[data-delete-shop]").forEach(function(b){b.onclick=function(){window.supprimerBoutiqueMG(b.dataset.deleteShop);};});
+ list.querySelectorAll("[data-open-shop]").forEach(function(b){b.onclick=function(){window.ouvrirEspacePriveBoutiqueMG(b.dataset.openShop);};});
 }
 window.annulerEditionBoutiqueMG=function(){
  if(!el("mgShopEditId"))return;el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";nettoyerPhotoSelectionnee();el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopSave").textContent="Créer la boutique";el("mgShopCancel").style.display="none";msg("");
@@ -29331,7 +29328,25 @@ window.changerStatutBoutiqueMG=async function(id,status){
     <div id="mgPrivateShopSalesStats" style="display:none;"></div>
     <div id="mgPrivateShopSales" style="display:grid;gap:10px;"></div>
    </section>
-   <button type="button" onclick="window.mgPrivateShopEditDetails()" style="width:100%;margin-top:18px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">⚙️ Modifier les informations de la boutique</button>
+   <section id="mgPrivateShopManagementPanel" style="margin-top:18px;padding:14px;background:#fff;border:1px solid #dce8df;border-radius:14px;">
+    <h3 style="margin:0 0 10px;color:#183b28;font-size:16px;">Gestion de la boutique</h3>
+    <div id="mgPrivateShopManagementMessage" aria-live="polite" style="font-size:12px;margin-bottom:8px;"></div>
+    <button type="button" onclick="window.mgPrivateShopEditDetails()" style="width:100%;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#f2f8f3;color:#087f3f;font-weight:800;">⚙️ Modifier les informations</button>
+    <div id="mgPrivateShopEditForm" style="display:none;margin-top:12px;">
+     <label for="mgPrivateShopEditName" style="display:block;margin:10px 0 6px;font-size:13px;font-weight:800;">Nom commercial *</label>
+     <input id="mgPrivateShopEditName" maxlength="80" type="text" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e3dc;border-radius:10px;">
+     <label for="mgPrivateShopEditDescription" style="display:block;margin:12px 0 6px;font-size:13px;font-weight:800;">Description</label>
+     <textarea id="mgPrivateShopEditDescription" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e3dc;border-radius:10px;resize:vertical;"></textarea>
+     <label for="mgPrivateShopEditPhoto" style="display:block;margin:12px 0 6px;font-size:13px;font-weight:800;">Photo de la boutique</label>
+     <input id="mgPrivateShopEditPhoto" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #d8e3dc;border-radius:10px;">
+     <div style="display:flex;gap:8px;margin-top:12px;">
+      <button type="button" onclick="window.mgPrivateShopSaveDetails()" style="flex:1;padding:12px;border:0;border-radius:10px;background:#087f3f;color:#fff;font-weight:800;">Enregistrer</button>
+      <button type="button" onclick="window.mgPrivateShopCancelEdit()" style="padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#405348;font-weight:800;">Annuler</button>
+     </div>
+    </div>
+    <button type="button" id="mgPrivateShopStatusButton" onclick="window.mgPrivateShopToggleStatus()" style="width:100%;margin-top:10px;padding:12px;border:1px solid #d6e5da;border-radius:10px;background:#fff;color:#087f3f;font-weight:800;">Mettre en pause</button>
+    <button type="button" onclick="window.mgPrivateShopDelete()" style="width:100%;margin-top:9px;padding:12px;border:1px solid #efcccc;border-radius:10px;background:#fff4f4;color:#ae2727;font-weight:800;">🗑️ Supprimer la boutique</button>
+   </section>
   </div>
  </div>
 </div>
@@ -29379,6 +29394,7 @@ window.changerStatutBoutiqueMG=async function(id,status){
    current=rows[0];window.mgBoutiquePriveeCouranteId=String(current.id);
    el("mgPrivateShopName").textContent=current.commercial_name||"Ma boutique";
    el("mgPrivateShopDescription").textContent=current.description||"";
+   el("mgPrivateShopStatusButton").textContent=current.status==="published"?"Mettre en pause":"Republier la boutique";el("mgPrivateShopEditForm").style.display="none";el("mgPrivateShopManagementMessage").textContent="";
    var avatar=el("mgPrivateShopAvatar"),fallback=el("mgPrivateShopAvatarFallback"),photo=current.cover_url||"";
    if(photo){avatar.src=photo;avatar.style.display="block";fallback.style.display="none";avatar.onerror=function(){avatar.style.display="none";fallback.style.display="block";};}
    else{avatar.removeAttribute("src");avatar.style.display="none";fallback.style.display="block";}
@@ -29459,7 +29475,37 @@ window.changerStatutBoutiqueMG=async function(id,status){
  window.mgPrivateShopTab=function(next){tab=next==="sales"?"sales":"listings";el("mgPrivateShopListingsPanel").style.display=tab==="listings"?"block":"none";el("mgPrivateShopSalesPanel").style.display=tab==="sales"?"block":"none";document.querySelectorAll("[data-private-tab]").forEach(function(b){var on=b.dataset.privateTab===tab;b.style.background=on?"#087f3f":"#fff";b.style.color=on?"#fff":"#087f3f";});};
  window.mgPrivateShopRefresh=async function(){try{await loadListings();await loadSales();}catch(e){alert(e.message||"Actualisation impossible.");}};
  window.mgPrivateShopPublish=function(){if(!current||!user()||window._mgPublicationEnCours)return;var modal=el("publishModal");if(!modal){alert("Le formulaire de publication est indisponible.");return;}window.mgBoutiquePriveeCouranteId=String(current.id);window.mgBoutiquePublicationContextId=String(current.id);modal.style.display="block";modal.style.zIndex="15001";if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
- window.mgPrivateShopEditDetails=function(){if(!current)return;window.fermerEspacePriveBoutiqueMG();window.ouvrirGestionBoutiques();setTimeout(function(){var b=document.querySelector('#mgShopsList [data-edit="'+CSS.escape(String(current.id))+'"]');if(b)b.click();},150);};
+ window.mgPrivateShopEditDetails=function(){if(!current)return;var form=el("mgPrivateShopEditForm");form.style.display=form.style.display==="none"?"block":"none";if(form.style.display==="block"){el("mgPrivateShopEditName").value=current.commercial_name||"";el("mgPrivateShopEditDescription").value=current.description||"";el("mgPrivateShopEditPhoto").value="";}};
+ window.mgPrivateShopCancelEdit=function(){el("mgPrivateShopEditForm").style.display="none";el("mgPrivateShopEditPhoto").value="";};
+ window.mgPrivateShopSaveDetails=async function(){
+  var u=user();if(!current||!u||busy)return;var name=el("mgPrivateShopEditName").value.trim(),description=el("mgPrivateShopEditDescription").value.trim(),file=el("mgPrivateShopEditPhoto").files&&el("mgPrivateShopEditPhoto").files[0];
+  if(name.length<2){el("mgPrivateShopManagementMessage").textContent="Le nom commercial doit contenir au moins 2 caractères.";return;}
+  if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){el("mgPrivateShopManagementMessage").textContent="Photo invalide : JPG, PNG ou WebP, 5 Mo maximum.";return;}
+  busy=true;try{
+   var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(current.id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null",{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({commercial_name:name,description:description||null})});
+   if(!Array.isArray(rows)||rows.length!==1)throw new Error("Modification non confirmée.");current=Object.assign({},current,rows[0]);
+   if(file){
+    if(!u.accessToken)throw new Error("Session expirée. Reconnecte-toi.");
+    var ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type],path=String(u.id)+"/boutiques/"+String(current.id)+"/photo-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;
+    var upload=await fetch(SUPABASE_URL+"/storage/v1/object/Listing-image/"+path,{method:"POST",headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+u.accessToken,"Content-Type":file.type,"x-upsert":"false"},body:file});
+    if(!upload.ok)throw new Error("La boutique est modifiée, mais l’envoi de la photo a échoué (HTTP "+upload.status+").");
+    var photoURL=SUPABASE_URL+"/storage/v1/object/public/Listing-image/"+path;
+    var photoRows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(current.id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null",{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({cover_url:photoURL})});
+    if(!Array.isArray(photoRows)||photoRows.length!==1)throw new Error("La boutique est modifiée, mais la photo n’a pas été associée.");current=Object.assign({},current,photoRows[0]);
+   }
+   el("mgPrivateShopName").textContent=current.commercial_name;el("mgPrivateShopDescription").textContent=current.description||"";
+   var avatar=el("mgPrivateShopAvatar"),fallback=el("mgPrivateShopAvatarFallback");if(current.cover_url){avatar.src=current.cover_url;avatar.style.display="block";fallback.style.display="none";}else{avatar.removeAttribute("src");avatar.style.display="none";fallback.style.display="block";}
+   el("mgPrivateShopManagementMessage").textContent="Informations de la boutique mises à jour.";window.mgPrivateShopCancelEdit();if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();if(typeof window.chargerBoutiquesMG==="function")await window.chargerBoutiquesMG();
+  }catch(e){console.error(e);el("mgPrivateShopManagementMessage").textContent=e.message||"Modification impossible.";}finally{busy=false;}
+ };
+ window.mgPrivateShopToggleStatus=async function(){
+  var u=user();if(!current||!u||busy)return;var next=current.status==="published"?"paused":"published",verb=next==="paused"?"mettre en pause":"republier";if(!confirm("Veux-tu vraiment "+verb+" la boutique « "+current.commercial_name+" » ?"))return;
+  busy=true;try{var rows=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(current.id)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null",{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({status:next})});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Modification du statut non confirmée.");current=Object.assign({},current,rows[0]);el("mgPrivateShopStatusButton").textContent=next==="published"?"Mettre en pause":"Republier la boutique";el("mgPrivateShopManagementMessage").textContent=next==="published"?"Boutique republiée.":"Boutique mise en pause.";if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();if(typeof window.chargerBoutiquesMG==="function")await window.chargerBoutiquesMG();}catch(e){console.error(e);el("mgPrivateShopManagementMessage").textContent=e.message||"Impossible de modifier le statut.";}finally{busy=false;}
+ };
+ window.mgPrivateShopDelete=async function(){
+  var u=user();if(!current||!u||busy)return;if(!confirm("Supprimer la boutique « "+current.commercial_name+" » ? Si une annonce est liée à une commande ou transaction en cours, la suppression sera refusée. L’historique des ventes et paiements sera conservé."))return;
+  busy=true;try{var result=await window.supabaseFetch(SUPABASE_URL+"/rest/v1/rpc/supprimer_ma_boutique",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_shop_id:current.id})});if(result&&result.success===false)throw new Error(result.message||"Suppression refusée.");window.fermerEspacePriveBoutiqueMG();if(typeof window.chargerBoutiquesMG==="function")await window.chargerBoutiquesMG();if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();if(typeof window.chargerMesAnnonces==="function")await window.chargerMesAnnonces();}catch(e){console.error(e);el("mgPrivateShopManagementMessage").textContent=e.message||"Impossible de supprimer la boutique.";}finally{busy=false;}
+ };
  window.fermerEspacePriveBoutiqueMG=function(){var publication=el("publishModal");if(publication&&window.getComputedStyle(publication).display!=="none")return;var modal=el("mgPrivateShopModal");if(modal)modal.style.display="none";window.mgBoutiquePriveeCouranteId=null;window.mgBoutiquePublicationContextId=null;if(window.mgActualiserVerrouillageDefilement)window.mgActualiserVerrouillageDefilement();};
 })();
 </script>
