@@ -711,12 +711,13 @@ footer{
   div[style*="background:linear-gradient(135deg,#075f32"]:has(> h1, > h2)::before {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: -1;
+    inset: -8px;
+    z-index: 0;
     pointer-events: none;
     background: url("mg-home-banner.svg") center / cover no-repeat;
-    opacity: .55;
+    opacity: 1;
     filter: blur(1px);
+    transform: scale(1.03);
   }
 </style>
 
