@@ -19862,11 +19862,8 @@ function afficherRetour() {
           var visuel = boutique.cover_url
             ? '<img class="mg-profil-boutique-couverture" src="' + echapper(boutique.cover_url) + '" alt="" loading="lazy">'
             : '<div class="mg-profil-boutique-initiale">' + echapper((boutique.commercial_name || "B").trim().charAt(0).toUpperCase()) + '</div>';
-          var logo = boutique.logo_url
-            ? '<img class="mg-profil-boutique-logo" src="' + echapper(boutique.logo_url) + '" alt="" loading="lazy">'
-            : "";
           carteBoutique.innerHTML =
-            '<div class="mg-profil-boutique-visuel">' + visuel + logo + '</div>' +
+            '<div class="mg-profil-boutique-visuel">' + visuel + '</div>' +
             '<div class="mg-profil-boutique-info">' +
               '<div class="mg-profil-boutique-nom">' + echapper(boutique.commercial_name || "Boutique") + '</div>' +
               (boutique.description ? '<div class="mg-profil-boutique-description">' + echapper(boutique.description) + '</div>' : '') +
@@ -29604,9 +29601,6 @@ window.changerStatutBoutiqueMG=async function(id,status){
       var avatar=shop.owner_photo_url
         ? '<img src="'+escapeHTML(shop.owner_photo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
         : initialeVendeur;
-      var logo=shop.logo_url
-        ? '<img src="'+escapeHTML(shop.logo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
-        : initialeBoutique;
       var visuel=shop.cover_url
         ? '<img src="'+escapeHTML(shop.cover_url)+'" alt="Présentation de '+escapeHTML(nomBoutique)+'" loading="lazy" onerror="this.style.display=\'none\'">'
         : '<div class="mg-home-shop-cover-empty">'+initialeBoutique+'</div>';
