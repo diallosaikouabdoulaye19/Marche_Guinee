@@ -30115,7 +30115,7 @@ function renderAll(){
 }
 async function fetchPage(offset){
  if(typeof window.supabaseFetch!=="function"||typeof SUPABASE_URL==="undefined")throw new Error("Supabase indisponible");
- var base=String(SUPABASE_URL).replace(/\\/+$/,"");
+ var base=String(SUPABASE_URL);while(base.endsWith("/"))base=base.slice(0,-1);
  var rows=await window.supabaseFetch(base+"/rest/v1/rpc/get_discoverable_accounts",{
   method:"POST",
   body:JSON.stringify({p_offset:offset,p_limit:pageSize})
