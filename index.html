@@ -785,19 +785,30 @@ footer{
   display: flex;
   flex-direction: column;
   justify-content: center;
+  background: #123f2d;
+  color: #ffffff;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+.mg-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -8px;
   background-image:
     linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.78) 0%,
-      rgba(0, 0, 0, 0.58) 48%,
-      rgba(0, 0, 0, 0.22) 100%
+      rgba(0, 0, 0, 0.68) 0%,
+      rgba(0, 0, 0, 0.42) 48%,
+      rgba(0, 0, 0, 0.30) 100%
     ),
-    url("https://raw.githubusercontent.com/diallosaikouabdoulaye19/Marche_Guinee/main/IMG_1789.jpeg");
+    url("./mg-home-banner.svg");
   background-size: cover;
   background-position: center 48%;
   background-repeat: no-repeat;
-  color: #ffffff;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  filter: blur(7px);
+  opacity: 0.7;
+  transform: scale(1.03);
 }
 .mg-hero-content {
   position: relative;
