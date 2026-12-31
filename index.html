@@ -741,10 +741,10 @@ footer{
     inset: -8px;
     z-index: -1;
     pointer-events: none;
-    background: url("mg-home-banner.svg") center / cover no-repeat;
+    background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), url("mg-home-banner.svg") center / cover no-repeat;
     opacity: 1;
-
-    transform: scale(1.03);
+    filter: blur(3px) saturate(140%);
+    transform: scale(1.06);
   }
 </style>
 
@@ -1234,13 +1234,14 @@ document.addEventListener("DOMContentLoaded", function () {
   position: absolute;
   z-index: 0;
   inset: -8px;
-  background-image: url("./mg-home-banner.svg");
+  background-image: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), url("./mg-home-banner.svg");
   background-size: cover;
   background-position: center 48%;
   background-repeat: no-repeat;
 
   opacity: 1;
-  transform: scale(1.03);
+  filter: blur(3px) saturate(140%);
+  transform: scale(1.06);
 }
 .mg-hero-content {
   position: relative;
