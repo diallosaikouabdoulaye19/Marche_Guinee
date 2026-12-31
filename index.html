@@ -29186,22 +29186,17 @@ try {
     <div style="padding:18px;">
       <div id="mgShopsMessage" aria-live="polite"></div>
       <section style="background:#fff;border:1px solid #e1eae4;border-radius:16px;padding:15px;margin-bottom:16px;">
-        <h3 id="mgShopFormTitle" style="margin:0 0 12px;font-size:16px;color:#173d29;">Créer une boutique</h3>
-        <input id="mgShopEditId" type="hidden">
         <label for="mgShopName" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Nom commercial *</label>
         <input id="mgShopName" type="text" maxlength="80" placeholder="Ex. Boutique Diallo" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;margin-bottom:12px;">
+        <label for="mgShopDescription" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Description (facultative)</label>
+        <textarea id="mgShopDescription" maxlength="500" rows="3" placeholder="Présente ta boutique en quelques mots..." style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;resize:vertical;margin-bottom:12px;"></textarea>
         <label for="mgShopPhoto" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Photo de la boutique (facultative)</label>
         <input id="mgShopPhoto" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;margin-bottom:8px;">
         <div id="mgShopPhotoPreviewWrap" style="display:none;margin:0 0 12px;">
           <img id="mgShopPhotoPreview" alt="Aperçu de la photo de la boutique" style="display:block;width:100%;height:150px;object-fit:cover;border-radius:11px;background:#edf5ef;">
           <button id="mgShopPhotoRemove" type="button" style="margin-top:7px;padding:7px 10px;border:1px solid #efcccc;border-radius:9px;background:#fff4f4;color:#a32626;font-weight:700;">Retirer la photo sélectionnée</button>
         </div>
-        <label for="mgShopDescription" style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Description (facultative)</label>
-        <textarea id="mgShopDescription" maxlength="500" rows="3" placeholder="Présente ta boutique en quelques mots..." style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8e3dc;border-radius:11px;background:#fff;resize:vertical;"></textarea>
-        <div style="display:flex;gap:9px;margin-top:13px;">
-          <button id="mgShopSave" type="button" onclick="enregistrerBoutiqueMG()" class="btn-green" style="flex:1;padding:13px;border-radius:11px;font-weight:800;">Créer la boutique</button>
-          <button id="mgShopCancel" type="button" onclick="annulerEditionBoutiqueMG()" class="btn-light" style="display:none;padding:13px;border-radius:11px;">Annuler</button>
-        </div>
+        <button id="mgShopSave" type="button" onclick="enregistrerBoutiqueMG()" class="btn-green" style="width:100%;padding:13px;border-radius:11px;font-weight:800;margin-top:5px;">Créer la boutique</button>
       </section>
       <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;">
         <strong style="font-size:15px;color:#24372c;">Tes boutiques</strong>
@@ -29254,23 +29249,33 @@ function render(){
  list.querySelectorAll("[data-open-shop]").forEach(function(b){b.onclick=function(){window.ouvrirEspacePriveBoutiqueMG(b.dataset.openShop);};});
 }
 window.annulerEditionBoutiqueMG=function(){
- if(!el("mgShopEditId"))return;el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";nettoyerPhotoSelectionnee();el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopSave").textContent="Créer la boutique";el("mgShopCancel").style.display="none";msg("");
+ el("mgShopName").value="";el("mgShopDescription").value="";nettoyerPhotoSelectionnee();el("mgShopSave").textContent="Créer la boutique";msg("");
 };
 window.enregistrerBoutiqueMG=async function(){
  if(busy)return;var u=user();if(!u){msg("Connecte-toi avant de continuer.",true);return;}
- var name=el("mgShopName").value.trim(),description=el("mgShopDescription").value.trim(),id=el("mgShopEditId").value,file=photoSelectionnee;
+ var name=el("mgShopName").value.trim(),description=el("mgShopDescription").value.trim(),file=photoSelectionnee;
  if(name.length<2){msg("Le nom commercial doit contenir au moins 2 caractères.",true);return;}
- busy=true;el("mgShopSave").disabled=true;el("mgShopSave").textContent="Enregistrement...";
+ busy=true;el("mgShopSave").disabled=true;el("mgShopSave").textContent="Création...";
+ var shopId=null;
  try{
-  var payload={commercial_name:name,description:description||null},result,shopId=id;
-  if(id){result=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify(payload)});if(!Array.isArray(result)||!result.length)throw new Error("Aucune modification confirmée par le serveur.");}
-  else{payload.owner_id=u.id;payload.status="draft";result=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify(payload)});if(!Array.isArray(result)||!result.length)throw new Error("La boutique n’a pas été créée.");shopId=result[0].id;}
-  if(file){msg("Boutique enregistrée. Envoi de la photo...");var photoURL=await televerserPhotoBoutique(file,shopId,u);var photoRows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(shopId)+"&owner_id=eq."+encodeURIComponent(u.id),{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({cover_url:photoURL})});if(!Array.isArray(photoRows)||!photoRows.length)throw new Error("La boutique est enregistrée, mais la photo n’a pas été associée. Réessaie depuis Modifier.");}
-  msg(id?"Boutique mise à jour.":"Boutique créée en brouillon. Tu peux la publier quand elle est prête.");
-  el("mgShopEditId").value="";el("mgShopName").value="";el("mgShopDescription").value="";nettoyerPhotoSelectionnee();el("mgShopFormTitle").textContent="Créer une boutique";el("mgShopCancel").style.display="none";
+  var payload={owner_id:u.id,commercial_name:name,description:description||null,status:"published"};
+  var result=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify(payload)});
+  if(!Array.isArray(result)||!result.length||!result[0].id)throw new Error("La boutique n’a pas été créée.");
+  shopId=result[0].id;
+  if(file){
+   msg("Boutique publiée. Envoi de la photo...");
+   try{
+    var photoURL=await televerserPhotoBoutique(file,shopId,u);
+    var photoRows=await supabaseFetch(SUPABASE_URL+"/rest/v1/shops?id=eq."+encodeURIComponent(shopId)+"&owner_id=eq."+encodeURIComponent(u.id)+"&deleted_at=is.null",{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({cover_url:photoURL})});
+    if(!Array.isArray(photoRows)||!photoRows.length)throw new Error("Le serveur n’a pas confirmé l’association de la photo.");
+   }catch(photoError){throw new Error("La boutique est créée et publiée, mais la photo n’a pas pu être associée : "+(photoError.message||"erreur inconnue")+". Tu pourras réessayer depuis l’espace privé de la boutique.");}
+  }
+  msg("Boutique créée et publiée avec succès.");
+  window.annulerEditionBoutiqueMG();
   await window.chargerBoutiquesMG();
- }catch(e){console.error(e);msg(e.message||"Impossible d’enregistrer cette boutique.",true);}
- finally{busy=false;el("mgShopSave").disabled=false;el("mgShopSave").textContent=el("mgShopEditId").value?"Enregistrer les modifications":"Créer la boutique";}
+  if(typeof window.mgChargerBoutiquesAccueil==="function")await window.mgChargerBoutiquesAccueil();
+ }catch(e){console.error(e);msg(e.message||"Impossible de créer cette boutique.",true);}
+ finally{busy=false;el("mgShopSave").disabled=false;el("mgShopSave").textContent="Créer la boutique";}
 };
 if(el("mgShopPhoto"))el("mgShopPhoto").addEventListener("change",function(){var file=this.files&&this.files[0];if(!file){nettoyerPhotoSelectionnee();return;}if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){nettoyerPhotoSelectionnee();msg("Photo invalide : JPG, PNG ou WebP, 5 Mo maximum.",true);return;}if(photoApercuURL)URL.revokeObjectURL(photoApercuURL);photoSelectionnee=file;photoApercuURL=URL.createObjectURL(file);afficherApercuPhoto();msg("Photo sélectionnée. Elle sera envoyée avec l’enregistrement.",false);});
 if(el("mgShopPhotoRemove"))el("mgShopPhotoRemove").addEventListener("click",function(){nettoyerPhotoSelectionnee();msg("Photo sélectionnée retirée.",false);});
