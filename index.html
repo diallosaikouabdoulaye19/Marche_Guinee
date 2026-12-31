@@ -13207,10 +13207,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 #mgPublicShopModal #mgPublicShopListings .mg-shop-list-location,
 #mgPublicShopModal #mgPublicShopListings .mg-shop-list-seller{width:100%!important;background:transparent!important;color:#5f6368!important;font-size:13px!important;font-weight:750!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
 #mgPublicShopModal #mgPublicShopListings .mg-shop-list-row:focus-visible{outline:2px solid #087f3f!important;outline-offset:-2px!important;}
-#mgPublicShopModal .mg-public-shop-photo-viewer{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;padding:10vh 10vw;box-sizing:border-box;background:rgba(8,13,10,.94);}
-#mgPublicShopModal .mg-public-shop-photo-viewer.is-open{display:flex;}
-#mgPublicShopModal .mg-public-shop-photo-viewer img{display:block;max-width:80vw;max-height:80vh;width:auto;height:auto;object-fit:contain;border-radius:12px;}
-#mgPublicShopModal .mg-public-shop-photo-viewer button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:26px;cursor:pointer;}
+#mgPublicShopPhotoViewer{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;padding:10vh 10vw;box-sizing:border-box;background:rgba(8,13,10,.94);}
+#mgPublicShopPhotoViewer.is-open{display:flex;}
+#mgPublicShopPhotoViewer img{display:block;max-width:80vw;max-height:80vh;width:auto;height:auto;object-fit:contain;border-radius:12px;}
+#mgPublicShopPhotoViewer button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:26px;cursor:pointer;}
 @media(max-width:380px){
  #mgPublicShopModal #mgPublicShopListings>article.mg-shop-list-row{gap:10px!important;padding-left:12px!important;padding-right:12px!important;}
  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-photo{flex-basis:116px!important;width:116px!important;height:116px!important;min-width:116px!important;}
@@ -13219,7 +13219,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-location,
  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-seller{font-size:12px!important;}
 }
-@media(prefers-reduced-motion:reduce){#mgPublicShopModal .mg-public-shop-photo-viewer *{transition:none!important;}}
+@media(prefers-reduced-motion:reduce){#mgPublicShopPhotoViewer *{transition:none!important;}}
 </style>
 </body>
 ========================================================= -->
