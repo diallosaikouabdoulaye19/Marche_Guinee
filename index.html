@@ -13554,6 +13554,15 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       if (user && user.id) {
         var ok = await verifierEtAppliquer(user);
         if (!ok) {
+          var forms = element("accountForms");
+          var connected = element("accountConnected");
+          var modal = element(ACCOUNT_ID);
+          if (forms) forms.classList.remove("hidden");
+          if (connected) connected.classList.add("hidden");
+          if (modal) modal.style.display = "block";
+          if (typeof window.afficherConnexion === "function") {
+            window.afficherConnexion();
+          }
           var msg = element("accountMessage");
           if (msg) {
             msg.innerHTML = '<div class="error">La session n’a pas pu être vérifiée. Vérifie ta connexion puis réessaie.</div>';
