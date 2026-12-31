@@ -27421,7 +27421,7 @@ async function mgSuivreDepuisNotification(sellerId, button) {
   if (String(utilisateurConnecte.id) === String(sellerId)) return;
   if (button) { button.disabled = true; button.textContent = "En cours…"; }
   try {
-    const base = SUPABASE_URL.replace(/\\/+$/, "");
+    const base = SUPABASE_URL.replace(/\/+$/, "");
     const existing = await supabaseFetch(base + "/rest/v1/seller_follows?select=id&seller_id=eq." + encodeURIComponent(sellerId) + "&follower_id=eq." + encodeURIComponent(utilisateurConnecte.id) + "&limit=1");
     if (!Array.isArray(existing) || existing.length === 0) {
       await supabaseFetch(base + "/rest/v1/seller_follows", {
