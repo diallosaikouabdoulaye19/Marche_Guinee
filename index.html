@@ -1029,6 +1029,7 @@ document.addEventListener("submit",function(event){if(!document.documentElement.
    l'initialisation du script central d'authentification. */
 window.__mgWelcomePendingType = null;
 function mgWelcomeLaunchEarly(type) {
+  document.documentElement.classList.add("mg-auth-form-open");
   var modal = document.getElementById("accountModal");
   var forms = document.getElementById("accountForms");
   var action = type === "inscription" ? window.afficherInscription : window.afficherConnexion;
@@ -13956,6 +13957,12 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   window.mgWelcomeInscription = function () { ouvrirFormulaire("inscription"); };
   window.mgWelcomeConnexion = function () { ouvrirFormulaire("connexion"); };
+  if (window.__mgWelcomePendingType) {
+    var pendingWelcomeType = window.__mgWelcomePendingType;
+    window.__mgWelcomePendingType = null;
+    window.mgWelcomeInscription && pendingWelcomeType === "inscription" && window.mgWelcomeInscription();
+    window.mgWelcomeConnexion && pendingWelcomeType === "connexion" && window.mgWelcomeConnexion();
+  }
 
   var ancienneConnexion = window.connecterCompte;
   if (typeof ancienneConnexion === "function") {
