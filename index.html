@@ -14031,7 +14031,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   async function verifierEtAppliquer(sessionCandidate) {
     if (verificationEnCours) return verificationEnCours;
-    verrouiller();
+    /* Une vérification en arrière-plan ne doit pas reverrouiller
+       une interface dont la session a déjà été validée. */
+    if (!utilisateurValide) verrouiller();
     verificationEnCours = (async function () {
       var user = sessionCandidate || utilisateurActuel() || lireSession();
       if (!user || !user.id) {
