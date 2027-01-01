@@ -14165,9 +14165,20 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
           return false;
         }
         // Une panne réseau ne signifie pas que la session est invalide.
-        // On conserve la session locale pour permettre une nouvelle vérification.
-        console.warn("[Marché Guinée] Validation de session impossible; accès maintenu verrouillé.", error);
-        definirUtilisateur(null);
+        // Si cette session avait déjà été validée, conserver l'utilisateur en mémoire
+        // et l'accès courant; au démarrage, rester verrouillé jusqu'à validation.
+        console.warn("[Marché Guinée] Validation de session temporairement impossible.", error);
+        var sessionCouranteApresErreur = utilisateurActuel() || lireSession();
+        if (
+          utilisateurValide &&
+          sessionCouranteApresErreur &&
+          user &&
+          String(sessionCouranteApresErreur.id) === String(user.id)
+        ) {
+          definirUtilisateur(sessionCouranteApresErreur);
+        } else if (!utilisateurValide) {
+          definirUtilisateur(null);
+        }
         return false;
       }
     })();
