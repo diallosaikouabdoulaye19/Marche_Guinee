@@ -4289,7 +4289,7 @@ async function connecterCompte(){
       'Entre ton numéro et ton mot de passe.' +
       '</div>';
 
-    return;
+    return false;
 
   }
 
@@ -4404,7 +4404,12 @@ async function connecterCompte(){
         data.access_token,
 
       refreshToken:
-        data.refresh_token || null
+        data.refresh_token || null,
+
+      expiresAt:
+        data.expires_in
+          ? Math.floor(Date.now() / 1000) + Number(data.expires_in)
+          : 0
 
     };
 
@@ -4423,6 +4428,7 @@ async function connecterCompte(){
         ouvrirCompte();
 
     // La fermeture sera effectuée après validation de la session Supabase.
+    return true;
  
   }catch(error){
 
@@ -4434,6 +4440,7 @@ async function connecterCompte(){
         error.message
       ) +
       '</div>';
+    return false;
   }
 
 }
@@ -11878,11 +11885,16 @@ setTimeout(
 
 document.addEventListener(
   "DOMContentLoaded",
-  function(){
+  async function(){
 
     restaurerSession();
 
-    chargerAnnonces();
+    if (window.mgAuthReady) {
+      await window.mgAuthReady;
+    }
+
+    // Ne lancer les requêtes métier qu'après la validation de session.
+    await chargerAnnonces();
 
     if(utilisateurConnecte){
 
@@ -13015,10 +13027,11 @@ window.restaurerSession =
 
     }
 
-    setTimeout(
-      initialiserNotifications,
-      500
-    );
+    if (window.mgAuthReady) {
+      await window.mgAuthReady;
+    }
+
+    initialiserNotifications();
 
   };
 
@@ -13027,10 +13040,9 @@ window.restaurerSession =
    Si la session existe déjà
 --------------------------------------------------------- */
 
-setTimeout(
-  initialiserNotifications,
-  1000
-);
+setTimeout(function () {
+  Promise.resolve(window.mgAuthReady).then(initialiserNotifications);
+}, 1000);
 
 </script>
 
@@ -13693,6 +13705,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   var verificationEnCours = null;
   var utilisateurValide = false;
   var observer = null;
+  var resoudreAuthReady;
+  window.mgAuthReady = new Promise(function (resolve) {
+    resoudreAuthReady = resolve;
+  });
 
   function element(id) {
     return document.getElementById(id);
@@ -13817,6 +13833,115 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     return { url: String(url).replace(/\/+$/, ""), key: key };
   }
 
+  var refreshEnCours = null;
+
+  function expirationDuJeton(token) {
+    try {
+      if (!token || token.split(".").length < 2) return 0;
+      var payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (payload.length % 4) payload += "=";
+      var decoded = JSON.parse(atob(payload));
+      return Number(decoded.exp || 0);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function expirationSession(user) {
+    if (!user) return 0;
+    var explicite = Number(user.expiresAt || user.expires_at || 0);
+    if (explicite > 0) return explicite > 100000000000 ? Math.floor(explicite / 1000) : explicite;
+    return expirationDuJeton(user.accessToken || user.access_token);
+  }
+
+  async function rafraichirJeton(user, force) {
+    user = user || utilisateurActuel() || lireSession();
+    if (!user || !user.id) return false;
+
+    var expiration = expirationSession(user);
+    var maintenant = Math.floor(Date.now() / 1000);
+    if (!force && expiration && expiration > maintenant + 90) return true;
+    if (refreshEnCours) return await refreshEnCours;
+
+    refreshEnCours = (async function () {
+      var configuration = obtenirConfiguration();
+      var refreshToken = user.refreshToken || user.refresh_token;
+      if (!refreshToken) {
+        throw new Error("Le jeton de renouvellement est absent. Reconnecte-toi.");
+      }
+
+      var response = await fetch(
+        configuration.url + "/auth/v1/token?grant_type=refresh_token",
+        {
+          method: "POST",
+          headers: {
+            apikey: configuration.key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+          cache: "no-store"
+        }
+      );
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || !data.access_token || !data.refresh_token ||
+          !data.user || String(data.user.id) !== String(user.id)) {
+        throw new Error(
+          data.error_description || data.msg || data.message ||
+          "Le renouvellement de la session a échoué."
+        );
+      }
+
+      user.accessToken = data.access_token;
+      user.refreshToken = data.refresh_token;
+      if (data.expires_in) {
+        user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+      } else {
+        user.expiresAt = expirationDuJeton(data.access_token);
+      }
+      definirUtilisateur(user);
+      sauvegarderSession(user);
+      return true;
+    })();
+
+    try {
+      return await refreshEnCours;
+    } finally {
+      refreshEnCours = null;
+    }
+  }
+
+  function estErreurJetonExpire(erreur) {
+    var message = String(erreur && erreur.message ? erreur.message : erreur).toLowerCase();
+    return message.includes("jwt expired") ||
+      message.includes("token expired") ||
+      message.includes("token has expired") ||
+      message.includes("invalid jwt");
+  }
+
+  function installerRenouvellementCentral() {
+    var original = window.supabaseFetch;
+    if (typeof original !== "function" || original.__mgAuthRefreshWrapper) return;
+
+    var wrapper = async function (url, options) {
+      var user = utilisateurActuel() || lireSession();
+      if (user && user.id) {
+        await rafraichirJeton(user, false);
+      }
+
+      try {
+        return await original.call(this, url, options || {});
+      } catch (erreur) {
+        if (!estErreurJetonExpire(erreur)) throw erreur;
+        var session = utilisateurActuel() || lireSession();
+        if (!session || !(await rafraichirJeton(session, true))) throw erreur;
+        return await original.call(this, url, options || {});
+      }
+    };
+
+    wrapper.__mgAuthRefreshWrapper = true;
+    window.supabaseFetch = wrapper;
+  }
+
   async function verifierAccessToken(user, configuration) {
     var token = user.accessToken || user.access_token;
     if (!token) return false;
@@ -13835,37 +13960,20 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   }
 
   async function renouvelerEtVerifier(user, configuration) {
-    var refreshToken = user.refreshToken || user.refresh_token;
-    if (!refreshToken) return false;
-
-    var response = await fetch(configuration.url + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: {
-        apikey: configuration.key,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store"
-    });
-    var data = await response.json().catch(function () { return {}; });
-    if (!response.ok || !data.access_token || !data.refresh_token ||
-        !data.user || String(data.user.id) !== String(user.id)) {
+    try {
+      var renouvele = await rafraichirJeton(user, true);
+      if (!renouvele) return false;
+      return await verifierAccessToken(user, configuration);
+    } catch (erreur) {
+      console.warn("[Marché Guinée] Renouvellement de session impossible.", erreur);
       return false;
     }
-
-    user.accessToken = data.access_token;
-    user.refreshToken = data.refresh_token;
-    if (data.expires_in) {
-      user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
-    }
-    definirUtilisateur(user);
-    sauvegarderSession(user);
-    return await verifierAccessToken(user, configuration);
   }
 
   async function validerSession(user) {
     if (!user || !user.id) return false;
     var configuration = obtenirConfiguration();
+    await rafraichirJeton(user, false);
     var authValide = await verifierAccessToken(user, configuration);
     if (!authValide) {
       authValide = await renouvelerEtVerifier(user, configuration);
@@ -13986,6 +14094,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
       var result = await ancienneConnexion.apply(this, arguments);
+      if (result !== true) return false;
       var user = utilisateurActuel() || lireSession();
       if (user && user.id) {
         var ok = await verifierEtAppliquer(user);
@@ -14004,11 +14113,12 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
           if (msg) {
             msg.innerHTML = '<div class="error">La session n’a pas pu être vérifiée. Vérifie ta connexion puis réessaie.</div>';
           }
-        } else {
-          fermerModal(ACCOUNT_ID);
+          return false;
         }
+        fermerModal(ACCOUNT_ID);
+        return true;
       }
-      return result;
+      return false;
     };
   }
 
@@ -14059,11 +14169,21 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     });
   }
 
+  window.mgAuthForcerVerrouillage = function () {
+    definirUtilisateur(null);
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    verrouiller();
+  };
+
   window.mgAuthEstDebloque = function () { return utilisateurValide; };
   function initialiser() {
     observerVerrouillage();
     verrouiller();
-    verifierEtAppliquer(lireSession());
+    installerRenouvellementCentral();
+    verifierEtAppliquer(lireSession()).then(
+      function (valide) { resoudreAuthReady(!!valide); },
+      function () { resoudreAuthReady(false); }
+    );
   }
 
   if (document.readyState === "loading") {
@@ -22229,229 +22349,9 @@ window.mgOuvrirParametres = function () {
 <!-- Ancien gestionnaire de clic Mes annonces retiré : aucune entrée de menu ne doit l'appeler. -->
   
   <script id="mg-session-auto-refresh">
-(function () {
-  "use strict";
-  if (window.mgSessionAutoRefreshInstalled) return;
-  window.mgSessionAutoRefreshInstalled = true;
-  var refreshEnCours = null;
-  var ancienSupabaseFetch =
-    window.supabaseFetch ||
-    (typeof supabaseFetch === "function" ? supabaseFetch : null);
-  function utilisateurActuel() {
-    try {
-      if (
-        typeof utilisateurConnecte !== "undefined" &&
-        utilisateurConnecte
-      ) {
-        return utilisateurConnecte;
-      }
-    } catch (e) {}
-    return window.utilisateurConnecte || null;
-  }
-  function definirUtilisateur(user) {
-    try {
-      utilisateurConnecte = user;
-    } catch (e) {}
-    try {
-      window.utilisateurConnecte = user;
-    } catch (e) {}
-  }
-  function enregistrerSession(user) {
-    try {
-      localStorage.setItem(
-        "marche_guinee_session",
-        JSON.stringify(user)
-      );
-    } catch (erreur) {
-      console.error(
-        "Marché Guinée : impossible d'enregistrer la session.",
-        erreur
-      );
-    }
-  }
-  function expirationJeton(token) {
-    try {
-      if (!token || token.split(".").length < 2) return 0;
-      var partie = token.split(".")[1]
-        .replace(/-/g, "+")
-        .replace(/_/g, "/");
-      while (partie.length % 4) partie += "=";
-      var contenu = JSON.parse(atob(partie));
-      return Number(contenu.exp || 0);
-    } catch (e) {
-      return 0;
-    }
-  }
-  function obtenirConfiguration() {
-    var url =
-      typeof SUPABASE_URL !== "undefined"
-        ? SUPABASE_URL
-        : window.SUPABASE_URL;
-    var cle =
-      typeof SUPABASE_KEY !== "undefined"
-        ? SUPABASE_KEY
-        : window.SUPABASE_KEY;
-    if (!url || !cle) {
-      throw new Error(
-        "La configuration Supabase est introuvable."
-      );
-    }
-    return {
-      url: url,
-      cle: cle
-    };
-  }
-  async function renouvelerSession(force) {
-    var user = utilisateurActuel();
-    if (!user || !user.id || !user.refreshToken) {
-      return false;
-    }
-    var expiration = expirationJeton(user.accessToken);
-    var maintenant = Math.floor(Date.now() / 1000);
-    // Renouveler 2 minutes avant l'expiration.
-    if (
-      !force &&
-      expiration &&
-      expiration > maintenant + 120
-    ) {
-      return true;
-    }
-    // Éviter plusieurs renouvellements simultanés.
-    if (refreshEnCours) {
-      return refreshEnCours;
-    }
-    refreshEnCours = (async function () {
-      var configuration = obtenirConfiguration();
-      var reponse = await fetch(
-        configuration.url +
-          "/auth/v1/token?grant_type=refresh_token",
-        {
-          method: "POST",
-          headers: {
-            apikey: configuration.cle,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            refresh_token: user.refreshToken
-          })
-        }
-      );
-      var donnees = await reponse.json();
-      if (
-        !reponse.ok ||
-        !donnees.access_token ||
-        !donnees.refresh_token
-      ) {
-        throw new Error(
-          donnees.error_description ||
-          donnees.msg ||
-          donnees.message ||
-          "Le renouvellement de la session a échoué."
-        );
-      }
-      // Mettre à jour la session sans changer l'identité.
-      user.accessToken = donnees.access_token;
-      user.refreshToken = donnees.refresh_token;
-      if (donnees.expires_in) {
-        user.expiresAt =
-          Math.floor(Date.now() / 1000) +
-          Number(donnees.expires_in);
-      }
-      definirUtilisateur(user);
-      enregistrerSession(user);
-      console.log(
-        "Marché Guinée : session renouvelée automatiquement."
-      );
-      return true;
-    })();
-    try {
-      return await refreshEnCours;
-    } finally {
-      refreshEnCours = null;
-    }
-  }
-  function erreurJetonExpire(erreur) {
-    var message = String(
-      erreur && erreur.message
-        ? erreur.message
-        : erreur
-    ).toLowerCase();
-    return (
-      message.includes("jwt expired") ||
-      message.includes("token expired") ||
-      message.includes("token has expired") ||
-      message.includes("invalid jwt") ||
-      message.includes("jwt is expired")
-    );
-  }
-  if (ancienSupabaseFetch) {
-    window.supabaseFetch = async function (url, options) {
-      // Essayer de renouveler avant la requête.
-      try {
-        await renouvelerSession(false);
-      } catch (erreurRenouvellement) {
-        console.warn(
-          "Marché Guinée : renouvellement préalable impossible.",
-          erreurRenouvellement.message
-        );
-      }
-      try {
-        return await ancienSupabaseFetch(
-          url,
-          options || {}
-        );
-      } catch (erreur) {
-        // Si le serveur confirme l'expiration,
-        // renouveler puis réessayer une seule fois.
-        if (!erreurJetonExpire(erreur)) {
-          throw erreur;
-        }
-        await renouvelerSession(true);
-        return await ancienSupabaseFetch(
-          url,
-          options || {}
-        );
-      }
-    };
-  } else {
-    console.error(
-      "Marché Guinée : supabaseFetch est introuvable."
-    );
-  }
-  // Restaurer la session sauvegardée et vérifier son jeton.
-  // Validation initiale centralisée dans mg-auth-global-lock.
-  // Vérifier périodiquement sans interrompre l'utilisateur.
-  window.setInterval(function () {
-    renouvelerSession(false).catch(function (erreur) {
-      console.warn(
-        "Marché Guinée : renouvellement automatique reporté.",
-        erreur.message
-      );
-    });
-  }, 60000);
-  // Vérifier aussi lorsque l'utilisateur revient dans l'application.
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) {
-      renouvelerSession(false).catch(function (erreur) {
-        console.warn(
-          "Marché Guinée : vérification après retour impossible.",
-          erreur.message
-        );
-      });
-    }
-  });
-  window.addEventListener("pageshow", function () {
-    renouvelerSession(false).catch(function (erreur) {
-      console.warn(
-        "Marché Guinée : vérification à la réouverture impossible.",
-        erreur.message
-      );
-    });
-  });
-  console.log(
-    "Marché Guinée : renouvellement automatique des sessions installé."
-  );
-})();
+/* Compatibilité : le renouvellement et le wrapper supabaseFetch
+   sont désormais gérés par mg-auth-global-lock. */
+window.mgSessionAutoRefreshInstalled = true;
 
 /* =====================================================
    MARCHE GUINEE 🇬🇳
@@ -23662,6 +23562,8 @@ function preparerZoneConversation() {
         this,
         arguments
       );
+
+      if (resultat !== true) return false;
 
       if (utilisateurConnecteOK() && lireAnnonceEnAttente()) {
         reprendreAnnonceApresConnexion();
@@ -28987,6 +28889,10 @@ try {
 
     definirUtilisateur(null);
 
+    if (typeof window.mgAuthForcerVerrouillage === "function") {
+      window.mgAuthForcerVerrouillage();
+    }
+
     if (intervalleControle) {
       clearInterval(intervalleControle);
       intervalleControle = null;
@@ -29088,10 +28994,11 @@ try {
 
   async function controlerSessionActuelle() {
     /*
-     * Ne pas lancer plusieurs vérifications simultanément.
+     * Les appels simultanés attendent le même contrôle.
+     * Ils ne reçoivent plus un faux succès immédiat.
      */
     if (verificationEnCours) {
-      return true;
+      return verificationEnCours;
     }
 
     var utilisateur = obtenirUtilisateur();
@@ -29101,85 +29008,46 @@ try {
     }
 
     definirUtilisateur(utilisateur);
-    verificationEnCours = true;
+    verificationEnCours = (async function () {
+      try {
+        var autorise =
+          await verifierStatutCompte(utilisateur);
+
+        if (autorise === false) {
+          await fermerSessionBloquee();
+          return false;
+        }
+
+        return true;
+
+      } catch (erreur) {
+        /*
+         * Une panne réseau ne prouve pas que le compte
+         * est bloqué. La session reste en place et sera
+         * contrôlée à nouveau au prochain passage.
+         */
+        console.warn(
+          "Vérification du statut reportée :",
+          erreur
+        );
+
+        return true;
+      }
+    })();
 
     try {
-      var autorise =
-        await verifierStatutCompte(utilisateur);
-
-      if (autorise === false) {
-        await fermerSessionBloquee();
-        return false;
-      }
-
-      return true;
-
-    } catch (erreur) {
-      /*
-       * Une erreur réseau, une expiration temporaire
-       * ou un échec de renouvellement ne signifie PAS
-       * que le compte est bloqué.
-       *
-       * On conserve la session et on réessaiera
-       * lors du prochain contrôle.
-       */
-      console.warn(
-        "Vérification du statut reportée :",
-        erreur
-      );
-
-      return true;
-
+      return await verificationEnCours;
     } finally {
-      verificationEnCours = false;
+      verificationEnCours = null;
     }
   }
 
-  /* Vérification après connexion. */
-  var ancienneConnexion = window.connecterCompte;
-
-  if (typeof ancienneConnexion === "function") {
-    window.connecterCompte = async function () {
-      await ancienneConnexion.apply(this, arguments);
-
-      var utilisateur = obtenirUtilisateur();
-
-      if (utilisateur && utilisateur.id) {
-        return await controlerSessionActuelle();
-      }
-
-      return true;
-    };
-  }
-
-  /* Vérification après restauration de session. */
-  var ancienneRestauration = window.restaurerSession;
-
-  if (typeof ancienneRestauration === "function") {
-    window.restaurerSession = async function () {
-      await ancienneRestauration.apply(this, arguments);
-
-      var utilisateur = obtenirUtilisateur();
-
-      if (utilisateur && utilisateur.id) {
-        await controlerSessionActuelle();
-      }
-    };
-  }
-
-  /* Vérification au retour dans l'application. */
-  document.addEventListener(
-    "visibilitychange",
-    function () {
-      if (!document.hidden) {
-        controlerSessionActuelle();
-      }
-    }
-  );
-
-  window.addEventListener("pageshow", function () {
-    controlerSessionActuelle();
-  });
+  /*
+   * La connexion, la restauration et les contrôles au retour
+   * sont désormais pilotés par mg-auth-global-lock.
+   * Ce script conserve uniquement la surveillance périodique
+   * du statut administrateur pendant une session active.
+   */
 
   /* Vérification périodique conservée. */
   intervalleControle = setInterval(function () {
