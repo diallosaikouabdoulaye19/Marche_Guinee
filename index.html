@@ -14160,6 +14160,12 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     });
   }
 
+  window.mgAuthForcerVerrouillage = function () {
+    definirUtilisateur(null);
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    verrouiller();
+  };
+
   window.mgAuthEstDebloque = function () { return utilisateurValide; };
   function initialiser() {
     observerVerrouillage();
@@ -28870,6 +28876,10 @@ try {
     } catch (erreur) {}
 
     definirUtilisateur(null);
+
+    if (typeof window.mgAuthForcerVerrouillage === "function") {
+      window.mgAuthForcerVerrouillage();
+    }
 
     if (intervalleControle) {
       clearInterval(intervalleControle);
