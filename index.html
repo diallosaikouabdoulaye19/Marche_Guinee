@@ -3678,15 +3678,30 @@ function headers(extra = {}) {
   
 async function supabaseFetch(url,options={}){
 
+  const authHeaders = headers();
+  const mergedHeaders = new Headers(options.headers || {});
+  const currentAuthorization =
+    authHeaders.Authorization || authHeaders.authorization;
+
+  // L'en-tête d'authentification doit toujours provenir de la session
+  // la plus récente, même si un appelant a conservé un ancien jeton.
+  if (currentAuthorization) {
+    mergedHeaders.set("Authorization", currentAuthorization);
+  }
+
+  const baseHeaders = new Headers(authHeaders);
+  baseHeaders.forEach(function(value, name) {
+    if (name.toLowerCase() !== "authorization" && !mergedHeaders.has(name)) {
+      mergedHeaders.set(name, value);
+    }
+  });
+
   const response =
     await fetch(
       url,
       {
         ...options,
-        headers:{
-          ...headers(),
-          ...(options.headers || {})
-        }
+        headers: mergedHeaders
       }
     );
 
@@ -13752,6 +13767,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   var ACCOUNT_ID = "accountModal";
   var SESSION_KEY = "marche_guinee_session";
   var verificationEnCours = null;
+  var verificationEnCoursKey = null;
   /* Invalide toute validation asynchrone démarrée avant une déconnexion. */
   var generationSession = 0;
   var utilisateurValide = false;
@@ -13911,6 +13927,46 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
      et le même refresh token. Un changement de session rend l'ancien résultat caduc. */
   var refreshEnCours = Object.create(null);
 
+  // Verrou partagé entre onglets pour éviter deux rotations du même refresh token.
+  async function executerAvecVerrouInterOnglets(nom, operation) {
+    if (navigator.locks && typeof navigator.locks.request === "function") {
+      return navigator.locks.request(nom, { mode: "exclusive" }, operation);
+    }
+
+    // Repli Safari/anciens navigateurs : bail localStorage vérifié après écriture.
+    var lockKey = SESSION_KEY + ":lock:" + nom;
+    var owner = String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+    var acquired = false;
+
+    for (var tentative = 0; tentative < 80; tentative++) {
+      var now = Date.now();
+      var existing = null;
+      try { existing = JSON.parse(localStorage.getItem(lockKey) || "null"); } catch (e) {}
+      if (!existing || Number(existing.expiresAt || 0) < now) {
+        try {
+          localStorage.setItem(lockKey, JSON.stringify({ owner: owner, expiresAt: now + 15000 }));
+          var confirmed = JSON.parse(localStorage.getItem(lockKey) || "null");
+          acquired = !!(confirmed && confirmed.owner === owner);
+        } catch (e) {
+          // Si le stockage est indisponible, le verrou local à cet onglet reste actif.
+          acquired = true;
+        }
+        if (acquired) break;
+      }
+      await new Promise(function(resolve) { setTimeout(resolve, 100); });
+    }
+
+    if (!acquired) throw new Error("Le renouvellement de session est momentanément occupé. Réessaie.");
+    try {
+      return await operation();
+    } finally {
+      try {
+        var currentLock = JSON.parse(localStorage.getItem(lockKey) || "null");
+        if (currentLock && currentLock.owner === owner) localStorage.removeItem(lockKey);
+      } catch (e) {}
+    }
+  }
+
   function expirationDuJeton(token) {
     try {
       if (!token || token.split(".").length < 2) return 0;
@@ -13945,7 +14001,21 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     var refreshKey = String(user.id) + "|" + refreshToken;
     if (refreshEnCours[refreshKey]) return await refreshEnCours[refreshKey];
 
-    var refreshPromise = (async function () {
+    var refreshPromise = executerAvecVerrouInterOnglets("mg-auth-refresh-" + String(user.id), async function () {
+      // Un autre onglet a peut-être déjà renouvelé la session pendant notre attente.
+      var sessionAvantRefresh = utilisateurActuel() || lireSession();
+      if (!sessionAvantRefresh || String(sessionAvantRefresh.id) !== String(user.id)) {
+        var sessionChanged = new Error("La session a changé avant le renouvellement.");
+        sessionChanged.code = "MG_SESSION_CHANGED";
+        throw sessionChanged;
+      }
+      var dernierRefreshToken = sessionAvantRefresh.refreshToken || sessionAvantRefresh.refresh_token;
+      if (!dernierRefreshToken) throw new Error("Le jeton de renouvellement est absent. Reconnecte-toi.");
+      if (dernierRefreshToken !== refreshToken) {
+        refreshToken = dernierRefreshToken;
+        if (expirationSession(sessionAvantRefresh) > Math.floor(Date.now() / 1000) + 90) return true;
+      }
+
       var configuration = obtenirConfiguration();
       var response = await fetch(
         configuration.url + "/auth/v1/token?grant_type=refresh_token",
@@ -13999,7 +14069,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       definirUtilisateur(sessionMiseAJour);
       sauvegarderSession(sessionMiseAJour);
       return true;
-    })();
+    });
 
     refreshEnCours[refreshKey] = refreshPromise;
     try {
@@ -14074,7 +14144,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     try {
       var renouvele = await rafraichirJeton(user, true);
       if (!renouvele) return false;
-      return await verifierAccessToken(user, configuration);
+      var sessionActualisee = utilisateurActuel() || lireSession();
+      if (!sessionActualisee || String(sessionActualisee.id) !== String(user.id)) return false;
+      return await verifierAccessToken(sessionActualisee, configuration);
     } catch (erreur) {
       if (erreur && erreur.code === "MG_INVALID_REFRESH") {
         console.warn("[Marché Guinée] Le jeton de renouvellement est invalide ou révoqué.");
@@ -14098,8 +14170,13 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     }
     if (!authValide) return false;
 
+    // Le refresh peut avoir remplacé le jeton : relire la session persistée.
+    var sessionVerifiee = utilisateurActuel() || lireSession();
+    if (!sessionVerifiee || String(sessionVerifiee.id) !== String(user.id)) return false;
+
     // Vérifier le statut métier AVANT d'ouvrir l'application.
-    var token = user.accessToken || user.access_token;
+    var token = sessionVerifiee.accessToken || sessionVerifiee.access_token;
+    if (!token) throw new Error("Jeton d'accès absent après vérification.");
     var statusResponse = await fetch(
       configuration.url + "/rest/v1/users?id=eq." +
         encodeURIComponent(user.id) + "&select=id,status&limit=1",
@@ -14130,14 +14207,18 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   }
 
   async function verifierEtAppliquer(sessionCandidate) {
-    if (verificationEnCours) return verificationEnCours;
+    var candidat = sessionCandidate || utilisateurActuel() || lireSession();
+    var cleVerification = candidat && candidat.id
+      ? String(candidat.id) + "|" + String(candidat.refreshToken || candidat.refresh_token || "")
+      : "aucune-session";
+    if (verificationEnCours && verificationEnCoursKey === cleVerification) return verificationEnCours;
     var generationCapturee = generationSession;
     /* Une vérification en arrière-plan ne doit pas reverrouiller
        une interface dont la session a déjà été validée. */
     if (!utilisateurValide) verrouiller();
 
     var promesseVerification = (async function () {
-      var user = sessionCandidate || utilisateurActuel() || lireSession();
+      var user = candidat;
       if (!user || !user.id) {
         if (generationCapturee !== generationSession) return false;
         definirUtilisateur(null);
@@ -14195,12 +14276,14 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     })();
 
     verificationEnCours = promesseVerification;
+    verificationEnCoursKey = cleVerification;
     try {
       return await promesseVerification;
     } finally {
       /* Une ancienne promesse ne doit jamais effacer la vérification plus récente. */
       if (verificationEnCours === promesseVerification) {
         verificationEnCours = null;
+        verificationEnCoursKey = null;
         if (generationCapturee === generationSession && !utilisateurValide) {
           verrouiller();
         }
@@ -14246,6 +14329,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       if (result !== true) return false;
       var user = utilisateurActuel() || lireSession();
       if (user && user.id) {
+        generationSession += 1;
+        verificationEnCours = null;
+        verificationEnCoursKey = null;
         var ok = await verifierEtAppliquer(user);
         if (!ok) {
           var forms = element("accountForms");
@@ -14346,6 +14432,41 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   } else {
     initialiser();
   }
+
+  window.addEventListener("storage", function(event) {
+    if (event.key !== SESSION_KEY) return;
+
+    if (!event.newValue) {
+      generationSession += 1;
+      verificationEnCours = null;
+      verificationEnCoursKey = null;
+      definirUtilisateur(null);
+      verrouiller();
+      return;
+    }
+
+    var sessionPartagee = null;
+    try { sessionPartagee = JSON.parse(event.newValue); } catch (e) {}
+    if (!sessionPartagee || !sessionPartagee.id) return;
+
+    var sessionLocale = utilisateurActuel() || lireSession();
+    var memeCompte = sessionLocale && String(sessionLocale.id) === String(sessionPartagee.id);
+    var refreshLocal = sessionLocale && (sessionLocale.refreshToken || sessionLocale.refresh_token || "");
+    var refreshPartage = sessionPartagee.refreshToken || sessionPartagee.refresh_token || "";
+
+    if (!memeCompte || refreshLocal !== refreshPartage) {
+      generationSession += 1;
+      verificationEnCours = null;
+      verificationEnCoursKey = null;
+    }
+    definirUtilisateur(sessionPartagee);
+
+    // Un changement de compte doit être validé avant de déverrouiller l'interface.
+    if (!memeCompte) {
+      verrouiller();
+      verifierEtAppliquer(sessionPartagee);
+    }
+  });
 
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) verifierEtAppliquer(lireSession() || utilisateurActuel());
