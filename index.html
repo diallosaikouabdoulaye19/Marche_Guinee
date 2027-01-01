@@ -13895,12 +13895,22 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         }
       );
       var data = await response.json().catch(function () { return {}; });
-      if (!response.ok || !data.access_token || !data.refresh_token ||
-          !data.user || String(data.user.id) !== String(user.id)) {
-        throw new Error(
+      if (!response.ok) {
+        var refreshError = new Error(
           data.error_description || data.msg || data.message ||
           "Le renouvellement de la session a échoué."
         );
+        /* Supabase signale généralement un refresh token invalide/révoqué
+           par 400. Les erreurs serveur, limitations et indisponibilités
+           doivent rester des erreurs temporaires, pas une déconnexion. */
+        if (response.status === 400 || response.status === 401) {
+          refreshError.code = "MG_INVALID_REFRESH";
+        }
+        throw refreshError;
+      }
+      if (!data.access_token || !data.refresh_token ||
+          !data.user || String(data.user.id) !== String(user.id)) {
+        throw new Error("Réponse de renouvellement Supabase incomplète ou incohérente.");
       }
 
       /* Ne jamais laisser une réponse tardive ressusciter une session déconnectée
@@ -13909,7 +13919,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       if (!sessionCourante ||
           String(sessionCourante.id) !== String(user.id) ||
           String(sessionCourante.refreshToken || sessionCourante.refresh_token || "") !== refreshToken) {
-        return false;
+        var changedError = new Error("La session a changé pendant le renouvellement.");
+        changedError.code = "MG_SESSION_CHANGED";
+        throw changedError;
       }
 
       var sessionMiseAJour = Object.assign({}, sessionCourante, {
@@ -13984,7 +13996,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       },
       cache: "no-store"
     });
-    if (!response.ok) return false;
+    if (response.status === 401) return false;
+    if (!response.ok) {
+      throw new Error("Vérification Supabase temporairement indisponible (HTTP " + response.status + ").");
+    }
     var authUser = await response.json();
     return !!(authUser && authUser.id &&
       String(authUser.id) === String(user.id));
@@ -13996,8 +14011,13 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       if (!renouvele) return false;
       return await verifierAccessToken(user, configuration);
     } catch (erreur) {
-      console.warn("[Marché Guinée] Renouvellement de session impossible.", erreur);
-      return false;
+      if (erreur && erreur.code === "MG_INVALID_REFRESH") {
+        console.warn("[Marché Guinée] Le jeton de renouvellement est invalide ou révoqué.");
+        return false;
+      }
+      /* Réseau, HTTP 429/5xx, configuration ou changement de session :
+         ne jamais transformer ces cas en session invalide. */
+      throw erreur;
     }
   }
 
