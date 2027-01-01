@@ -29141,52 +29141,12 @@ try {
     }
   }
 
-  /* Vérification après connexion. */
-  var ancienneConnexion = window.connecterCompte;
-
-  if (typeof ancienneConnexion === "function") {
-    window.connecterCompte = async function () {
-      var resultat = await ancienneConnexion.apply(this, arguments);
-      if (resultat !== true) return false;
-
-      var utilisateur = obtenirUtilisateur();
-
-      if (utilisateur && utilisateur.id) {
-        return await controlerSessionActuelle();
-      }
-
-      return true;
-    };
-  }
-
-  /* Vérification après restauration de session. */
-  var ancienneRestauration = window.restaurerSession;
-
-  if (typeof ancienneRestauration === "function") {
-    window.restaurerSession = async function () {
-      await ancienneRestauration.apply(this, arguments);
-
-      var utilisateur = obtenirUtilisateur();
-
-      if (utilisateur && utilisateur.id) {
-        await controlerSessionActuelle();
-      }
-    };
-  }
-
-  /* Vérification au retour dans l'application. */
-  document.addEventListener(
-    "visibilitychange",
-    function () {
-      if (!document.hidden) {
-        controlerSessionActuelle();
-      }
-    }
-  );
-
-  window.addEventListener("pageshow", function () {
-    controlerSessionActuelle();
-  });
+  /*
+   * La connexion, la restauration et les contrôles au retour
+   * sont désormais pilotés par mg-auth-global-lock.
+   * Ce script conserve uniquement la surveillance périodique
+   * du statut administrateur pendant une session active.
+   */
 
   /* Vérification périodique conservée. */
   intervalleControle = setInterval(function () {
