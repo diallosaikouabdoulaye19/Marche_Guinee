@@ -11889,10 +11889,24 @@ document.addEventListener(
   "DOMContentLoaded",
   async function(){
 
-    restaurerSession();
+    /* Restaurer d'abord les données locales, puis attendre la validation
+       centrale avant toute requête de profil ou de données métier. */
+    if (typeof window.restaurerSession === "function") {
+      await window.restaurerSession();
+    }
 
     if (window.mgAuthReady) {
       await window.mgAuthReady;
+    }
+
+    /* Un seul rechargement du profil, uniquement après validation. */
+    if (
+      utilisateurConnecte &&
+      utilisateurConnecte.id &&
+      utilisateurConnecte.accessToken &&
+      typeof window.mgRechargerProfilDepuisSupabase === "function"
+    ) {
+      await window.mgRechargerProfilDepuisSupabase();
     }
 
     // Ne lancer les requêtes métier qu'après la validation de session.
@@ -17162,9 +17176,9 @@ document.addEventListener("keydown", function(event){
 
   if (typeof mgAncienneRestaurerSession === "function") {
     window.restaurerSession = async function () {
+      /* Cette fonction ne restaure que la session locale.
+         La validation centrale et le chargement du profil sont gérés au démarrage. */
       await mgAncienneRestaurerSession();
-
-      await window.mgRechargerProfilDepuisSupabase();
     };
   }
 
@@ -17382,29 +17396,6 @@ document.addEventListener("keydown", function(event){
   };
 
 
-  /* =====================================================
-     5. RECHARGER AUSSI LE PROFIL APRÈS LE DÉMARRAGE
-  ===================================================== */
-
-  async function mgVerifierProfilAuDemarrage() {
-    if (
-      utilisateurConnecte &&
-      utilisateurConnecte.id &&
-      utilisateurConnecte.accessToken
-    ) {
-      await window.mgRechargerProfilDepuisSupabase();
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      mgVerifierProfilAuDemarrage
-    );
-  } else {
-    mgVerifierProfilAuDemarrage();
-  }
-
 })();
 </script>
 <!-- FIN DU CORRECTIF PROFIL PERSISTANT -->
@@ -17441,13 +17432,6 @@ document.addEventListener("keydown", function(event){
         typeof afficherPhotoProfilConnecte === "function"
       ) {
         afficherPhotoProfilConnecte(photoLocale);
-      }
-
-      /* Recharger ensuite les données les plus récentes */
-      if (
-        typeof window.mgRechargerProfilDepuisSupabase === "function"
-      ) {
-        await window.mgRechargerProfilDepuisSupabase();
       }
 
       /* Réafficher la photo sauvegardée si nécessaire */
