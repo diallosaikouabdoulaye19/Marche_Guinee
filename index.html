@@ -13842,7 +13842,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     return { url: String(url).replace(/\/+$/, ""), key: key };
   }
 
-  var refreshEnCours = null;
+  /* Les renouvellements sont partagés uniquement pour le même utilisateur
+     et le même refresh token. Un changement de session rend l'ancien résultat caduc. */
+  var refreshEnCours = Object.create(null);
 
   function expirationDuJeton(token) {
     try {
@@ -13870,15 +13872,16 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     var expiration = expirationSession(user);
     var maintenant = Math.floor(Date.now() / 1000);
     if (!force && expiration && expiration > maintenant + 90) return true;
-    if (refreshEnCours) return await refreshEnCours;
 
-    refreshEnCours = (async function () {
+    var refreshToken = user.refreshToken || user.refresh_token;
+    if (!refreshToken) {
+      throw new Error("Le jeton de renouvellement est absent. Reconnecte-toi.");
+    }
+    var refreshKey = String(user.id) + "|" + refreshToken;
+    if (refreshEnCours[refreshKey]) return await refreshEnCours[refreshKey];
+
+    var refreshPromise = (async function () {
       var configuration = obtenirConfiguration();
-      var refreshToken = user.refreshToken || user.refresh_token;
-      if (!refreshToken) {
-        throw new Error("Le jeton de renouvellement est absent. Reconnecte-toi.");
-      }
-
       var response = await fetch(
         configuration.url + "/auth/v1/token?grant_type=refresh_token",
         {
@@ -13900,22 +13903,34 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         );
       }
 
-      user.accessToken = data.access_token;
-      user.refreshToken = data.refresh_token;
-      if (data.expires_in) {
-        user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
-      } else {
-        user.expiresAt = expirationDuJeton(data.access_token);
+      /* Ne jamais laisser une réponse tardive ressusciter une session déconnectée
+         ou remplacer une autre session (y compris un autre compte). */
+      var sessionCourante = utilisateurActuel() || lireSession();
+      if (!sessionCourante ||
+          String(sessionCourante.id) !== String(user.id) ||
+          String(sessionCourante.refreshToken || sessionCourante.refresh_token || "") !== refreshToken) {
+        return false;
       }
-      definirUtilisateur(user);
-      sauvegarderSession(user);
+
+      var sessionMiseAJour = Object.assign({}, sessionCourante, {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        expiresAt: data.expires_in
+          ? Math.floor(Date.now() / 1000) + Number(data.expires_in)
+          : expirationDuJeton(data.access_token)
+      });
+      definirUtilisateur(sessionMiseAJour);
+      sauvegarderSession(sessionMiseAJour);
       return true;
     })();
 
+    refreshEnCours[refreshKey] = refreshPromise;
     try {
-      return await refreshEnCours;
+      return await refreshPromise;
     } finally {
-      refreshEnCours = null;
+      if (refreshEnCours[refreshKey] === refreshPromise) {
+        delete refreshEnCours[refreshKey];
+      }
     }
   }
 
