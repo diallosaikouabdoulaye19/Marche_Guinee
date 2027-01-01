@@ -29094,10 +29094,11 @@ try {
 
   async function controlerSessionActuelle() {
     /*
-     * Ne pas lancer plusieurs vérifications simultanément.
+     * Les appels simultanés attendent le même contrôle.
+     * Ils ne reçoivent plus un faux succès immédiat.
      */
     if (verificationEnCours) {
-      return true;
+      return verificationEnCours;
     }
 
     var utilisateur = obtenirUtilisateur();
@@ -29107,37 +29108,37 @@ try {
     }
 
     definirUtilisateur(utilisateur);
-    verificationEnCours = true;
+    verificationEnCours = (async function () {
+      try {
+        var autorise =
+          await verifierStatutCompte(utilisateur);
+
+        if (autorise === false) {
+          await fermerSessionBloquee();
+          return false;
+        }
+
+        return true;
+
+      } catch (erreur) {
+        /*
+         * Une panne réseau ne prouve pas que le compte
+         * est bloqué. La session reste en place et sera
+         * contrôlée à nouveau au prochain passage.
+         */
+        console.warn(
+          "Vérification du statut reportée :",
+          erreur
+        );
+
+        return true;
+      }
+    })();
 
     try {
-      var autorise =
-        await verifierStatutCompte(utilisateur);
-
-      if (autorise === false) {
-        await fermerSessionBloquee();
-        return false;
-      }
-
-      return true;
-
-    } catch (erreur) {
-      /*
-       * Une erreur réseau, une expiration temporaire
-       * ou un échec de renouvellement ne signifie PAS
-       * que le compte est bloqué.
-       *
-       * On conserve la session et on réessaiera
-       * lors du prochain contrôle.
-       */
-      console.warn(
-        "Vérification du statut reportée :",
-        erreur
-      );
-
-      return true;
-
+      return await verificationEnCours;
     } finally {
-      verificationEnCours = false;
+      verificationEnCours = null;
     }
   }
 
