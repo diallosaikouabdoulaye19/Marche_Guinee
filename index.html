@@ -17194,7 +17194,14 @@ document.addEventListener("keydown", function(event){
     window.ouvrirCompte = function () {
       mgAncienneOuvrirCompte();
 
-      window.mgRechargerProfilDepuisSupabase();
+      /* Ne charger le profil que si le gestionnaire central a validé
+         la session. Cela évite une requête concurrente pendant la connexion. */
+      if (
+        typeof window.mgAuthEstDebloque === "function" &&
+        window.mgAuthEstDebloque()
+      ) {
+        window.mgRechargerProfilDepuisSupabase();
+      }
     };
   }
 
