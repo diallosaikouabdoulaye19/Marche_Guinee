@@ -4404,7 +4404,12 @@ async function connecterCompte(){
         data.access_token,
 
       refreshToken:
-        data.refresh_token || null
+        data.refresh_token || null,
+
+      expiresAt:
+        data.expires_in
+          ? Math.floor(Date.now() / 1000) + Number(data.expires_in)
+          : 0
 
     };
 
@@ -13819,6 +13824,115 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     return { url: String(url).replace(/\/+$/, ""), key: key };
   }
 
+  var refreshEnCours = null;
+
+  function expirationDuJeton(token) {
+    try {
+      if (!token || token.split(".").length < 2) return 0;
+      var payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (payload.length % 4) payload += "=";
+      var decoded = JSON.parse(atob(payload));
+      return Number(decoded.exp || 0);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function expirationSession(user) {
+    if (!user) return 0;
+    var explicite = Number(user.expiresAt || user.expires_at || 0);
+    if (explicite > 0) return explicite > 100000000000 ? Math.floor(explicite / 1000) : explicite;
+    return expirationDuJeton(user.accessToken || user.access_token);
+  }
+
+  async function rafraichirJeton(user, force) {
+    user = user || utilisateurActuel() || lireSession();
+    if (!user || !user.id) return false;
+
+    var expiration = expirationSession(user);
+    var maintenant = Math.floor(Date.now() / 1000);
+    if (!force && expiration && expiration > maintenant + 90) return true;
+    if (refreshEnCours) return await refreshEnCours;
+
+    refreshEnCours = (async function () {
+      var configuration = obtenirConfiguration();
+      var refreshToken = user.refreshToken || user.refresh_token;
+      if (!refreshToken) {
+        throw new Error("Le jeton de renouvellement est absent. Reconnecte-toi.");
+      }
+
+      var response = await fetch(
+        configuration.url + "/auth/v1/token?grant_type=refresh_token",
+        {
+          method: "POST",
+          headers: {
+            apikey: configuration.key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+          cache: "no-store"
+        }
+      );
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || !data.access_token || !data.refresh_token ||
+          !data.user || String(data.user.id) !== String(user.id)) {
+        throw new Error(
+          data.error_description || data.msg || data.message ||
+          "Le renouvellement de la session a échoué."
+        );
+      }
+
+      user.accessToken = data.access_token;
+      user.refreshToken = data.refresh_token;
+      if (data.expires_in) {
+        user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+      } else {
+        user.expiresAt = expirationDuJeton(data.access_token);
+      }
+      definirUtilisateur(user);
+      sauvegarderSession(user);
+      return true;
+    })();
+
+    try {
+      return await refreshEnCours;
+    } finally {
+      refreshEnCours = null;
+    }
+  }
+
+  function estErreurJetonExpire(erreur) {
+    var message = String(erreur && erreur.message ? erreur.message : erreur).toLowerCase();
+    return message.includes("jwt expired") ||
+      message.includes("token expired") ||
+      message.includes("token has expired") ||
+      message.includes("invalid jwt");
+  }
+
+  function installerRenouvellementCentral() {
+    var original = window.supabaseFetch;
+    if (typeof original !== "function" || original.__mgAuthRefreshWrapper) return;
+
+    var wrapper = async function (url, options) {
+      var user = utilisateurActuel() || lireSession();
+      if (user && user.id) {
+        await rafraichirJeton(user, false);
+      }
+
+      try {
+        return await original.call(this, url, options || {});
+      } catch (erreur) {
+        if (!estErreurJetonExpire(erreur)) throw erreur;
+        var session = utilisateurActuel() || lireSession();
+        if (!session || !(await rafraichirJeton(session, true))) throw erreur;
+        return await original.call(this, url, options || {});
+      }
+    };
+
+    wrapper.__mgAuthRefreshWrapper = true;
+    window.supabaseFetch = wrapper;
+  }
+
   async function verifierAccessToken(user, configuration) {
     var token = user.accessToken || user.access_token;
     if (!token) return false;
@@ -13837,37 +13951,20 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   }
 
   async function renouvelerEtVerifier(user, configuration) {
-    var refreshToken = user.refreshToken || user.refresh_token;
-    if (!refreshToken) return false;
-
-    var response = await fetch(configuration.url + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: {
-        apikey: configuration.key,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store"
-    });
-    var data = await response.json().catch(function () { return {}; });
-    if (!response.ok || !data.access_token || !data.refresh_token ||
-        !data.user || String(data.user.id) !== String(user.id)) {
+    try {
+      var renouvele = await rafraichirJeton(user, true);
+      if (!renouvele) return false;
+      return await verifierAccessToken(user, configuration);
+    } catch (erreur) {
+      console.warn("[Marché Guinée] Renouvellement de session impossible.", erreur);
       return false;
     }
-
-    user.accessToken = data.access_token;
-    user.refreshToken = data.refresh_token;
-    if (data.expires_in) {
-      user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
-    }
-    definirUtilisateur(user);
-    sauvegarderSession(user);
-    return await verifierAccessToken(user, configuration);
   }
 
   async function validerSession(user) {
     if (!user || !user.id) return false;
     var configuration = obtenirConfiguration();
+    await rafraichirJeton(user, false);
     var authValide = await verifierAccessToken(user, configuration);
     if (!authValide) {
       authValide = await renouvelerEtVerifier(user, configuration);
@@ -14067,6 +14164,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   function initialiser() {
     observerVerrouillage();
     verrouiller();
+    installerRenouvellementCentral();
     verifierEtAppliquer(lireSession());
   }
 
