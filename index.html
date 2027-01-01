@@ -4289,7 +4289,7 @@ async function connecterCompte(){
       'Entre ton numéro et ton mot de passe.' +
       '</div>';
 
-    return;
+    return false;
 
   }
 
@@ -4423,6 +4423,7 @@ async function connecterCompte(){
         ouvrirCompte();
 
     // La fermeture sera effectuée après validation de la session Supabase.
+    return true;
  
   }catch(error){
 
@@ -4434,6 +4435,7 @@ async function connecterCompte(){
         error.message
       ) +
       '</div>';
+    return false;
   }
 
 }
@@ -13986,6 +13988,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
       var result = await ancienneConnexion.apply(this, arguments);
+      if (result !== true) return false;
       var user = utilisateurActuel() || lireSession();
       if (user && user.id) {
         var ok = await verifierEtAppliquer(user);
@@ -23663,6 +23666,8 @@ function preparerZoneConversation() {
         arguments
       );
 
+      if (resultat !== true) return false;
+
       if (utilisateurConnecteOK() && lireAnnonceEnAttente()) {
         reprendreAnnonceApresConnexion();
       }
@@ -29140,7 +29145,8 @@ try {
 
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
-      await ancienneConnexion.apply(this, arguments);
+      var resultat = await ancienneConnexion.apply(this, arguments);
+      if (resultat !== true) return false;
 
       var utilisateur = obtenirUtilisateur();
 
