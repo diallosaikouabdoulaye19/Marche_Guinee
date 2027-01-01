@@ -13819,107 +13819,6 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     return { url: String(url).replace(/\/+$/, ""), key: key };
   }
 
-  var refreshEnCours = null;
-
-  function expirationJeton(token) {
-    try {
-      if (!token || token.split(".").length < 2) return 0;
-      var partie = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-      while (partie.length % 4) partie += "=";
-      var contenu = JSON.parse(atob(partie));
-      return Number(contenu.exp || 0);
-    } catch (e) {
-      return 0;
-    }
-  }
-
-  async function renouvelerSessionSiNecessaire(user, force) {
-    user = user || utilisateurActuel() || lireSession();
-    if (!user || !user.id) return false;
-
-    var expiration = expirationJeton(user.accessToken || user.access_token);
-    var maintenant = Math.floor(Date.now() / 1000);
-    if (!force && expiration && expiration > maintenant + 120) return true;
-
-    if (refreshEnCours) return refreshEnCours;
-
-    refreshEnCours = (async function () {
-      var configuration = obtenirConfiguration();
-      var refreshToken = user.refreshToken || user.refresh_token;
-      if (!refreshToken) return false;
-
-      var response = await fetch(
-        configuration.url + "/auth/v1/token?grant_type=refresh_token",
-        {
-          method: "POST",
-          headers: {
-            apikey: configuration.key,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-          cache: "no-store"
-        }
-      );
-      var data = await response.json().catch(function () { return {}; });
-      if (!response.ok || !data.access_token || !data.refresh_token ||
-          !data.user || String(data.user.id) !== String(user.id)) {
-        throw new Error(
-          data.error_description || data.msg || data.message ||
-          "Le renouvellement de la session a échoué."
-        );
-      }
-
-      user.accessToken = data.access_token;
-      user.refreshToken = data.refresh_token;
-      if (data.expires_in) {
-        user.expiresAt = Math.floor(Date.now() / 1000) + Number(data.expires_in);
-      }
-      definirUtilisateur(user);
-      sauvegarderSession(user);
-      return true;
-    })();
-
-    try {
-      return await refreshEnCours;
-    } finally {
-      refreshEnCours = null;
-    }
-  }
-
-  function erreurJetonExpire(erreur) {
-    var message = String(erreur && erreur.message ? erreur.message : erreur).toLowerCase();
-    return message.includes("jwt expired") ||
-      message.includes("token expired") ||
-      message.includes("token has expired") ||
-      message.includes("invalid jwt") ||
-      message.includes("jwt is expired");
-  }
-
-  function installerSupabaseFetchCentral() {
-    var original = window.supabaseFetch ||
-      (typeof supabaseFetch === "function" ? supabaseFetch : null);
-    if (!original || original.__mgCentralAuthWrapper) return;
-
-    var central = async function (url, options) {
-      try {
-        await renouvelerSessionSiNecessaire(null, false);
-      } catch (e) {
-        console.warn("[Marché Guinée] Renouvellement pré-requête reporté.", e);
-      }
-
-      try {
-        return await original(url, options || {});
-      } catch (e) {
-        if (!erreurJetonExpire(e)) throw e;
-        var user = utilisateurActuel() || lireSession();
-        if (!user || !(await renouvelerSessionSiNecessaire(user, true))) throw e;
-        return await original(url, options || {});
-      }
-    };
-    central.__mgCentralAuthWrapper = true;
-    window.supabaseFetch = central;
-  }
-
   async function verifierAccessToken(user, configuration) {
     var token = user.accessToken || user.access_token;
     if (!token) return false;
@@ -13969,7 +13868,6 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   async function validerSession(user) {
     if (!user || !user.id) return false;
     var configuration = obtenirConfiguration();
-    await renouvelerSessionSiNecessaire(user, false);
     var authValide = await verifierAccessToken(user, configuration);
     if (!authValide) {
       authValide = await renouvelerEtVerifier(user, configuration);
@@ -14164,8 +14062,6 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       subtree: false
     });
   }
-
-  installerSupabaseFetchCentral();
 
   window.mgAuthEstDebloque = function () { return utilisateurValide; };
   function initialiser() {
@@ -22340,6 +22236,826 @@ window.mgOuvrirParametres = function () {
 /* Compatibilité : le renouvellement et le wrapper supabaseFetch
    sont désormais gérés par mg-auth-global-lock. */
 window.mgSessionAutoRefreshInstalled = true;
+
+/* =====================================================
+   MARCHE GUINEE 🇬🇳
+   MESSAGERIE : ENVOI ET AFFICHAGE DES PHOTOS
+   Bucket privé : chat-images
+===================================================== */
+
+(function () {
+  "use strict";
+
+  const CHAT_BUCKET = "chat-images";
+  const CHAT_MAX_FILE_SIZE = 25 * 1024 * 1024;
+  const CHAT_SIGNED_URL_SECONDS = 3600;
+
+  let chatPhotoEnCours = false;
+
+
+  /* =====================================================
+     VERIFIER LA CONVERSATION ET L'UTILISATEUR
+  ===================================================== */
+
+  function verifierChatPhoto() {
+    if (!utilisateurConnecte || !conversationActuelle) {
+      throw new Error(
+        "Ouvre une conversation avant d'envoyer une photo."
+      );
+    }
+
+    return conversationActuelle.id;
+  }
+
+
+  /* =====================================================
+     OBTENIR UNE URL TEMPORAIRE POUR UNE IMAGE PRIVEE
+  ===================================================== */
+
+  async function obtenirUrlPhotoChat(chemin) {
+    if (!chemin) return "";
+
+    // Compatibilité avec les anciennes images déjà stockées.
+    if (
+      chemin.startsWith("http://") ||
+      chemin.startsWith("https://")
+    ) {
+      return chemin;
+    }
+
+    // Le chemin doit correspondre à un objet de chat-images.
+    const cheminNettoye = chemin.replace(/^\/+/, "");
+
+    if (
+      cheminNettoye.includes("..") ||
+      cheminNettoye.startsWith("storage/")
+    ) {
+      throw new Error("Chemin de photo invalide.");
+    }
+
+    const reponse = await fetch(
+      SUPABASE_URL +
+      "/storage/v1/object/sign/" +
+      CHAT_BUCKET +
+      "/" +
+      cheminNettoye.split("/").map(encodeURIComponent).join("/") ,
+      {
+        method: "POST",
+        headers: headers({
+          "Content-Type": "application/json"
+        }),
+        body: JSON.stringify({
+          expiresIn: CHAT_SIGNED_URL_SECONDS
+        })
+      }
+    );
+
+    const texte = await reponse.text();
+
+    let resultat = {};
+
+    try {
+      resultat = texte ? JSON.parse(texte) : {};
+    } catch (e) {
+      resultat = {};
+    }
+
+    if (!reponse.ok) {
+      throw new Error(
+        resultat.message ||
+        resultat.error ||
+        "Impossible de créer le lien privé de la photo."
+      );
+    }
+
+    if (!resultat.signedURL) {
+      throw new Error(
+        "Supabase n'a pas renvoyé de lien temporaire."
+      );
+    }
+
+    if (
+      resultat.signedURL.startsWith("https://") ||
+      resultat.signedURL.startsWith("http://")
+    ) {
+      return resultat.signedURL;
+    }
+
+    return (
+      SUPABASE_URL +
+      "/storage/v1" +
+      (
+        resultat.signedURL.startsWith("/")
+          ? resultat.signedURL
+          : "/" + resultat.signedURL
+      )
+    );
+  }
+
+
+  /* =====================================================
+     ENVOYER UNE PHOTO DANS LA CONVERSATION
+  ===================================================== */
+async function envoyerPhotoChat(fichier) {
+    if (chatPhotoEnCours) return;
+
+    try {
+      const conversationId = verifierChatPhoto();
+
+      if (!fichier) return;
+
+      const typesAutorises = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!typesAutorises.includes(fichier.type)) {
+        alert(
+          "Choisis une image JPEG, PNG ou WebP."
+        );
+        return;
+      }
+
+      if (fichier.size > CHAT_MAX_FILE_SIZE) {
+        alert(
+          "La photo dépasse la limite de 25 Mo."
+        );
+        return;
+      }
+  
+
+      chatPhotoEnCours = true;
+
+      const bouton = document.getElementById(
+        "chatPhotoButton"
+      );
+
+      if (bouton) {
+        bouton.disabled = true;
+        bouton.textContent = "⏳";
+      }
+
+      const extensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      };
+
+      const nomFichier =
+        Date.now() +
+        "_" +
+        Math.random().toString(36).slice(2) +
+        "." +
+        extensions[fichier.type];
+
+      const chemin =
+        conversationId +
+        "/" +
+        nomFichier;
+
+      // 1. Envoyer l'image au bucket privé.
+      const reponseUpload = await fetch(
+        SUPABASE_URL +
+        "/storage/v1/object/" +
+        CHAT_BUCKET +
+        "/" +
+        chemin.split("/").map(encodeURIComponent).join("/"),
+        {
+          method: "POST",
+          headers: headers({
+            "Content-Type": fichier.type,
+            "x-upsert": "false"
+          }),
+          body: fichier
+        }
+      );
+
+      if (!reponseUpload.ok) {
+        const erreurTexte = await reponseUpload.text();
+
+        throw new Error(
+          "Échec de l'envoi de la photo : " +
+          erreurTexte
+        );
+      }
+
+      // 2. Enregistrer le chemin dans la table messages.
+      await supabaseFetch(
+        SUPABASE_URL + "/rest/v1/messages",
+        {
+          method: "POST",
+          headers: {
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            conversation_id: conversationId,
+            sender_id: utilisateurConnecte.id,
+            message: "",
+            image_url: chemin
+          })
+        }
+      );
+
+      // 3. Actualiser la conversation.
+      await window.chargerMessages();
+
+    } catch (erreur) {
+      alert(
+        "Impossible d'envoyer la photo : " +
+        (erreur.message || "Erreur inconnue.")
+      );
+    } finally {
+      chatPhotoEnCours = false;
+
+      const bouton = document.getElementById(
+        "chatPhotoButton"
+      );
+
+      if (bouton) {
+        bouton.disabled = false;
+        bouton.textContent = "📷";
+      }
+
+      const inputPhoto = document.getElementById(
+        "chatPhotoInput"
+      );
+
+      if (inputPhoto) {
+        inputPhoto.value = "";
+      }
+    }
+  }
+
+
+  /* =====================================================
+     AJOUTER LE BOUTON PHOTO SANS MODIFIER LE HTML
+  ===================================================== */
+
+  function initialiserBoutonPhotoChat() {
+    const inputMessage = document.getElementById(
+      "messageInput"
+    );
+
+    if (!inputMessage) return;
+
+    const zone = inputMessage.closest(".chat-input");
+
+    if (!zone) return;
+
+    if (document.getElementById("chatPhotoButton")) {
+      return;
+    }
+
+    const inputPhoto = document.createElement("input");
+
+    inputPhoto.type = "file";
+    inputPhoto.id = "chatPhotoInput";
+    inputPhoto.accept = "image/jpeg,image/png,image/webp";
+    inputPhoto.style.display = "none";
+
+    inputPhoto.addEventListener("change", function () {
+      const fichier = inputPhoto.files &&
+        inputPhoto.files[0];
+
+      if (fichier) {
+        envoyerPhotoChat(fichier);
+      }
+    });
+
+    const bouton = document.createElement("button");
+
+    bouton.type = "button";
+    bouton.id = "chatPhotoButton";
+    bouton.textContent = "📷";
+    bouton.title = "Envoyer une photo";
+    bouton.setAttribute(
+      "aria-label",
+      "Choisir une photo à envoyer"
+    );
+
+    bouton.style.cssText =
+      "flex-shrink:0;" +
+      "width:46px;" +
+      "height:46px;" +
+      "border:1px solid #dce3df;" +
+      "border-radius:14px;" +
+      "background:#ffffff;" +
+      "font-size:21px;" +
+      "cursor:pointer;";
+
+    bouton.addEventListener("click", function () {
+      if (
+        !utilisateurConnecte ||
+        !conversationActuelle
+      ) {
+        alert(
+          "Ouvre une conversation avant de choisir une photo."
+        );
+        return;
+      }
+
+      inputPhoto.click();
+    });
+
+    zone.insertBefore(inputPhoto, inputMessage);
+    zone.insertBefore(bouton, inputMessage);
+  }
+
+
+  /* =====================================================
+     AFFICHER LES MESSAGES ET LES PHOTOS PRIVEES
+  ===================================================== */
+
+  async function chargerMessagesAvecPhotos() {
+    if (!conversationActuelle) return;
+
+    const box = document.getElementById("chatBox");
+
+    if (!box) return;
+
+    try {
+      const conversationId = conversationActuelle.id;
+
+      const messages = await supabaseFetch(
+        SUPABASE_URL +
+        "/rest/v1/messages" +
+        "?conversation_id=eq." +
+        encodeURIComponent(conversationId) +
+        "&select=*" +
+        "&order=created_at.asc"
+      );
+
+      // Éviter d'afficher les résultats d'une autre conversation.
+      if (
+        !conversationActuelle ||
+        conversationActuelle.id !== conversationId
+      ) {
+        return;
+      }
+
+      box.innerHTML = "";
+
+      if (!messages || !messages.length) {
+        box.innerHTML =
+          '<div style="text-align:center;color:#777;padding:30px">' +
+          'Aucun message.<br>Commence la conversation 👋' +
+          '</div>';
+
+        return;
+      }
+
+      for (const msg of messages) {
+        const mine =
+          utilisateurConnecte &&
+          msg.sender_id === utilisateurConnecte.id;
+
+        const row = document.createElement("div");
+
+        row.className =
+          "message-row" + (mine ? " mine" : "");
+
+        const messageDiv = document.createElement("div");
+
+        messageDiv.className = "message";
+
+        if (msg.message) {
+          const texte = document.createElement("div");
+
+          texte.textContent = msg.message;
+
+          messageDiv.appendChild(texte);
+        }
+
+        if (msg.image_url) {
+          const conteneurImage = document.createElement("div");
+
+          conteneurImage.style.marginTop = "7px";
+
+          const image = document.createElement("img");
+
+          image.alt = "Photo envoyée dans la conversation";
+          image.style.cssText =
+            "max-width:180px;" +
+            "max-height:260px;" +
+            "width:auto;" +
+            "height:auto;" +
+            "border-radius:10px;" +
+            "display:block;";
+
+          conteneurImage.textContent = "Chargement de la photo…";
+
+          messageDiv.appendChild(conteneurImage);
+
+          try {
+            const url = await obtenirUrlPhotoChat(
+              msg.image_url
+            );
+
+            image.src = url;
+
+            image.onload = function () {
+              conteneurImage.textContent = "";
+              conteneurImage.appendChild(image);
+            };
+
+            image.onerror = function () {
+              conteneurImage.textContent =
+                "Impossible d'afficher cette photo.";
+            };
+
+          } catch (erreurImage) {
+            conteneurImage.textContent =
+              "Photo privée inaccessible. Vérifie les autorisations Storage.";
+          }
+        }
+
+        const heure = document.createElement("span");
+
+        heure.className = "message-time";
+
+        heure.textContent =
+          formatHeure(msg.created_at) +
+          (
+            mine && msg.read_at
+              ? " · Vu"
+              : ""
+          );
+
+        messageDiv.appendChild(heure);
+        row.appendChild(messageDiv);
+        box.appendChild(row);
+      }
+
+      const zoneMessages =
+        document.getElementById("chatConversationScroll") || box;
+      zoneMessages.scrollTop = zoneMessages.scrollHeight;
+
+    } catch (erreur) {
+      box.innerHTML =
+        '<div class="error">' +
+        "Impossible de charger les messages." +
+        "</div>";
+
+      console.error(
+        "Erreur de chargement de la messagerie :",
+        erreur
+      );
+    }
+  }
+
+
+  /* =====================================================
+     CONSERVER L'ENVOI DES MESSAGES TEXTE
+  ===================================================== */
+
+  async function envoyerMessageAvecPhotos() {
+    if (
+      !utilisateurConnecte ||
+      !conversationActuelle
+    ) {
+      return;
+    }
+
+    const input = document.getElementById(
+      "messageInput"
+    );
+
+    if (!input) return;
+
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    input.disabled = true;
+
+    try {
+      await supabaseFetch(
+        SUPABASE_URL + "/rest/v1/messages",
+        {
+          method: "POST",
+          headers: {
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            conversation_id: conversationActuelle.id,
+            sender_id: utilisateurConnecte.id,
+            message: message,
+            image_url: null
+          })
+        }
+      );
+
+      input.value = "";
+
+      await window.chargerMessages();
+
+    } catch (erreur) {
+      alert(
+        "Impossible d'envoyer le message : " +
+        erreur.message
+      );
+    } finally {
+      input.disabled = false;
+      input.focus();
+    }
+  }
+
+
+  /* =====================================================
+     ACTIVER LES NOUVELLES FONCTIONS
+  ===================================================== */
+
+  // Remplacer les fonctions globales utilisées par la messagerie.
+  window.chargerMessages = chargerMessagesAvecPhotos;
+  window.envoyerMessage = envoyerMessageAvecPhotos;
+
+  // Le champ de saisie existe normalement déjà dans le HTML.
+  function demarrerChatPhotos() {
+    initialiserBoutonPhotoChat();
+
+    // Réessayer si le HTML de la messagerie apparaît plus tard.
+    if (!document.getElementById("chatPhotoButton")) {
+      setTimeout(
+        initialiserBoutonPhotoChat,
+        500
+      );
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      demarrerChatPhotos
+    );
+  } else {
+    demarrerChatPhotos();
+  }
+
+  // Compatibilité avec les modales créées ou affichées plus tard.
+  setInterval(
+    initialiserBoutonPhotoChat,
+    1500
+  );
+
+})();
+
+/* ==========================================================
+   MESSAGERIE MARCHÉ GUINÉE
+   En-tête compact et négociation hors de la zone des messages
+   ========================================================== */
+
+(function () {
+  "use strict";
+
+  const ancienAfficherChat = window.afficherChat;
+  const ancienRetourConversations = function () {
+  if (typeof intervalMessages !== "undefined" && intervalMessages) {
+    clearInterval(intervalMessages);
+    intervalMessages = null;
+  }
+
+  conversationActuelle = null;
+  annonceConversationActuelle = null;
+
+  const chatContainer = document.getElementById("chatContainer");
+  const messagesList = document.getElementById("messagesList");
+
+  if (chatContainer) {
+    chatContainer.classList.add("hidden");
+  }
+
+  if (messagesList) {
+    messagesList.classList.remove("hidden");
+  }
+
+  const enteteVert = obtenirEnteteVert();
+
+  if (enteteVert) {
+    enteteVert.style.display = "";
+  }
+
+  const zoneHaute = document.getElementById("chatConversationTop");
+
+  if (zoneHaute) {
+    zoneHaute.remove();
+  }
+
+  const panel = document.getElementById("priceOfferPanel");
+
+  if (panel) {
+    panel.remove();
+  }
+
+  chargerListeConversations();
+};
+
+  function obtenirEnteteVert() {
+    const modal = document.getElementById("messagesModal");
+    if (!modal) return null;
+
+    const boite = modal.querySelector(":scope > .modal-box");
+    if (!boite) return null;
+
+    return boite.querySelector(":scope > div");
+  }
+
+function preparerZoneConversation() {
+  const chatContainer = document.getElementById("chatContainer");
+  const chatBox = document.getElementById("chatBox");
+  if (!chatContainer || !chatBox) return;
+  chatContainer.style.display = "flex";
+  chatContainer.style.flexDirection = "column";
+  chatContainer.style.flex = "1 1 auto";
+  chatContainer.style.height = "100%";
+  chatContainer.style.minHeight = "0";
+  chatContainer.style.overflow = "hidden";
+  const barre = chatContainer.querySelector(".chat-input");
+  /*
+   * Repérer d'abord la véritable barre supérieure.
+   * Ne jamais prendre la zone de défilement pour l'en-tête.
+   */
+  const entete =
+    chatContainer.querySelector(":scope > #mgChat2026Actions") ||
+    chatContainer.querySelector(
+      ":scope > div:not(#chatConversationScroll)"
+    );
+  if (!entete) return;
+  let zoneDefilement = document.getElementById(
+    "chatConversationScroll"
+  );
+  if (!zoneDefilement) {
+    zoneDefilement = document.createElement("div");
+    zoneDefilement.id = "chatConversationScroll";
+  }
+  /*
+   * Configurer la zone qui contient uniquement les messages.
+   */
+  zoneDefilement.style.cssText = [
+    "display:flex",
+    "flex-direction:column",
+    "flex:1 1 0%",
+    "width:100%",
+    "height:0",
+    "min-height:0",
+    "overflow-y:auto",
+    "overflow-x:hidden",
+    "-webkit-overflow-scrolling:touch",
+    "overscroll-behavior-y:contain",
+    "touch-action:pan-y",
+    "box-sizing:border-box"
+  ].join(";");
+  /*
+   * IMPORTANT :
+   * Repositionner la zone même si elle existe déjà.
+   * La barre supérieure reste au-dessus des messages.
+   */
+  if (
+    zoneDefilement.parentElement !== chatContainer ||
+    zoneDefilement.previousElementSibling !== entete
+  ) {
+    chatContainer.insertBefore(
+      zoneDefilement,
+      entete.nextSibling
+    );
+  }
+  /*
+   * Le contenu des messages défile avec son parent.
+   */
+  if (chatBox.parentElement !== zoneDefilement) {
+    zoneDefilement.appendChild(chatBox);
+  }
+  chatBox.style.display = "flex";
+  chatBox.style.flexDirection = "column";
+  chatBox.style.flex = "0 0 auto";
+  chatBox.style.width = "100%";
+  chatBox.style.height = "auto";
+  chatBox.style.minHeight = "0";
+  chatBox.style.margin = "0";
+  chatBox.style.overflow = "visible";
+  chatBox.style.overflowY = "visible";
+  chatBox.style.overflowX = "hidden";
+  chatBox.style.boxSizing = "border-box";
+  /*
+   * La barre de saisie reste en bas,
+   * hors de la zone de défilement.
+   */
+  if (barre && barre.parentElement !== chatContainer) {
+    chatContainer.appendChild(barre);
+  }
+  if (barre) {
+    barre.style.flex = "0 0 auto";
+    barre.style.width = "100%";
+    barre.style.position = "relative";
+    barre.style.zIndex = "5";
+    barre.style.boxSizing = "border-box";
+  }
+  /*
+   * Le chargeur optimisé gère seul le suivi du bas
+   * et préserve la position de lecture. Aucun second
+   * observateur ne doit déplacer la conversation.
+   */
+}
+  
+   if (typeof ancienAfficherChat === "function") {
+    window.afficherChat = async function () {
+      const enteteVert = obtenirEnteteVert();
+
+      if (enteteVert) {
+        enteteVert.style.display = "none";
+      }
+
+      /*
+       * OUVRIR LA CONVERSATION IMMÉDIATEMENT
+       */
+      const ouverture = ancienAfficherChat();
+
+      /*
+       * ORGANISER LA SAISIE SANS ATTENDRE SUPABASE
+       */
+      if (
+        typeof conversationActuelle !== "undefined" &&
+        conversationActuelle
+      ) {
+        preparerZoneConversation();
+      }
+
+      /*
+       * ATTENDRE LA FIN DU CHARGEMENT DU PROFIL
+       */
+      await ouverture;
+
+      if (
+        typeof conversationActuelle === "undefined" ||
+        !conversationActuelle
+      ) {
+        return;
+      }
+
+      /*
+       * STABILISER LA MISE EN PAGE APRÈS LE CHARGEMENT
+       */
+      preparerZoneConversation();
+
+      const input = document.getElementById("messageInput");
+
+      if (input) {
+        input.blur();
+      }
+
+      const zoneDefilement =
+        document.getElementById("chatConversationScroll");
+
+      const chatBox = document.getElementById("chatBox");
+
+      if (zoneDefilement) {
+        zoneDefilement.scrollTop =
+          zoneDefilement.scrollHeight;
+      } else if (chatBox) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    };
+  }
+
+  if (typeof ancienRetourConversations === "function") {
+    window.retourConversations = function () {
+      if (typeof window.intervalMessages !== "undefined" &&
+          window.intervalMessages) {
+        clearInterval(window.intervalMessages);
+        window.intervalMessages = null;
+      }
+
+      ancienRetourConversations();
+
+      const enteteVert = obtenirEnteteVert();
+
+      if (enteteVert) {
+        enteteVert.style.display = "";
+      }
+
+      const zoneHaute = document.getElementById("chatConversationTop");
+      const chatContainer = document.getElementById("chatContainer");
+
+      if (zoneHaute && chatContainer) {
+        const entete = zoneHaute.querySelector(":scope > div");
+
+        if (entete) {
+          chatContainer.insertBefore(entete, chatContainer.firstChild);
+        }
+
+        zoneHaute.remove();
+      }
+
+      const panel = document.getElementById("priceOfferPanel");
+
+      if (panel) {
+        panel.remove();
+      }
+    };
+  }
+
+})();
+  
 </script>
 
 <!-- =====================================================
