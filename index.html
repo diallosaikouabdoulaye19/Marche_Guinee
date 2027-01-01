@@ -28940,18 +28940,28 @@ try {
   if (window.mgProtectionStatutInstallee) return;
   window.mgProtectionStatutInstallee = true;
 
-  var intervalleControle = window.setInterval(function () {
-    if (typeof window.mgAuthVerifierSession === "function") {
-      window.mgAuthVerifierSession();
-    }
-  }, 30000);
+  var intervalleControle = null;
 
-  window.addEventListener("pagehide", function () {
-    if (intervalleControle) {
-      window.clearInterval(intervalleControle);
-      intervalleControle = null;
-    }
-  });
+  function lancerSurveillance() {
+    if (intervalleControle !== null) return;
+    intervalleControle = window.setInterval(function () {
+      if (typeof window.mgAuthVerifierSession === "function") {
+        window.mgAuthVerifierSession();
+      }
+    }, 30000);
+  }
+
+  function arreterSurveillance() {
+    if (intervalleControle === null) return;
+    window.clearInterval(intervalleControle);
+    intervalleControle = null;
+  }
+
+  lancerSurveillance();
+
+  window.addEventListener("pagehide", arreterSurveillance);
+  /* Reprendre le contrôle périodique après un retour depuis le BFCache. */
+  window.addEventListener("pageshow", lancerSurveillance);
 
   console.log("Marché Guinée : surveillance du statut déléguée au gestionnaire central.");
 })();
