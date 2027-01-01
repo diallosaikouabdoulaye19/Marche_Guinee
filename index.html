@@ -14007,11 +14007,12 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
           if (msg) {
             msg.innerHTML = '<div class="error">La session n’a pas pu être vérifiée. Vérifie ta connexion puis réessaie.</div>';
           }
-        } else {
-          fermerModal(ACCOUNT_ID);
+          return false;
         }
+        fermerModal(ACCOUNT_ID);
+        return true;
       }
-      return result;
+      return false;
     };
   }
 
