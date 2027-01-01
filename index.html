@@ -13752,6 +13752,8 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   var ACCOUNT_ID = "accountModal";
   var SESSION_KEY = "marche_guinee_session";
   var verificationEnCours = null;
+  /* Invalide toute validation asynchrone démarrée avant une déconnexion. */
+  var generationSession = 0;
   var utilisateurValide = false;
   var observer = null;
   var resoudreAuthReady;
@@ -14129,28 +14131,37 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
   async function verifierEtAppliquer(sessionCandidate) {
     if (verificationEnCours) return verificationEnCours;
+    var generationCapturee = generationSession;
     /* Une vérification en arrière-plan ne doit pas reverrouiller
        une interface dont la session a déjà été validée. */
     if (!utilisateurValide) verrouiller();
-    verificationEnCours = (async function () {
+
+    var promesseVerification = (async function () {
       var user = sessionCandidate || utilisateurActuel() || lireSession();
       if (!user || !user.id) {
+        if (generationCapturee !== generationSession) return false;
         definirUtilisateur(null);
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         return false;
       }
       try {
         var valide = await validerSession(user);
+        /* Une déconnexion ou une nouvelle session rend ce résultat caduc. */
+        if (generationCapturee !== generationSession) return false;
+        var sessionCourante = lireSession();
+        if (!sessionCourante ||
+            String(sessionCourante.id) !== String(user.id)) return false;
         if (!valide) {
           definirUtilisateur(null);
           try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
           return false;
         }
-        definirUtilisateur(user);
-        sauvegarderSession(user);
+        definirUtilisateur(sessionCourante);
+        sauvegarderSession(sessionCourante);
         deverrouiller();
         return true;
       } catch (error) {
+        if (generationCapturee !== generationSession) return false;
         if (error && error.message === "BLOCKED_ACCOUNT") {
           console.warn("[Marché Guinée] Accès refusé : compte bloqué par l'administrateur.");
           /* Le compte bloqué reste verrouillé; tenter aussi de révoquer son jeton. */
@@ -14182,11 +14193,18 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         return false;
       }
     })();
+
+    verificationEnCours = promesseVerification;
     try {
-      return await verificationEnCours;
+      return await promesseVerification;
     } finally {
-      verificationEnCours = null;
-      if (!utilisateurValide) verrouiller();
+      /* Une ancienne promesse ne doit jamais effacer la vérification plus récente. */
+      if (verificationEnCours === promesseVerification) {
+        verificationEnCours = null;
+        if (generationCapturee === generationSession && !utilisateurValide) {
+          verrouiller();
+        }
+      }
     }
   }
 
@@ -14301,6 +14319,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   }
 
   window.mgAuthForcerVerrouillage = function () {
+    /* Invalider immédiatement les validations lancées avant la déconnexion. */
+    generationSession += 1;
+    verificationEnCours = null;
     definirUtilisateur(null);
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     verrouiller();
