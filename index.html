@@ -14047,8 +14047,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         } else {
           fermerModal(ACCOUNT_ID);
         }
+        return ok;
       }
-      return result;
+      return false;
     };
   }
 
@@ -22362,8 +22363,7 @@ window.mgOuvrirParametres = function () {
       return refreshEnCours;
     }
     if (window.__mgSessionRefreshPromise) {
-      await window.__mgSessionRefreshPromise;
-      return true;
+      return (await window.__mgSessionRefreshPromise) === true;
     }
     refreshEnCours = (async function () {
       var configuration = obtenirConfiguration();
@@ -29147,7 +29147,7 @@ try {
     var utilisateur = obtenirUtilisateur();
 
     if (!utilisateur || !utilisateur.id) {
-      return true;
+      return false;
     }
 
     definirUtilisateur(utilisateur);
@@ -29178,7 +29178,7 @@ try {
         erreur
       );
 
-      return true;
+      return false;
 
     } finally {
       verificationEnCours = false;
