@@ -14003,7 +14003,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
     var refreshPromise = executerAvecVerrouInterOnglets("mg-auth-refresh-" + String(user.id), async function () {
       // Un autre onglet a peut-être déjà renouvelé la session pendant notre attente.
-      var sessionAvantRefresh = utilisateurActuel() || lireSession();
+      var sessionAvantRefresh = lireSession() || utilisateurActuel();
       if (!sessionAvantRefresh || String(sessionAvantRefresh.id) !== String(user.id)) {
         var sessionChanged = new Error("La session a changé avant le renouvellement.");
         sessionChanged.code = "MG_SESSION_CHANGED";
