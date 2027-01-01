@@ -1015,8 +1015,10 @@ footer{
   }
 </style>
 <style id="mg-auth-first-paint-lock">
+/* Ne pas montrer l'écran public pendant la restauration d'une session existante. */
 html[data-mg-auth-locked="true"] body > :not(#mgWelcomePage):not(#accountModal):not(script):not(style){visibility:hidden!important;pointer-events:none!important;}
-html[data-mg-auth-locked="true"] #mgWelcomePage{display:flex!important;visibility:visible!important;pointer-events:auto!important;z-index:2147483000!important;}
+html[data-mg-auth-locked="true"] #mgWelcomePage{display:none!important;visibility:hidden!important;pointer-events:none!important;z-index:2147483000!important;}
+html[data-mg-auth-locked="true"].mg-auth-show-welcome #mgWelcomePage{display:flex!important;visibility:visible!important;pointer-events:auto!important;}
 html[data-mg-auth-locked="true"].mg-auth-form-open #mgWelcomePage{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 html[data-mg-auth-locked="true"] #accountModal #accountConnected{display:none!important;pointer-events:none!important;}
 html[data-mg-auth-locked="true"] #accountModal #accountForms{visibility:visible!important;pointer-events:auto!important;}
@@ -13862,9 +13864,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     marquerInert(connected);
 
     var welcome = element(WELCOME_ID);
-    if (welcome && welcome.style.display !== "flex") {
-      welcome.style.display = "flex";
-    }
+    var root = document.documentElement;
+    var sessionPresente = !!(lireSession() || utilisateurActuel());
+    if (root) root.classList.toggle("mg-auth-show-welcome", !sessionPresente);
+    if (welcome) welcome.style.display = sessionPresente ? "none" : "flex";
     document.body.setAttribute("data-mg-auth-locked", "true");
     document.documentElement.setAttribute("data-mg-auth-locked", "true");
   }
@@ -13877,6 +13880,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     document.documentElement.removeAttribute("data-mg-auth-locked");
     try { window.dispatchEvent(new CustomEvent("mg-auth-unlocked")); } catch (e) {}
     var welcome = element(WELCOME_ID);
+    document.documentElement.classList.remove("mg-auth-show-welcome");
     if (welcome) welcome.style.display = "none";
     if (typeof window.mgActualiserVerrouillageDefilement === "function") {
       window.mgActualiserVerrouillageDefilement();
