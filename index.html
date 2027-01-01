@@ -4447,22 +4447,48 @@ async function connecterCompte(){
 
 }
 
-function deconnecter(){
+async function deconnecter(){
 
+  /* Capturer le jeton avant d'effacer la session locale. */
+  const sessionAvantDeconnexion = utilisateurConnecte || null;
+  const jetonAvantDeconnexion = sessionAvantDeconnexion &&
+    (sessionAvantDeconnexion.accessToken || sessionAvantDeconnexion.access_token);
+
+  /* Déconnecter immédiatement l'interface, même hors connexion. */
   utilisateurConnecte = null;
+  try {
+    localStorage.removeItem("marche_guinee_session");
+  } catch (e) {}
 
-  localStorage.removeItem(
-    "marche_guinee_session"
-  );
+  if (typeof window.mgAuthForcerVerrouillage === "function") {
+    window.mgAuthForcerVerrouillage();
+  }
 
-  fermerModal(
-    "accountModal"
-  );
+  fermerModal("accountModal");
 
-  alert(
-    "Tu es déconnecté."
-  );
+  /* Révoquer aussi la session côté Supabase, sans bloquer la déconnexion locale. */
+  if (jetonAvantDeconnexion) {
+    try {
+      const response = await fetch(
+        SUPABASE_URL + "/auth/v1/logout",
+        {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + jetonAvantDeconnexion
+          },
+          cache: "no-store"
+        }
+      );
+      if (!response.ok) {
+        console.warn("[Marché Guinée] Déconnexion locale effectuée, mais révocation distante non confirmée (HTTP " + response.status + ").");
+      }
+    } catch (erreur) {
+      console.warn("[Marché Guinée] Déconnexion locale effectuée; révocation distante impossible hors connexion.", erreur);
+    }
+  }
 
+  alert("Tu es déconnecté.");
 }
 
 
@@ -13770,6 +13796,29 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     }
   }
 
+  /* Révocation distante best-effort : le verrouillage local reste immédiat. */
+  function revoquerSessionDistante(user) {
+    var token = user && (user.accessToken || user.access_token);
+    if (!token) return;
+    fetch(
+      obtenirConfiguration().url + "/auth/v1/logout",
+      {
+        method: "POST",
+        headers: {
+          apikey: obtenirConfiguration().key,
+          Authorization: "Bearer " + token
+        },
+        cache: "no-store"
+      }
+    ).then(function (response) {
+      if (!response.ok) {
+        console.warn("[Marché Guinée] Révocation distante non confirmée (HTTP " + response.status + ").");
+      }
+    }).catch(function (error) {
+      console.warn("[Marché Guinée] Révocation distante impossible.", error);
+    });
+  }
+
   function marquerInert(el) {
     if (!el || el.hasAttribute("data-mg-auth-inert")) return;
     if (el.inert) return;
@@ -14104,6 +14153,8 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       } catch (error) {
         if (error && error.message === "BLOCKED_ACCOUNT") {
           console.warn("[Marché Guinée] Accès refusé : compte bloqué par l'administrateur.");
+          /* Le compte bloqué reste verrouillé; tenter aussi de révoquer son jeton. */
+          revoquerSessionDistante(user);
           definirUtilisateur(null);
           try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
           var welcomeMessage = element("mgWelcomeMessage");
