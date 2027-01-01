@@ -11885,11 +11885,16 @@ setTimeout(
 
 document.addEventListener(
   "DOMContentLoaded",
-  function(){
+  async function(){
 
     restaurerSession();
 
-    chargerAnnonces();
+    if (window.mgAuthReady) {
+      await window.mgAuthReady;
+    }
+
+    // Ne lancer les requêtes métier qu'après la validation de session.
+    await chargerAnnonces();
 
     if(utilisateurConnecte){
 
@@ -13022,10 +13027,11 @@ window.restaurerSession =
 
     }
 
-    setTimeout(
-      initialiserNotifications,
-      500
-    );
+    if (window.mgAuthReady) {
+      await window.mgAuthReady;
+    }
+
+    initialiserNotifications();
 
   };
 
@@ -13034,10 +13040,9 @@ window.restaurerSession =
    Si la session existe déjà
 --------------------------------------------------------- */
 
-setTimeout(
-  initialiserNotifications,
-  1000
-);
+setTimeout(function () {
+  Promise.resolve(window.mgAuthReady).then(initialiserNotifications);
+}, 1000);
 
 </script>
 
@@ -13700,6 +13705,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   var verificationEnCours = null;
   var utilisateurValide = false;
   var observer = null;
+  var resoudreAuthReady;
+  window.mgAuthReady = new Promise(function (resolve) {
+    resoudreAuthReady = resolve;
+  });
 
   function element(id) {
     return document.getElementById(id);
@@ -14171,7 +14180,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     observerVerrouillage();
     verrouiller();
     installerRenouvellementCentral();
-    verifierEtAppliquer(lireSession());
+    verifierEtAppliquer(lireSession()).then(
+      function (valide) { resoudreAuthReady(!!valide); },
+      function () { resoudreAuthReady(false); }
+    );
   }
 
   if (document.readyState === "loading") {
