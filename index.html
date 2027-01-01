@@ -4289,7 +4289,7 @@ async function connecterCompte(){
       'Entre ton numéro et ton mot de passe.' +
       '</div>';
 
-    return;
+    return false;
 
   }
 
@@ -4422,6 +4422,10 @@ async function connecterCompte(){
 
         ouvrirCompte();
 
+    // Signaler explicitement au gestionnaire d'authentification que
+    // cette tentative a réellement obtenu un jeton Supabase.
+    return true;
+
     // La fermeture sera effectuée après validation de la session Supabase.
  
   }catch(error){
@@ -4434,6 +4438,7 @@ async function connecterCompte(){
         error.message
       ) +
       '</div>';
+    return false;
   }
 
 }
@@ -13838,7 +13843,25 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     var refreshToken = user.refreshToken || user.refresh_token;
     if (!refreshToken) return false;
 
-    var response = await fetch(configuration.url + "/auth/v1/token?grant_type=refresh_token", {
+    // Tous les chemins de renouvellement partagent une seule promesse.
+    // Supabase fait tourner les refresh tokens : deux POST concurrents
+    // avec le même token peuvent invalider l'une des sessions.
+    if (window.__mgSessionRefreshPromise) {
+      try {
+        await window.__mgSessionRefreshPromise;
+      } catch (e) {
+        return false;
+      }
+      var sessionActualisee = lireSession() || utilisateurActuel() || user;
+      if (!sessionActualisee || String(sessionActualisee.id) !== String(user.id)) return false;
+      user = sessionActualisee;
+      refreshToken = user.refreshToken || user.refresh_token;
+      if (!refreshToken) return false;
+      return await verifierAccessToken(user, configuration);
+    }
+
+    var refreshPromise = (async function () {
+      var response = await fetch(configuration.url + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       headers: {
         apikey: configuration.key,
@@ -13861,6 +13884,15 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     definirUtilisateur(user);
     sauvegarderSession(user);
     return await verifierAccessToken(user, configuration);
+    })();
+    window.__mgSessionRefreshPromise = refreshPromise;
+    try {
+      return await refreshPromise;
+    } finally {
+      if (window.__mgSessionRefreshPromise === refreshPromise) {
+        window.__mgSessionRefreshPromise = null;
+      }
+    }
   }
 
   async function validerSession(user) {
@@ -13939,7 +13971,12 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         // Une panne réseau ne signifie pas que la session est invalide.
         // On conserve la session locale pour permettre une nouvelle vérification.
         console.warn("[Marché Guinée] Validation de session impossible; accès maintenu verrouillé.", error);
-        definirUtilisateur(null);
+        // Conserver l'identité et les jetons locaux : une panne réseau
+        // ne prouve pas que la session a été révoquée.
+        var sessionConservee = lireSession() || user;
+        if (sessionConservee && sessionConservee.id) {
+          definirUtilisateur(sessionConservee);
+        }
         return false;
       }
     })();
@@ -13986,6 +14023,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
       var result = await ancienneConnexion.apply(this, arguments);
+      // Une tentative échouée ou incomplète ne doit jamais réutiliser
+      // une ancienne session locale pour déverrouiller l'application.
+      if (result !== true) return result;
       var user = utilisateurActuel() || lireSession();
       if (user && user.id) {
         var ok = await verifierEtAppliquer(user);
@@ -14007,8 +14047,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
         } else {
           fermerModal(ACCOUNT_ID);
         }
+        return ok;
       }
-      return result;
+      return false;
     };
   }
 
@@ -22316,9 +22357,13 @@ window.mgOuvrirParametres = function () {
     ) {
       return true;
     }
-    // Éviter plusieurs renouvellements simultanés.
+    // Éviter plusieurs renouvellements simultanés, y compris avec
+    // le gestionnaire global de validation de session.
     if (refreshEnCours) {
       return refreshEnCours;
+    }
+    if (window.__mgSessionRefreshPromise) {
+      return (await window.__mgSessionRefreshPromise) === true;
     }
     refreshEnCours = (async function () {
       var configuration = obtenirConfiguration();
@@ -22364,10 +22409,15 @@ window.mgOuvrirParametres = function () {
       );
       return true;
     })();
+    var promessePartagee = refreshEnCours;
+    window.__mgSessionRefreshPromise = promessePartagee;
     try {
-      return await refreshEnCours;
+      return await promessePartagee;
     } finally {
-      refreshEnCours = null;
+      if (refreshEnCours === promessePartagee) refreshEnCours = null;
+      if (window.__mgSessionRefreshPromise === promessePartagee) {
+        window.__mgSessionRefreshPromise = null;
+      }
     }
   }
   function erreurJetonExpire(erreur) {
@@ -29097,7 +29147,7 @@ try {
     var utilisateur = obtenirUtilisateur();
 
     if (!utilisateur || !utilisateur.id) {
-      return true;
+      return false;
     }
 
     definirUtilisateur(utilisateur);
@@ -29128,7 +29178,7 @@ try {
         erreur
       );
 
-      return true;
+      return false;
 
     } finally {
       verificationEnCours = false;
@@ -29140,7 +29190,11 @@ try {
 
   if (typeof ancienneConnexion === "function") {
     window.connecterCompte = async function () {
-      await ancienneConnexion.apply(this, arguments);
+      var resultat = await ancienneConnexion.apply(this, arguments);
+
+      // Ne pas transformer un formulaire vide ou un mot de passe refusé
+      // en succès simplement parce qu'une ancienne session existe encore.
+      if (resultat !== true) return resultat;
 
       var utilisateur = obtenirUtilisateur();
 
@@ -29148,7 +29202,7 @@ try {
         return await controlerSessionActuelle();
       }
 
-      return true;
+      return false;
     };
   }
 
