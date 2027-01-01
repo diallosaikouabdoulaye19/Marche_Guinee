@@ -683,6 +683,13 @@ footer{
     font-size:14px !important;
   }
 }
+
+/* Fond Mon compte : masquer la bannière drapeau héritée, garder le fond clair dégradé. */
+#accountModal:has(#accountForms:not(.hidden)) > .modal-box > div:first-child::before {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
 </style>
   
 
