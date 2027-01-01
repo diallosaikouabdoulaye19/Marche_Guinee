@@ -1024,6 +1024,8 @@ html[data-mg-auth-locked="true"] #accountModal #accountForms{visibility:visible!
 <script id="mg-auth-first-paint-guard">
 (function(){
 "use strict";
+/* Verrouiller avant le premier rendu pendant la validation Supabase. */
+document.documentElement.setAttribute("data-mg-auth-locked","true");
 var allowed="#mgWelcomePage, #accountModal #accountForms, #accountModal .close";
 function permitted(target){return !!(target&&target.closest&&target.closest(allowed));}
 function block(event){if(!document.documentElement.hasAttribute("data-mg-auth-locked")||permitted(event.target))return;event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
@@ -13342,6 +13344,13 @@ async function recupererPrixNegocie(listingId){
    correspondent au même compte avant toute négociation.
 --------------------------------------------------------- */
 async function verifierIdentiteNegociation() {
+  if (typeof window.mgAuthVerifierSession === "function") {
+    const sessionValide = await window.mgAuthVerifierSession();
+    if (!sessionValide) {
+      throw new Error("La session n'est plus valide. Reconnecte-toi.");
+    }
+  }
+
   const session = utilisateurConnecte || window.utilisateurConnecte || null;
   const token = session && session.accessToken;
 
@@ -13925,7 +13934,13 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     var wrapper = async function (url, options) {
       var user = utilisateurActuel() || lireSession();
       if (user && user.id) {
-        await rafraichirJeton(user, false);
+        /* Un refresh ponctuellement indisponible ne doit pas empêcher
+           l'essai du jeton actuel, qui peut encore être valide. */
+        try {
+          await rafraichirJeton(user, false);
+        } catch (refreshError) {
+          console.warn("[Marché Guinée] Renouvellement différé; essai du jeton actuel.", refreshError);
+        }
       }
 
       try {
@@ -13933,7 +13948,8 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
       } catch (erreur) {
         if (!estErreurJetonExpire(erreur)) throw erreur;
         var session = utilisateurActuel() || lireSession();
-        if (!session || !(await rafraichirJeton(session, true))) throw erreur;
+        if (!session) throw erreur;
+        await rafraichirJeton(session, true);
         return await original.call(this, url, options || {});
       }
     };
@@ -13973,7 +13989,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   async function validerSession(user) {
     if (!user || !user.id) return false;
     var configuration = obtenirConfiguration();
-    await rafraichirJeton(user, false);
+
+    /* Vérifier d'abord le jeton actuel : l'expiration locale peut être
+       imprécise et un échec de refresh ne prouve pas qu'il est invalide. */
     var authValide = await verifierAccessToken(user, configuration);
     if (!authValide) {
       authValide = await renouvelerEtVerifier(user, configuration);
@@ -14176,6 +14194,9 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
   };
 
   window.mgAuthEstDebloque = function () { return utilisateurValide; };
+  window.mgAuthVerifierSession = function () {
+    return verifierEtAppliquer(lireSession() || utilisateurActuel());
+  };
   function initialiser() {
     observerVerrouillage();
     verrouiller();
@@ -14708,6 +14729,13 @@ async function recupererPrixNegocie(listingId){
    correspondent au même compte avant toute négociation.
 --------------------------------------------------------- */
 async function verifierIdentiteNegociation() {
+  if (typeof window.mgAuthVerifierSession === "function") {
+    const sessionValide = await window.mgAuthVerifierSession();
+    if (!sessionValide) {
+      throw new Error("La session n'est plus valide. Reconnecte-toi.");
+    }
+  }
+
   const session = utilisateurConnecte || window.utilisateurConnecte || null;
   const token = session && session.accessToken;
 
@@ -17362,13 +17390,8 @@ document.addEventListener("keydown", function(event){
 
       if (!session || !session.id) return;
 
-      /* Conserver la session déjà utilisée par l'application */
-      if (
-        typeof utilisateurConnecte !== "undefined" &&
-        !utilisateurConnecte
-      ) {
-        utilisateurConnecte = session;
-      }
+      /* Ne pas réinjecter une session locale ici :
+         seul le gestionnaire central authentifie un utilisateur. */
 
       /* Afficher immédiatement la photo locale si elle existe */
       const photoLocale =
@@ -28819,245 +28842,28 @@ try {
 <!-- FIN — MODIFICATION DES ANNONCES V1 -->
 
 
-<!-- MARCHÉ GUINÉE — PROTECTION DES COMPTES BLOQUÉS -->
+<!-- MARCHÉ GUINÉE — SURVEILLANCE DES COMPTES BLOQUÉS
+     Validation et fermeture centralisées dans mg-auth-global-lock. -->
 <script id="mg-protection-statut-comptes">
 (function () {
   "use strict";
-
   if (window.mgProtectionStatutInstallee) return;
   window.mgProtectionStatutInstallee = true;
 
-  var verificationEnCours = false;
-  var intervalleControle = null;
-
-  function lireSession() {
-    try {
-      var sauvegarde = localStorage.getItem(
-        "marche_guinee_session"
-      );
-
-      return sauvegarde ? JSON.parse(sauvegarde) : null;
-    } catch (erreur) {
-      return null;
+  var intervalleControle = window.setInterval(function () {
+    if (typeof window.mgAuthVerifierSession === "function") {
+      window.mgAuthVerifierSession();
     }
-  }
-
-  function obtenirUtilisateur() {
-    try {
-      if (
-        typeof utilisateurConnecte !== "undefined" &&
-        utilisateurConnecte &&
-        utilisateurConnecte.id
-      ) {
-        return utilisateurConnecte;
-      }
-    } catch (erreur) {}
-
-    return window.utilisateurConnecte || lireSession();
-  }
-
-  function definirUtilisateur(utilisateur) {
-    try {
-      utilisateurConnecte = utilisateur;
-    } catch (erreur) {}
-
-    window.utilisateurConnecte = utilisateur;
-  }
-
-  function afficherMessageProtection(message) {
-    var box = document.getElementById("accountMessage");
-
-    if (box) {
-      box.innerHTML =
-        '<div class="error" style="padding:13px;border-radius:12px;">' +
-        escapeHTML(message) +
-        '</div>';
-    }
-  }
-
-  async function fermerSessionBloquee() {
-    var session = obtenirUtilisateur();
-
-    var token =
-      session && session.accessToken
-        ? session.accessToken
-        : null;
-
-    try {
-      localStorage.removeItem("marche_guinee_session");
-    } catch (erreur) {}
-
-    definirUtilisateur(null);
-
-    if (typeof window.mgAuthForcerVerrouillage === "function") {
-      window.mgAuthForcerVerrouillage();
-    }
-
-    if (intervalleControle) {
-      clearInterval(intervalleControle);
-      intervalleControle = null;
-    }
-
-    if (token) {
-      try {
-        await fetch(
-          SUPABASE_URL + "/auth/v1/logout",
-          {
-            method: "POST",
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: "Bearer " + token
-            }
-          }
-        );
-      } catch (erreur) {
-        console.warn(
-          "Révocation distante impossible.",
-          erreur
-        );
-      }
-    }
-
-    var accountConnected =
-      document.getElementById("accountConnected");
-
-    if (accountConnected) {
-      accountConnected.classList.add("hidden");
-    }
-
-    var accountForms =
-      document.getElementById("accountForms");
-
-    if (accountForms) {
-      accountForms.classList.remove("hidden");
-    }
-
-    var message =
-      "🔒 Ton compte Marché Guinée a été bloqué par l'administrateur. Tu ne peux plus accéder à ton compte.";
-
-    if (typeof window.afficherBienvenue === "function") {
-      window.afficherBienvenue();
-    }
-
-    afficherMessageProtection(message);
-    alert(message);
-  }
-
-  async function verifierStatutCompte(utilisateur) {
-    if (!utilisateur || !utilisateur.id) {
-      return true;
-    }
-
-    if (typeof window.supabaseFetch !== "function") {
-      throw new Error(
-        "Le service de vérification Supabase est indisponible."
-      );
-    }
-
-    var url =
-      SUPABASE_URL +
-      "/rest/v1/users?id=eq." +
-      encodeURIComponent(utilisateur.id) +
-      "&select=id,status&limit=1";
-
-    /*
-     * Utiliser supabaseFetch :
-     * le mécanisme central de renouvellement du jeton
-     * peut ainsi intervenir avant la requête.
-     */
-    var lignes = await window.supabaseFetch(url, {
-      method: "GET"
-    });
-
-    if (!Array.isArray(lignes) || lignes.length !== 1) {
-      throw new Error(
-        "Impossible de confirmer le statut du compte."
-      );
-    }
-
-    var statut = String(
-      lignes[0].status || ""
-    ).toLowerCase();
-
-    if (statut === "blocked") {
-      return false;
-    }
-
-    if (statut !== "active") {
-      throw new Error(
-        "Le statut du compte n'a pas pu être confirmé."
-      );
-    }
-
-    return true;
-  }
-
-  async function controlerSessionActuelle() {
-    /*
-     * Les appels simultanés attendent le même contrôle.
-     * Ils ne reçoivent plus un faux succès immédiat.
-     */
-    if (verificationEnCours) {
-      return verificationEnCours;
-    }
-
-    var utilisateur = obtenirUtilisateur();
-
-    if (!utilisateur || !utilisateur.id) {
-      return true;
-    }
-
-    definirUtilisateur(utilisateur);
-    verificationEnCours = (async function () {
-      try {
-        var autorise =
-          await verifierStatutCompte(utilisateur);
-
-        if (autorise === false) {
-          await fermerSessionBloquee();
-          return false;
-        }
-
-        return true;
-
-      } catch (erreur) {
-        /*
-         * Une panne réseau ne prouve pas que le compte
-         * est bloqué. La session reste en place et sera
-         * contrôlée à nouveau au prochain passage.
-         */
-        console.warn(
-          "Vérification du statut reportée :",
-          erreur
-        );
-
-        return true;
-      }
-    })();
-
-    try {
-      return await verificationEnCours;
-    } finally {
-      verificationEnCours = null;
-    }
-  }
-
-  /*
-   * La connexion, la restauration et les contrôles au retour
-   * sont désormais pilotés par mg-auth-global-lock.
-   * Ce script conserve uniquement la surveillance périodique
-   * du statut administrateur pendant une session active.
-   */
-
-  /* Vérification périodique conservée. */
-  intervalleControle = setInterval(function () {
-    controlerSessionActuelle();
   }, 30000);
 
-  console.log(
-    "Marché Guinée : protection des comptes installée."
-  );
+  window.addEventListener("pagehide", function () {
+    if (intervalleControle) {
+      window.clearInterval(intervalleControle);
+      intervalleControle = null;
+    }
+  });
 
+  console.log("Marché Guinée : surveillance du statut déléguée au gestionnaire central.");
 })();
 </script>
 <!-- FIN PROTECTION DES COMPTES BLOQUÉS -->
