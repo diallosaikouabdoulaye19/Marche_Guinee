@@ -14050,7 +14050,7 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
 
       /* Ne jamais laisser une réponse tardive ressusciter une session déconnectée
          ou remplacer une autre session (y compris un autre compte). */
-      var sessionCourante = utilisateurActuel() || lireSession();
+      var sessionCourante = lireSession() || utilisateurActuel();
       if (!sessionCourante ||
           String(sessionCourante.id) !== String(user.id) ||
           String(sessionCourante.refreshToken || sessionCourante.refresh_token || "") !== refreshToken) {
@@ -14464,6 +14464,10 @@ window.chargerPropositionsPrix = chargerPropositionsPrix;
     // Un changement de compte doit être validé avant de déverrouiller l'interface.
     if (!memeCompte) {
       verrouiller();
+      verifierEtAppliquer(sessionPartagee);
+    } else if (refreshLocal !== refreshPartage && !utilisateurValide) {
+      // Une rotation faite par un autre onglet invalide l'ancienne vérification :
+      // reprendre immédiatement le contrôle de session avec les nouveaux jetons.
       verifierEtAppliquer(sessionPartagee);
     }
   });
