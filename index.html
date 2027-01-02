@@ -1838,6 +1838,14 @@ document.addEventListener("DOMContentLoaded", function () {
 }
 
 
+/* La navigation à 5 icônes appartient exclusivement à l'accueil.
+   Elle se masque dès qu'une fenêtre/section modale est ouverte. */
+body:has(.modal[style*="display: block"]) .mg2027-footer,
+body:has(.modal[style*="display: flex"]) .mg2027-footer,
+body:has(.modal[style*="display:grid"]) .mg2027-footer,
+body:has(.modal[style*="display: grid"]) .mg2027-footer{
+  display:none!important;
+}
 /* Navigation persistante au bas de l'écran, sur toute la largeur */
 .mg-home { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .mg2027-footer {
