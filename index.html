@@ -12327,6 +12327,31 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
 }
 </style>
 
+<style id="mg-notifications-blue-glass">
+#notificationsModal .modal-box{color:#102a43!important;background-color:#e4f0f8!important}
+#notificationsModal .mg-notif-entete,#notificationsModal #notificationsList{position:relative;z-index:1}
+#notificationsModal .mg-notif-entete{margin:calc(env(safe-area-inset-top,0px) + 12px) 14px 14px;padding:16px 14px 18px;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(24px) saturate(1.35);backdrop-filter:blur(24px) saturate(1.35);border:1px solid rgba(255,255,255,.78);box-shadow:0 18px 40px rgba(70,120,160,.14),inset 0 1px 0 rgba(255,255,255,.88)}
+#notificationsModal .mg-notif-retour{min-height:36px;padding:0 15px;border-radius:13px;border:1px solid rgba(255,255,255,.82);background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.38));color:#126b74;font-size:14.5px;font-weight:700;box-shadow:0 8px 20px rgba(70,120,160,.12)}
+#notificationsModal .mg-notif-titre{display:flex;align-items:center;gap:11px;margin-top:20px;padding-left:2px}
+#notificationsModal .mg-notif-cloche{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.7);border:1px solid #fff;box-shadow:0 8px 18px rgba(70,120,160,.13);font-size:20px}
+#notificationsModal .mg-notif-titre h2{margin:0;color:#0f2b44;font-size:28px;line-height:1.05;letter-spacing:-.025em;font-weight:800}
+#notificationsModal .mg-notif-sous-titre{margin:9px 0 0 2px;color:#4f7b9d;font-size:15px;line-height:1.35}
+#notificationsModal .mg-notif-tout-lire{width:100%;height:44px;margin-top:14px;border-radius:15px;border:1px solid rgba(255,255,255,.85);background:linear-gradient(90deg,rgba(255,255,255,.68),rgba(190,242,230,.62),rgba(255,255,255,.55));color:#0a6b5e;font-size:15.5px;font-weight:800;box-shadow:0 10px 24px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.92)}
+#notificationsModal .notification-item{position:relative;overflow:hidden;padding:14px 16px 13px 42px;border-radius:22px;margin:0 0 10px;background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.38));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);border:1px solid rgba(255,255,255,.78);box-shadow:0 14px 32px rgba(70,120,160,.12),inset 0 1px 0 rgba(255,255,255,.88);color:#1b3852;transition:opacity .25s ease}
+#notificationsModal .notification-item::before,#notificationsModal .notification-item::after{content:"";position:absolute;top:5px;bottom:5px;width:22px;border-radius:18px;border-right:1px solid rgba(255,255,255,.55);pointer-events:none}
+#notificationsModal .notification-item::before{left:0;background:rgba(255,255,255,.2)}
+#notificationsModal .notification-item::after{left:12px;background:rgba(255,255,255,.28)}
+#notificationsModal .notification-item>*{position:relative;z-index:1}
+#notificationsModal .notification-item h3{color:#122f4a;font-size:17.5px;line-height:1.2;font-weight:800}
+#notificationsModal .notification-item p{color:#1b3852;font-size:15px;line-height:1.34}
+#notificationsModal .notification-date{color:#6d90b2;font-size:13px}
+#notificationsModal .notification-item.non-lue{background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(218,239,252,.58));border-color:rgba(115,178,218,.55);opacity:1}
+#notificationsModal .notification-item:not(.non-lue){opacity:.66}
+#notificationsModal #notificationsList{padding:0 14px calc(18px + env(safe-area-inset-bottom))!important;background:transparent}
+#notificationsModal .notifications-vide{color:#4f7b9d}
+@media(max-width:360px){#notificationsModal .mg-notif-titre h2{font-size:26px}#notificationsModal .notification-item{padding-left:38px}#notificationsModal .notification-item h3{font-size:16.5px}#notificationsModal .notification-item p{font-size:14.5px}}
+</style>
+
 <!-- 🔔 MODAL NOTIFICATIONS -->
 <div id="notificationsModal" class="modal">
   <div class="modal-box" style="
@@ -12342,87 +12367,24 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
     box-sizing:border-box;
     overflow-y:auto;
     overflow-x:hidden;
-    background:#f7faf8;
+    background:
+      radial-gradient(430px 310px at 88% 4%,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 68%),
+      radial-gradient(520px 430px at 8% 38%,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 70%),
+      radial-gradient(480px 400px at 92% 92%,rgba(183,218,244,.52) 0%,rgba(183,218,244,0) 72%),
+      linear-gradient(155deg,#f3f9fd 0%,#e4f0f8 36%,#d9eaf6 70%,#ecf5fb 100%);
   ">
-    <!-- EN-TÊTE PLEINE LARGEUR -->
-<div style="
-  width:calc(100% + 30px);
-  margin-left:-15px;
-  margin-right:-15px;
-  position:relative;
-  padding:76px 16px 22px;
-  background:linear-gradient(135deg,#07883f,#12a85a);
-  color:#ffffff;
-  border-radius:20px;
-  overflow:hidden;
-  box-sizing:border-box;
-">
-  <button
-    type="button"
-    onclick="fermerModal('notificationsModal')"
-    style="
-      position:absolute;
-      top:10px;
-      left:16px;
-      min-height:36px;
-      padding:9px 12px;
-      border:1px solid rgba(255,255,255,.45);
-      border-radius:10px;
-      background:#ffffff;
-      color:#08783b;
-      font-size:12px;
-      font-weight:700;
-      line-height:1.3;
-      cursor:pointer;
-      box-sizing:border-box;
-    "
-  >
-    Retour 
-  </button>
-  <h2 style="
-    margin:0;
-    font-size:22px;
-    font-weight:900;
-  ">
-    🔔 Notifications
-  </h2>
-  <p style="
-    margin:7px 0 0;
-    font-size:13px;
-    line-height:1.5;
-    opacity:.95;
-  ">
-    Retrouve ici les notifications de ton compte.
-  </p>
-  <div style="
-    width:100%;
-    margin-top:16px;
-    box-sizing:border-box;
-  ">
-    <button
-      type="button"
-      onclick="marquerToutesNotificationsLues()"
-      style="
-        width:100%;
-        min-height:44px;
-        padding:12px 16px;
-        border:0;
-        border-radius:12px;
-        background:#ffffff;
-        color:#08783b;
-        font-size:14px;
-        font-weight:800;
-        cursor:pointer;
-        box-sizing:border-box;
-      "
-    >
-      Tout lire
-    </button>
-  </div>
-</div>
+    <!-- EN-TÊTE NOTIFICATIONS — VERRE BLEU -->
+    <section class="mg-notif-entete">
+      <button class="mg-notif-retour" type="button" onclick="fermerModal('notificationsModal')">Retour</button>
+      <div class="mg-notif-titre"><span class="mg-notif-cloche" aria-hidden="true">🔔</span><h2>Notifications</h2></div>
+      <p class="mg-notif-sous-titre">Retrouve ici les notifications de ton compte.</p>
+      <button class="mg-notif-tout-lire" type="button" onclick="marquerToutesNotificationsLues()">Tout lire</button>
+    </section>
 
+    <style id="mg-notification-glass-buttons">
+      #notificationsModal .mg-notif-retour,#notificationsModal .mg-notif-tout-lire{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    </style>
 
-<style id="mg-notification-glass-buttons">
   #notificationsModal button[onclick="marquerToutesNotificationsLues()"],
   #notificationsModal button[onclick="fermerModal('notificationsModal')"] {
     background: rgba(64, 224, 208, 0.34) !important;
