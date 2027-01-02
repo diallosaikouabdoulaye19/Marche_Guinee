@@ -12330,7 +12330,7 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
 <style id="mg-notifications-blue-glass">
 #notificationsModal .modal-box{color:#102a43!important;background-color:#e4f0f8!important}
 #notificationsModal .mg-notif-entete,#notificationsModal #notificationsList{position:relative;z-index:1}
-#notificationsModal .mg-notif-entete{margin:calc(env(safe-area-inset-top,0px) + 12px) 14px 14px;padding:16px 14px 18px;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(24px) saturate(1.35);backdrop-filter:blur(24px) saturate(1.35);border:1px solid rgba(255,255,255,.78);box-shadow:0 18px 40px rgba(70,120,160,.14),inset 0 1px 0 rgba(255,255,255,.88)}
+#notificationsModal .mg-notif-entete{width:100%;max-width:100%;box-sizing:border-box;margin:calc(env(safe-area-inset-top,0px) + 12px) 0 14px;padding:16px 14px 18px;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(24px) saturate(1.35);backdrop-filter:blur(24px) saturate(1.35);border:1px solid rgba(255,255,255,.78);box-shadow:0 18px 40px rgba(70,120,160,.14),inset 0 1px 0 rgba(255,255,255,.88)}
 #notificationsModal .mg-notif-retour{min-height:36px;padding:0 15px;border-radius:13px;border:1px solid rgba(255,255,255,.82);background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.38));color:#126b74;font-size:14.5px;font-weight:700;box-shadow:0 8px 20px rgba(70,120,160,.12)}
 #notificationsModal .mg-notif-titre{display:flex;align-items:center;gap:11px;margin-top:20px;padding-left:2px}
 #notificationsModal .mg-notif-cloche{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.7);border:1px solid #fff;box-shadow:0 8px 18px rgba(70,120,160,.13);font-size:20px}
@@ -12383,18 +12383,16 @@ window.ouvrirFicheBoutiqueMG=async function(shopId){
 
     <style id="mg-notification-glass-buttons">
       #notificationsModal .mg-notif-retour,#notificationsModal .mg-notif-tout-lire{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      #notificationsModal button[onclick="marquerToutesNotificationsLues()"],
+      #notificationsModal button[onclick="fermerModal('notificationsModal')"] {
+        background: rgba(64, 224, 208, 0.34) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
+        backdrop-filter: blur(12px) saturate(165%) !important;
+        border: 1px solid rgba(220, 255, 252, 0.78) !important;
+        color: #075e59 !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.52), 0 5px 16px rgba(0,0,0,.12) !important;
+      }
     </style>
-
-  #notificationsModal button[onclick="marquerToutesNotificationsLues()"],
-  #notificationsModal button[onclick="fermerModal('notificationsModal')"] {
-    background: rgba(64, 224, 208, 0.34) !important;
-    -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
-    backdrop-filter: blur(12px) saturate(165%) !important;
-    border: 1px solid rgba(220, 255, 252, 0.78) !important;
-    color: #075e59 !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.52), 0 5px 16px rgba(0,0,0,.12) !important;
-  }
-</style>
 
 <!-- LISTE DES NOTIFICATIONS -->
 <div
