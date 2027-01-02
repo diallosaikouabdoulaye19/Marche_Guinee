@@ -19582,6 +19582,100 @@ function afficherRetour() {
         padding-right: 18px;
       }
     }
+
+    /* Détail annonce : design pleine largeur inspiré de la maquette mgd. */
+    #detailModal .mg-detail-page{
+      background:
+        radial-gradient(430px 310px at 88% 4%,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 68%),
+        radial-gradient(520px 430px at 8% 38%,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 70%),
+        radial-gradient(480px 400px at 92% 92%,rgba(183,218,244,.52) 0%,rgba(183,218,244,0) 72%),
+        linear-gradient(155deg,#f3f9fd 0%,#e4f0f8 36%,#d9eaf6 70%,#ecf5fb 100%);
+      color:#102a43;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    }
+    #detailModal .mg-detail-header{padding-left:34px;padding-right:34px;border-bottom:0;background:transparent;color:#122f4a;}
+    #detailModal .mg-detail-back{
+      border:1px solid rgba(255,255,255,.84);border-radius:50%;
+      background:linear-gradient(135deg,rgba(255,255,255,.74),rgba(255,255,255,.36));
+      -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+      box-shadow:0 10px 24px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.94);color:#123a5c;
+    }
+    #detailModal .mg-detail-header-title{color:#122f4a;}
+    #detailModal .mg-detail-scroll{padding:0 0 24px!important;background:transparent;}
+    #detailModal .mg-seller-card{
+      width:100%;margin:0 0 8px;padding:9px 8px 9px 34px;border-radius:16px;
+      border:1px solid rgba(255,255,255,.82);
+      background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.34));
+      -webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);
+      box-shadow:0 14px 32px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.92);
+    }
+    #detailModal .mg-seller-avatar{width:52px;height:52px;flex-basis:52px;border:2px solid rgba(255,255,255,.9);background:rgba(255,255,255,.6);}
+    #detailModal .mg-seller-name{color:#122f4a;font-size:18px;font-weight:900;}
+    #detailModal .mg-seller-label{color:#5b7f9e;font-size:13.5px;}
+    #detailModal .mg-seller-arrow{color:#1c7ed6;}
+    #detailModal .mg-detail-image{
+      display:block;width:100%;height:auto;min-height:0;aspect-ratio:4/3;margin:0 0 8px;
+      border-radius:0;background:rgba(255,255,255,.55);overflow:hidden;
+    }
+    #detailModal .mg-detail-image img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;}
+    #detailModal .mg-detail-product-title,
+    #detailModal .mg-detail-product-price,
+    #detailModal .mg-detail-badges{margin-left:34px;margin-right:34px;}
+    #detailModal .mg-detail-product-title{margin-top:2px;margin-bottom:3px;color:#122f4a;font-size:26px;line-height:1.2;}
+    #detailModal .mg-detail-product-price{margin-top:3px;margin-bottom:10px;color:#079455;font-size:28px;line-height:1.2;}
+    #detailModal .mg-detail-badges{gap:8px;margin-bottom:10px;}
+    #detailModal .mg-detail-badge{
+      padding:7px 12px;border:1px solid rgba(255,255,255,.84);border-radius:999px;
+      background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.38));
+      -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+      box-shadow:0 8px 20px rgba(70,120,160,.1),inset 0 1px 0 rgba(255,255,255,.92);
+      color:#07804f;font-size:14px;font-weight:800;
+    }
+    #detailModal .mg-detail-description{
+      width:100%;margin:4px 0 10px;padding:14px 12px 18px;
+      border:1px solid rgba(255,255,255,.82);border-radius:16px;
+      background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.34));
+      -webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);
+      box-shadow:0 14px 32px rgba(70,120,160,.12),inset 0 1px 0 rgba(255,255,255,.92);
+    }
+    #detailModal .mg-detail-description-title{color:#122f4a;font-size:20px;}
+    #detailModal .mg-detail-description-text{color:#334e68;font-size:16px;line-height:1.4;}
+    #detailModal .mg-detail-extra{margin:0 34px 8px;color:#5b7f9e;}
+    #detailModal .mg-detail-actions{
+      width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));
+      border-top:1px solid rgba(255,255,255,.82);
+      background:linear-gradient(135deg,rgba(255,255,255,.76),rgba(255,255,255,.48));
+      -webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);
+      box-shadow:0 -8px 24px rgba(70,120,160,.1);
+    }
+    #detailModal .mg-detail-action{
+      width:100%;min-width:0;min-height:50px;padding:6px 2px;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:2px;border-radius:14px;font-size:13px;line-height:1.15;font-weight:900;
+    }
+    #detailModal .mg-detail-contact,#detailModal .mg-detail-share{
+      color:#07804f;border:1px solid rgba(255,255,255,.86);
+      background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.42));
+    }
+    #detailModal .mg-detail-buy{
+      color:#fff;border:1px solid rgba(255,255,255,.72);
+      background:linear-gradient(135deg,rgba(35,205,120,.96),rgba(0,165,85,.92));
+      box-shadow:0 12px 26px rgba(0,170,90,.24),inset 0 1px 0 rgba(255,255,255,.65);
+    }
+    #detailModal .mg-detail-favorite{
+      color:#e0244a;border:1px solid rgba(255,170,190,.9);
+      background:linear-gradient(135deg,rgba(255,190,205,.88),rgba(255,255,255,.42));
+    }
+    @media(max-width:360px){
+      #detailModal .mg-detail-header{padding-left:20px;padding-right:20px;}
+      #detailModal .mg-seller-card{padding-left:20px;gap:9px;}
+      #detailModal .mg-seller-avatar{width:46px;height:46px;flex-basis:46px;}
+      #detailModal .mg-detail-product-title,#detailModal .mg-detail-product-price,#detailModal .mg-detail-badges{margin-left:20px;margin-right:20px;}
+      #detailModal .mg-detail-product-price{font-size:25px;}
+      #detailModal .mg-detail-extra{margin-left:20px;margin-right:20px;}
+      #detailModal .mg-detail-actions{gap:4px;}
+      #detailModal .mg-detail-action{font-size:11.5px;padding-left:1px;padding-right:1px;}
+    }
+
   `;
 
   document.head.appendChild(style);
