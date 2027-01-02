@@ -703,7 +703,6 @@ footer{
   #mgPrivateShopModal .modal-box > header,
   #adminDashboardModal header,
   #mesVentesModal > section > header,
-  #problemeModal > section > header,
   div[style*="background:linear-gradient(135deg,#07883f,#12a85a)"]:has(> h1, > h2),
   div[style*="background:linear-gradient(135deg,#087f3f,#10a653)"]:has(> h1, > h2),
   div[style*="background:linear-gradient(135deg, #087f3f, #10a653)"]:has(> h1, > h2),
@@ -725,7 +724,6 @@ footer{
   #mgPrivateShopModal .modal-box > header::before,
   #adminDashboardModal header::before,
   #mesVentesModal > section > header::before,
-  #problemeModal > section > header::before,
   div[style*="background:linear-gradient(135deg,#07883f,#12a85a)"]:has(> h1, > h2)::before,
   div[style*="background:linear-gradient(135deg,#087f3f,#10a653)"]:has(> h1, > h2)::before,
   div[style*="background:linear-gradient(135deg, #087f3f, #10a653)"]:has(> h1, > h2)::before,
@@ -3520,13 +3518,6 @@ function mgToggleSearch() {
   box-shadow:0 16px 34px rgba(220,40,50,.26),inset 0 1px 0 rgba(255,255,255,.65)!important;
   color:#fff!important;font-size:17px!important;font-weight:900!important;
 }
-#problemeModal>section>main>button[onclick="fermerProblemeModal(); ouvrirCompte();"]{
-  width:100%;min-height:46px!important;margin-top:10px!important;margin-bottom:20px!important;
-  border:1px solid rgba(255,255,255,.84)!important;border-radius:13px!important;
-  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.42))!important;
-  color:#d92d20!important;font-size:14px!important;font-weight:900!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
-}
 @media(max-width:360px){
   #problemeModal>section>header>h2{font-size:27px!important;}
   #problemeModal>section>header>p{font-size:15px!important;}
@@ -3770,26 +3761,7 @@ function mgToggleSearch() {
         ⚠️ Envoyer le signalement
       </button>
 
-      <button
-        type="button"
-        onclick="fermerProblemeModal(); ouvrirCompte();"
-        style="
-          width:100%;
-          min-height:46px;
-          margin-top:10px;
-          margin-bottom:20px;
-          padding:12px;
-          border:0;
-          border-radius:14px;
-          background:#e9efeb;
-          color:#315a43;
-          font-size:14px;
-          font-weight:800;
-          cursor:pointer;
-          box-sizing:border-box;
-        ">
-        Retour à Mon compte
-      </button>
+      
 
     </main>
 
