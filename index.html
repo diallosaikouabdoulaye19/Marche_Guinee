@@ -1846,6 +1846,16 @@ body:has(.modal[style*="display:grid"]) .mg2027-footer,
 body:has(.modal[style*="display: grid"]) .mg2027-footer{
   display:none!important;
 }
+/* Les icônes de navigation sont réservées à l'accueil.
+   Dès qu'une fenêtre modale est affichée, elles disparaissent. */
+body:has(.modal[style*="display: block"]) .mg2027-footer,
+body:has(.modal[style*="display: flex"]) .mg2027-footer,
+body:has(.modal[style*="display: grid"]) .mg2027-footer,
+body:has(.modal[style*="display:flex"]) .mg2027-footer,
+body:has(.modal[style*="display:grid"]) .mg2027-footer {
+  display:none !important;
+}
+
 /* Navigation persistante au bas de l'écran, sur toute la largeur */
 .mg-home { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .mg2027-footer {
