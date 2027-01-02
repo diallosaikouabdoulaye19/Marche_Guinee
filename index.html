@@ -30593,3 +30593,50 @@ document.addEventListener("DOMContentLoaded",function(){
 </html>
 
 
+
+<style id="mg-chat-sent-bubbles-refinement">
+/* Bulles envoyées : verre bleu clair, format compact.
+   Ciblage des classes réellement générées par la messagerie. */
+#messagesModal #chatBox .message-row.mine {
+  width:100% !important;
+  justify-content:flex-end !important;
+  align-self:stretch !important;
+  margin:9px 0 !important;
+  text-align:right !important;
+}
+#messagesModal #chatBox .message-row.mine .message {
+  box-sizing:border-box !important;
+  display:inline-flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:center !important;
+  width:fit-content !important;
+  max-width:78% !important;
+  min-width:52px !important;
+  min-height:40px !important;
+  padding:10px 16px !important;
+  border-radius:14px !important;
+  border-bottom-right-radius:7px !important;
+  font-size:17px !important;
+  line-height:1.35 !important;
+  color:#0d5f86 !important;
+  text-align:left !important;
+  word-break:break-word !important;
+  background:linear-gradient(135deg,rgba(190,226,250,.72),rgba(255,255,255,.38)) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35) !important;
+  backdrop-filter:blur(20px) saturate(1.35) !important;
+  border:1px solid rgba(255,255,255,.78) !important;
+  box-shadow:0 10px 24px rgba(70,120,160,.12),inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+#messagesModal #chatBox .message-row.mine .message-time,
+#messagesModal #chatBox .message-row.mine .mg-chat-optimized-status {
+  display:block !important;
+  width:100% !important;
+  margin-top:6px !important;
+  font-size:12.5px !important;
+  line-height:1.25 !important;
+  color:#5b7f9e !important;
+  text-align:right !important;
+  opacity:1 !important;
+}
+</style>
