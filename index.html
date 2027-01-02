@@ -30923,3 +30923,50 @@ document.addEventListener("DOMContentLoaded",function(){
   }
 }
 </style>
+
+
+
+<style id="mg-private-shop-header-and-fixed-management-fix">
+/* Retirer explicitement le pseudo-élément global qui réinjecte mg-home-banner.svg. */
+#mgPrivateShopModal>.modal-box>header,
+#mgPrivateShopModal>.modal-box>header::before,
+#mgPrivateShopModal>.modal-box>header::after{
+  background:transparent!important;
+  background-image:none!important;
+  content:none!important;
+  display:none!important;
+}
+#mgPrivateShopModal>.modal-box>header{
+  display:block!important;
+  position:relative!important;
+  isolation:auto!important;
+  overflow:visible!important;
+  color:#123a5c!important;
+}
+/* Réserver la place en bas du contenu pendant que le panneau reste fixé à l'écran. */
+#mgPrivateShopModal>.modal-box{
+  padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;
+}
+#mgPrivateShopModal #mgPrivateShopManagementPanel{
+  position:fixed!important;
+  left:14px!important;
+  right:14px!important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  z-index:14010!important;
+  box-sizing:border-box!important;
+}
+/* Garder les commandes accessibles même lorsque le contenu de la boutique défile. */
+@media(max-width:360px){
+  #mgPrivateShopModal>.modal-box{
+    padding-bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;
+  }
+  #mgPrivateShopModal #mgPrivateShopManagementPanel{
+    left:8px!important;
+    right:8px!important;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+</style>
