@@ -1719,22 +1719,31 @@ document.addEventListener("DOMContentLoaded", function () {
 }
 
 
-/* Navigation flottante Marché Guinée 2027 */
-.mg-home { padding-bottom: 118px; }
+/* Navigation fixe dans le flux, tout en bas de l'accueil */
+.mg-home { padding-bottom: 0; }
+.mg2027-footer {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: transparent;
+}
 .mg2027-barre, .mg2027-barre * { box-sizing: border-box; }
 .mg2027-barre {
-  position: fixed; left: 14px; right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  max-width: 452px; height: 84px; margin: 0 auto;
+  position: relative;
+  left: auto; right: auto; bottom: auto;
+  width: 100%; max-width: none; height: 84px;
+  margin: 0; padding: 10px 16px;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px;
-  background: rgba(255,255,255,.88);
+  background: rgba(255,255,255,.92);
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
   backdrop-filter: blur(22px) saturate(1.4);
   border: 1px solid rgba(255,255,255,.75);
-  border-radius: 28px;
-  box-shadow: 0 14px 36px rgba(18,36,26,.14);
-  z-index: 9999;
+  border-left: 0; border-right: 0;
+  border-radius: 0;
+  box-shadow: 0 -8px 26px rgba(18,36,26,.09);
+  z-index: 2;
 }
 .mg2027-item {
   appearance: none; -webkit-appearance: none;
@@ -1768,7 +1777,7 @@ document.addEventListener("DOMContentLoaded", function () {
 .mg-header .mg-search-area { display: none; }
 .mg-header.mg-search-open .mg-search-area { display: block; }
 @media (max-width: 380px) {
-  .mg2027-barre { left: 10px; right: 10px; padding: 10px 8px; }
+  .mg2027-barre { padding: 10px 8px; }
   .mg2027-rond { width: 50px; height: 50px; }
   .mg2027-centre .mg2027-rond { width: 58px; height: 58px; }
   .mg2027-rond svg { width: 26px; height: 26px; }
@@ -1794,59 +1803,7 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
   </div>
 </header>
-<nav class="mg2027-barre" aria-label="Navigation principale">
-  <button class="mg2027-item mg2027-rouge" id="notificationHeaderButton"
-    onclick="ouvrirNotifications()" aria-label="Notifications" title="Notifications" type="button">
-    <span class="mg2027-rond">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-      <span id="notificationBadge" class="notification-badge">0</span>
-    </span>
-  </button>
-  <button class="mg2027-item mg2027-rouge" id="messageHeaderButton"
-    onclick="ouvrirMessages()" aria-label="Messages" title="Messages" type="button">
-    <span class="mg2027-rond">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.4 5.1 3.7 6.6-.2 1.2-.7 2.7-1.7 3.7 2.3-.2 4.3-1.1 5.6-2 .8.2 1.6.3 2.4.3 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/>
-        <circle cx="7.5" cy="11.7" r="1.4" fill="#ffffff"/>
-        <circle cx="12" cy="11.7" r="1.4" fill="#ffffff"/>
-        <circle cx="16.5" cy="11.7" r="1.4" fill="#ffffff"/>
-      </svg>
-      <span id="messageUnreadBadge" class="mg2027-message-point">0</span>
-    </span>
-  </button>
-  <button class="mg2027-item mg2027-centre" id="mg2027SearchButton"
-    onclick="mgToggleSearch()" aria-label="Recherche" title="Recherche" type="button" aria-expanded="false">
-    <span class="mg2027-rond">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/>
-        <line x1="16" y1="16" x2="21" y2="21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-      </svg>
-    </span>
-  </button>
-  <button class="mg2027-item mg2027-vert" id="deliveryHeaderButton"
-    onclick="ouvrirVerificationLivraison()" aria-label="Livraison" title="Livraison" type="button">
-    <span class="mg2027-rond">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="2" y="7" width="11" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M13 10h4l3 3v3h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-        <rect x="4" y="9.5" width="2" height="4" fill="#ed1c24"/>
-        <rect x="6" y="9.5" width="2" height="4" fill="#ffc400"/>
-        <rect x="8" y="9.5" width="2" height="4" fill="#159947"/>
-        <circle cx="6.5" cy="18" r="1.8"/>
-        <circle cx="16.5" cy="18" r="1.8"/>
-      </svg>
-    </span>
-  </button>
-  <button class="mg2027-item mg2027-vert" id="accountHeaderButton"
-    onclick="ouvrirCompte()" aria-label="Compte" title="Compte" type="button">
-    <span class="mg2027-rond">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="8" r="4"/>
-        <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z"/>
-      </svg>
-    </span>
-  </button>
-</nav>
+
 <script>
 function mgToggleSearch() {
   const header = document.querySelector(".mg-home .mg-header");
@@ -1928,14 +1885,61 @@ function mgToggleSearch() {
   </main>
 
 
-  <!-- FOOTER -->
-
-  <footer class="mg-footer">
-
-    🇬🇳 <strong>Marché Guinée</strong><br>
-
-    Acheter, vendre et échanger simplement.
-
+  <!-- Navigation principale en bas de l'accueil -->
+  <footer class="mg2027-footer" aria-label="Navigation principale">
+    <nav class="mg2027-barre" aria-label="Navigation principale">
+  <button class="mg2027-item mg2027-rouge" id="notificationHeaderButton"
+    onclick="ouvrirNotifications()" aria-label="Notifications" title="Notifications" type="button">
+    <span class="mg2027-rond">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <span id="notificationBadge" class="notification-badge">0</span>
+    </span>
+  </button>
+  <button class="mg2027-item mg2027-rouge" id="messageHeaderButton"
+    onclick="ouvrirMessages()" aria-label="Messages" title="Messages" type="button">
+    <span class="mg2027-rond">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.4 5.1 3.7 6.6-.2 1.2-.7 2.7-1.7 3.7 2.3-.2 4.3-1.1 5.6-2 .8.2 1.6.3 2.4.3 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/>
+        <circle cx="7.5" cy="11.7" r="1.4" fill="#ffffff"/>
+        <circle cx="12" cy="11.7" r="1.4" fill="#ffffff"/>
+        <circle cx="16.5" cy="11.7" r="1.4" fill="#ffffff"/>
+      </svg>
+      <span id="messageUnreadBadge" class="mg2027-message-point">0</span>
+    </span>
+  </button>
+  <button class="mg2027-item mg2027-centre" id="mg2027SearchButton"
+    onclick="mgToggleSearch()" aria-label="Recherche" title="Recherche" type="button" aria-expanded="false">
+    <span class="mg2027-rond">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <line x1="16" y1="16" x2="21" y2="21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </button>
+  <button class="mg2027-item mg2027-vert" id="deliveryHeaderButton"
+    onclick="ouvrirVerificationLivraison()" aria-label="Livraison" title="Livraison" type="button">
+    <span class="mg2027-rond">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="7" width="11" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M13 10h4l3 3v3h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="4" y="9.5" width="2" height="4" fill="#ed1c24"/>
+        <rect x="6" y="9.5" width="2" height="4" fill="#ffc400"/>
+        <rect x="8" y="9.5" width="2" height="4" fill="#159947"/>
+        <circle cx="6.5" cy="18" r="1.8"/>
+        <circle cx="16.5" cy="18" r="1.8"/>
+      </svg>
+    </span>
+  </button>
+  <button class="mg2027-item mg2027-vert" id="accountHeaderButton"
+    onclick="ouvrirCompte()" aria-label="Compte" title="Compte" type="button">
+    <span class="mg2027-rond">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z"/>
+      </svg>
+    </span>
+  </button>
+</nav>
   </footer>
 
 </div>
