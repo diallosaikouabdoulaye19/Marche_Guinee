@@ -31344,3 +31344,141 @@ document.addEventListener("DOMContentLoaded",function(){
   #mgPublicShopModal #mgPublicShopListings .mg-shop-list-title{font-size:16px!important;}
 }
 </style>
+
+
+
+<style id="mg-account-blue-glass-redesign-2027">
+/* Refonte visuelle Mon compte — données et handlers existants conservés. */
+#accountModal>.modal-box{
+  width:100%!important;max-width:620px!important;max-height:100dvh!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  border:1px solid rgba(255,255,255,.82)!important;border-radius:22px!important;
+  color:#102a43!important;
+  background:
+    radial-gradient(430px 310px at 88% 4%,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 68%),
+    radial-gradient(520px 430px at 8% 38%,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 70%),
+    radial-gradient(480px 400px at 92% 92%,rgba(183,218,244,.52) 0%,rgba(183,218,244,0) 72%),
+    linear-gradient(155deg,#f3f9fd 0%,#e4f0f8 36%,#d9eaf6 70%,#ecf5fb 100%)!important;
+  box-shadow:0 22px 60px rgba(40,85,125,.18)!important;
+}
+#accountModal>.modal-box>div:first-child{
+  padding:calc(env(safe-area-inset-top,0px) + 15px) 18px 8px!important;
+  color:#122f4a!important;background:transparent!important;
+  background-image:none!important;border:0!important;
+}
+#accountModal>.modal-box>div:first-child::before,
+#accountModal>.modal-box>div:first-child::after{display:none!important;content:none!important;background:none!important;}
+#accountModal #accountTitle{color:#122f4a!important;font-size:25px!important;font-weight:900!important;}
+#accountModal>.modal-box>div:first-child>div{
+  color:#245c4a!important;opacity:1!important;font-size:12px!important;font-weight:900!important;
+}
+#accountModal>.modal-box>div:first-child p{color:#5b7f9e!important;opacity:1!important;font-size:14px!important;}
+#accountModal>.modal-box>div:first-child .close{
+  color:#123a5c!important;background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.4))!important;
+  border:1px solid rgba(255,255,255,.86)!important;border-radius:50%!important;
+  box-shadow:0 10px 24px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.94)!important;
+}
+#accountModal>.modal-box>div:nth-child(2){padding:12px 14px calc(20px + env(safe-area-inset-bottom,0px))!important;}
+#accountConnected .success{border:1px solid rgba(255,255,255,.82)!important;background:rgba(255,255,255,.52)!important;color:#087a50!important;box-shadow:0 8px 20px rgba(70,120,160,.08)!important;}
+#accountConnected .mg-profile-card{
+  width:100%!important;margin:0 0 14px!important;padding:12px!important;
+  border:1px solid rgba(255,255,255,.84)!important;border-radius:19px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.36))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;backdrop-filter:blur(22px) saturate(1.35)!important;
+  box-shadow:0 14px 32px rgba(70,120,160,.12),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+#accountConnected .mg-profile-top{gap:12px!important;}
+#accountConnected .mg-profile-avatar{
+  flex:0 0 68px!important;width:68px!important;height:68px!important;min-width:68px!important;
+  border:2px solid rgba(255,255,255,.92)!important;background:rgba(255,255,255,.6)!important;
+  box-shadow:0 12px 28px rgba(70,120,160,.15)!important;
+}
+#accountConnected .mg-profile-label{color:#07804f!important;letter-spacing:1px!important;}
+#accountConnected .mg-profile-info strong{font-size:20px!important;color:#122f4a!important;font-weight:900!important;}
+#accountConnected .mg-profile-info #connectedPhone{color:#5b7f9e!important;font-size:13px!important;}
+#accountConnected .mg-profile-status{color:#07804f!important;font-size:12px!important;}
+#accountConnected .mg-account-stats{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  margin:14px 0 0!important;padding:10px 0!important;
+  border-top:1px solid rgba(120,160,190,.22)!important;
+  border-bottom:1px solid rgba(120,160,190,.22)!important;
+}
+#accountConnected .mg-account-stats>div{min-width:0!important;text-align:center!important;}
+#accountConnected .mg-account-stats>div+div{border-left:1px solid rgba(120,160,190,.24)!important;}
+#accountConnected .mg-account-stats strong{display:block!important;color:#122f4a!important;font-size:21px!important;font-weight:900!important;}
+#accountConnected .mg-account-stats span{display:block!important;margin-top:3px!important;color:#5b7f9e!important;font-size:12px!important;}
+#accountConnected .mg-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:13px!important;}
+#accountConnected .mg-profile-actions button{
+  width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:9px 6px!important;
+  border-radius:14px!important;font-size:13px!important;font-weight:900!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;backdrop-filter:blur(18px) saturate(1.3)!important;
+}
+#accountConnected .mg-profile-edit-btn{
+  color:#07804f!important;border:1px solid rgba(255,255,255,.88)!important;
+  background:linear-gradient(135deg,rgba(225,250,238,.86),rgba(255,255,255,.46))!important;
+  box-shadow:0 10px 24px rgba(70,160,120,.11),inset 0 1px 0 rgba(255,255,255,.94)!important;
+}
+#accountConnected .mg-profile-shops-btn{
+  color:#fff!important;border:1px solid rgba(255,255,255,.72)!important;
+  background:linear-gradient(135deg,rgba(35,190,125,.96),rgba(0,145,80,.94))!important;
+  box-shadow:0 12px 26px rgba(0,160,95,.2),inset 0 1px 0 rgba(255,255,255,.65)!important;
+}
+#accountConnected .mg-account-shops-section{margin-top:15px!important;}
+#accountConnected .mg-account-shops-section>h3{
+  margin:0 0 10px!important;color:#122f4a!important;text-align:left!important;
+  font-size:19px!important;font-weight:900!important;
+}
+#accountConnected .mg-account-shops-list{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;}
+#accountConnected .mg-account-shops-list>*:not(.mg-account-shops-loading){
+  width:100%!important;max-width:none!important;min-width:0!important;
+  border:1px solid rgba(255,255,255,.84)!important;border-radius:16px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.36))!important;
+  box-shadow:0 10px 24px rgba(70,120,160,.09),inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+#accountConnected .mg-account-shops-loading{
+  padding:13px!important;border-radius:14px!important;color:#5b7f9e!important;
+  background:rgba(255,255,255,.42)!important;text-align:center!important;
+}
+#accountConnected .mg-account-add-shop-btn{
+  width:100%!important;min-height:46px!important;margin-top:10px!important;padding:10px 12px!important;
+  border:1.5px dashed rgba(7,148,85,.62)!important;border-radius:14px!important;
+  color:#07804f!important;background:linear-gradient(135deg,rgba(225,250,238,.72),rgba(255,255,255,.4))!important;
+  font-size:14px!important;font-weight:900!important;
+}
+#accountConnected .form-actions{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+  width:100%!important;margin:12px 0 0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;
+}
+#accountConnected .form-actions>button.mg-account-menu-row{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:12px!important;width:100%!important;min-width:0!important;min-height:54px!important;
+  margin:0!important;padding:8px 12px!important;border:1px solid rgba(255,255,255,.84)!important;
+  border-radius:15px!important;color:#122f4a!important;text-align:left!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.36))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35)!important;backdrop-filter:blur(20px) saturate(1.35)!important;
+  box-shadow:0 10px 24px rgba(70,120,160,.1),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  font-size:14px!important;font-weight:800!important;
+}
+#accountConnected .mg-menu-icon{
+  display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;
+  border-radius:11px!important;color:#1c7ed6!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(220,238,250,.58))!important;
+  font-size:19px!important;
+}
+#accountConnected .mg-menu-label{flex:1!important;min-width:0!important;color:#122f4a!important;line-height:1.3!important;}
+#accountConnected .mg-menu-arrow{color:#5b7f9e!important;font-size:22px!important;}
+#accountConnected .form-actions>button.mg-account-logout{
+  margin-top:8px!important;border:1px solid rgba(255,160,160,.72)!important;border-radius:14px!important;
+  color:#c62828!important;background:linear-gradient(135deg,rgba(255,225,225,.82),rgba(255,255,255,.48))!important;
+}
+#accountConnected .form-actions>button:active{transform:scale(.99)!important;}
+@media(max-width:380px){
+ #accountModal>.modal-box{border-radius:18px!important;}
+ #accountConnected .mg-profile-card{padding:10px!important;}
+ #accountConnected .mg-profile-avatar{flex-basis:60px!important;width:60px!important;height:60px!important;min-width:60px!important;}
+ #accountConnected .mg-profile-info strong{font-size:18px!important;}
+ #accountConnected .mg-profile-actions button{font-size:12px!important;}
+ #accountConnected .form-actions>button.mg-account-menu-row{min-height:51px!important;padding:7px 10px!important;}
+}
+</style>
