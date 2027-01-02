@@ -30970,3 +30970,209 @@ document.addEventListener("DOMContentLoaded",function(){
   }
 }
 </style>
+
+
+
+<style id="mg-public-shop-glassmorphism-redesign">
+/* Boutique publique : adaptation du design mgb, sans modifier le HTML ni les fonctionnalités. */
+#mgPublicShopModal>.modal-box{
+  padding-top:env(safe-area-inset-top,0px)!important;
+  background:
+    radial-gradient(430px 310px at 88% 4%,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 68%),
+    radial-gradient(520px 430px at 8% 38%,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 70%),
+    radial-gradient(480px 400px at 92% 92%,rgba(183,218,244,.52) 0%,rgba(183,218,244,0) 72%),
+    linear-gradient(155deg,#f3f9fd 0%,#e4f0f8 36%,#d9eaf6 70%,#ecf5fb 100%)!important;
+  color:#102a43!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+}
+/* Profil : supprimer la bannière drapeau héritée et reprendre l'en-tête clair de la maquette. */
+#mgPublicShopModal .mg-public-shop-profile-card,
+#mgPublicShopModal .mg-public-shop-profile-card::before,
+#mgPublicShopModal .mg-public-shop-profile-card::after{
+  background:transparent!important;
+  background-image:none!important;
+  content:none!important;
+  box-shadow:none!important;
+}
+#mgPublicShopModal .mg-public-shop-profile-card{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  min-height:0!important;height:auto!important;margin:0!important;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px!important;
+  color:#102a43!important;text-align:center!important;
+  overflow:visible!important;isolation:auto!important;
+}
+#mgPublicShopModal .mg-public-shop-welcome{
+  margin:0!important;padding:2px 42px 0!important;
+  color:#123a5c!important;font-size:19px!important;line-height:1.3!important;
+  font-weight:900!important;letter-spacing:.2px!important;text-transform:uppercase!important;
+}
+#mgPublicShopModal .mg-public-shop-close{
+  position:absolute!important;left:14px!important;right:auto!important;
+  top:calc(env(safe-area-inset-top,0px) + 14px)!important;
+  width:42px!important;height:42px!important;border-radius:50%!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.74),rgba(255,255,255,.36))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35)!important;backdrop-filter:blur(20px) saturate(1.35)!important;
+  box-shadow:0 10px 24px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.94)!important;
+  color:#123a5c!important;font-size:28px!important;line-height:1!important;
+}
+#mgPublicShopModal .mg-public-shop-logo{
+  width:68px!important;height:68px!important;min-width:68px!important;
+  margin:12px auto 7px!important;padding:0!important;
+  border:2px solid rgba(255,255,255,.88)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.6)!important;color:#123a5c!important;
+  box-shadow:0 14px 30px rgba(70,120,160,.16),inset 0 1px 0 rgba(255,255,255,.94)!important;
+  overflow:hidden!important;
+}
+#mgPublicShopModal .mg-public-shop-logo img{
+  width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;
+}
+#mgPublicShopModal .mg-public-shop-name{
+  margin:0!important;color:#122f4a!important;font-size:25px!important;
+  line-height:1.2!important;font-weight:900!important;
+}
+#mgPublicShopModal .mg-public-shop-description{
+  margin:2px auto 0!important;color:#5b7f9e!important;font-size:15px!important;
+  line-height:1.35!important;white-space:pre-wrap!important;
+}
+#mgPublicShopModal .mg-public-shop-follow{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  margin:14px 0 0!important;max-width:none!important;width:100%!important;
+}
+#mgPublicShopModal .mg-public-shop-follow button{
+  flex:1 1 auto!important;min-width:0!important;height:44px!important;min-height:44px!important;
+  padding:0 14px!important;border-radius:999px!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  background:linear-gradient(135deg,rgba(190,245,220,.86),rgba(255,255,255,.42))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35)!important;backdrop-filter:blur(20px) saturate(1.35)!important;
+  box-shadow:0 12px 28px rgba(40,160,110,.16),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  color:#07804f!important;font-size:16px!important;font-weight:900!important;
+}
+#mgPublicShopModal .mg-public-shop-follow span{
+  flex:0 0 auto!important;color:#122f4a!important;font-size:14px!important;font-weight:800!important;
+}
+/* Statistiques vitrées sur deux colonnes. */
+#mgPublicShopModal .mg-public-shop-stats-card{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important;
+  min-height:76px!important;margin:0 14px 2px!important;padding:0!important;
+  border-radius:18px!important;border:1px solid rgba(255,255,255,.8)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.34))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;backdrop-filter:blur(22px) saturate(1.35)!important;
+  box-shadow:0 16px 36px rgba(70,120,160,.13),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+#mgPublicShopModal .mg-public-shop-stat{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:3px!important;padding:10px 6px!important;
+  color:#122f4a!important;text-align:center!important;
+}
+#mgPublicShopModal .mg-public-shop-stat:first-child{border-right:1px solid rgba(120,160,190,.28)!important;}
+#mgPublicShopModal .mg-public-shop-stat+.mg-public-shop-stat{border-left:0!important;}
+#mgPublicShopModal .mg-public-shop-stat strong{
+  color:#122f4a!important;font-size:26px!important;line-height:1!important;font-weight:900!important;
+}
+#mgPublicShopModal .mg-public-shop-stat span{
+  color:#466b8a!important;font-size:13px!important;font-weight:600!important;
+}
+/* Catégories horizontales, avec état actif vert. */
+#mgPublicShopModal .mg-public-shop-categories{
+  padding:14px 14px 2px!important;background:transparent!important;
+}
+#mgPublicShopModal .mg-public-shop-categories h3{
+  margin:0 0 10px!important;color:#122f4a!important;font-size:20px!important;line-height:1.25!important;font-weight:900!important;
+}
+#mgPublicShopModal .mg-public-shop-categories .mg-categories{
+  display:flex!important;gap:10px!important;margin:0 -14px!important;padding:2px 14px 8px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;
+}
+#mgPublicShopModal .mg-public-shop-categories .mg-categories::-webkit-scrollbar{display:none!important;}
+#mgPublicShopModal .mg-public-shop-categories .mg-category{
+  flex:0 0 76px!important;min-width:76px!important;width:76px!important;height:72px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;padding:7px 4px!important;border-radius:16px!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.36))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35)!important;backdrop-filter:blur(20px) saturate(1.35)!important;
+  box-shadow:0 12px 28px rgba(70,120,160,.12),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  color:#1c7ed6!important;font-size:12px!important;font-weight:900!important;
+}
+#mgPublicShopModal .mg-public-shop-categories .mg-category-icon{font-size:24px!important;line-height:1!important;margin:0!important;}
+#mgPublicShopModal .mg-public-shop-categories .mg-category-name{font-size:12px!important;line-height:1.1!important;}
+#mgPublicShopModal .mg-public-shop-categories .mg-category.active{
+  color:#fff!important;border-color:rgba(255,255,255,.55)!important;
+  background:linear-gradient(135deg,rgba(70,205,155,.92),rgba(20,165,105,.86))!important;
+  box-shadow:0 14px 30px rgba(40,170,115,.24),inset 0 1px 0 rgba(255,255,255,.65)!important;
+}
+/* Titre de section vert translucide, puis cartes produits en verre dépoli. */
+#mgPublicShopModal .mg-public-shop-list-section{
+  width:100%!important;margin:0!important;padding:10px 14px 22px!important;
+  background:transparent!important;color:#102a43!important;
+}
+#mgPublicShopModal .mg-public-shop-list-section>h3{
+  display:flex!important;align-items:center!important;width:calc(100% + 28px)!important;
+  max-width:none!important;min-height:44px!important;margin:0 0 12px -14px!important;
+  padding:11px 26px!important;border-radius:15px!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  background:linear-gradient(135deg,rgba(190,245,220,.86),rgba(255,255,255,.42))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35)!important;backdrop-filter:blur(20px) saturate(1.35)!important;
+  box-shadow:0 12px 28px rgba(40,160,110,.14),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  color:#07804f!important;font-size:19px!important;line-height:1.25!important;font-weight:900!important;
+}
+#mgPublicShopModal #mgPublicShopListings{
+  display:flex!important;flex-direction:column!important;gap:10px!important;
+  width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+}
+#mgPublicShopModal #mgPublicShopListings>article.mg-shop-list-row{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:12px!important;
+  width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;
+  min-height:134px!important;max-height:none!important;margin:0!important;padding:8px!important;
+  border:1px solid rgba(255,255,255,.82)!important;border-radius:19px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.34))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;backdrop-filter:blur(22px) saturate(1.35)!important;
+  box-shadow:0 16px 36px rgba(70,120,160,.14),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  color:#102a43!important;overflow:hidden!important;text-align:left!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-photo{
+  position:relative!important;flex:0 0 118px!important;width:118px!important;height:118px!important;
+  min-width:118px!important;align-self:center!important;border-radius:16px!important;
+  overflow:hidden!important;background:rgba(255,255,255,.55)!important;color:#466b8a!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-photo>img{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  object-fit:cover!important;border-radius:16px!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-info{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  justify-content:center!important;align-items:flex-start!important;gap:4px!important;
+  min-width:0!important;padding:9px 0 0!important;overflow:hidden!important;
+  background:transparent!important;color:#122f4a!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-title{
+  color:#122f4a!important;font-size:18px!important;line-height:1.25!important;font-weight:800!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-price{
+  margin-top:4px!important;color:#122f4a!important;font-size:20px!important;line-height:1.2!important;font-weight:900!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-location,
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-seller{
+  color:#68798a!important;font-size:13px!important;line-height:1.25!important;font-weight:700!important;
+}
+#mgPublicShopModal #mgPublicShopListings .mg-shop-list-row:focus-visible{
+  outline:2px solid #1c7ed6!important;outline-offset:2px!important;
+}
+#mgPublicShopModal #mgPublicShopListings .empty{
+  color:#5b7f9e!important;background:rgba(255,255,255,.48)!important;
+  border:1px solid rgba(255,255,255,.75)!important;border-radius:14px!important;padding:18px!important;
+}
+@media(max-width:380px){
+  #mgPublicShopModal .mg-public-shop-welcome{font-size:17px!important;padding-left:40px!important;padding-right:40px!important;}
+  #mgPublicShopModal .mg-public-shop-list-section>h3{font-size:17px!important;padding-left:22px!important;padding-right:22px!important;}
+  #mgPublicShopModal #mgPublicShopListings>article.mg-shop-list-row{gap:10px!important;}
+  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-photo{
+    flex-basis:104px!important;width:104px!important;height:104px!important;min-width:104px!important;
+  }
+  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-price{font-size:18px!important;}
+  #mgPublicShopModal #mgPublicShopListings .mg-shop-list-title{font-size:16px!important;}
+}
+</style>
